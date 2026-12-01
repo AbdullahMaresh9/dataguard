@@ -152,3 +152,22 @@ class UndoNotPossibleError(DomainError):
 
     code = "UNDO_NOT_POSSIBLE"
     message_key = "errors.history.notPossible"
+
+
+class StaleProposalError(DomainError):
+    """The cell changed after the cleaning proposal was generated (API_CONTRACTS.md §2)."""
+
+    code = "STALE_PROPOSAL"
+    message_key = "errors.cleaning.stale"
+
+
+class RunNotReadyError(DomainError):
+    """The run is still working, failed, was cancelled or superseded by a newer run."""
+
+    code = "RUN_NOT_READY"
+    message_key = "errors.quality.runNotReady"
+
+
+class ProfileNameTakenError(DomainError):
+    code = "PROFILE_NAME_TAKEN"
+    message_key = "errors.quality.profileNameTaken"

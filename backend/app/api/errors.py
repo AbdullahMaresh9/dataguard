@@ -36,6 +36,9 @@ STATUS_BY_CODE: dict[str, int] = {
     "NOTHING_TO_UNDO": 409,
     "UNDO_NOT_POSSIBLE": 409,
     "SAVE_VERIFICATION_FAILED": 500,
+    "STALE_PROPOSAL": 409,
+    "RUN_NOT_READY": 409,
+    "PROFILE_NAME_TAKEN": 409,
 }
 
 _HTTP_CODES: dict[int, tuple[str, str]] = {

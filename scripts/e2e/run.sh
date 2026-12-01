@@ -1,7 +1,7 @@
 #!/bin/bash
-# Phase 4 E2E runner: starts a fresh backend that serves the built frontend, then runs one script.
+# E2E runner: starts a fresh backend that serves the built frontend, then runs one script.
 #
-#   scripts/e2e/run.sh [phase4|phase4_scale]
+#   scripts/e2e/run.sh [phase4|phase4_scale|phase5]
 #
 # Environment:
 #   PW_DIR    directory with `playwright` + `axe-core` installed (default /tmp/pw)
@@ -14,7 +14,8 @@ REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 PW_DIR="${PW_DIR:-/tmp/pw}"
 FIXTURES="${FIXTURES:-$HOME/.cache/e2e-fx}"
 DATA_DIR="${DATA_DIR:-$HOME/.cache/e2e-data}"
-SHOTS="$REPO/docs/reports/phase4-e2e"
+SCRIPT="${1:-phase4}"
+SHOTS="$REPO/docs/reports/${SCRIPT%%_*}-e2e"
 LOG="$(mktemp)"
 
 if [ -f "$DATA_DIR.pid" ]; then kill "$(cat "$DATA_DIR.pid")" 2>/dev/null; sleep 3; fi
@@ -30,7 +31,7 @@ URL=$(grep -o "http://127.0.0.1:8765/auth/bootstrap?otp=[^ ]*" "$LOG" | head -1)
 mkdir -p "$SHOTS"
 cd "$PW_DIR" || exit 2
 PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-$PW_DIR/browsers}" \
-  timeout 900 node "$REPO/scripts/e2e/${1:-phase4}.mjs" "$URL" "$FIXTURES" "$SHOTS"
+  timeout 900 node "$REPO/scripts/e2e/$SCRIPT.mjs" "$URL" "$FIXTURES" "$SHOTS"
 status=$?
 kill "$(cat "$DATA_DIR.pid")" 2>/dev/null
 rm -f "$DATA_DIR.pid"

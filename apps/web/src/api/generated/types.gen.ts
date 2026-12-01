@@ -5,6 +5,63 @@ export type ClientOptions = {
 };
 
 /**
+ * AppliedRuleDto
+ */
+export type AppliedRuleDto = {
+    /**
+     * Descriptionkey
+     */
+    descriptionKey: string;
+    /**
+     * Ruletype
+     */
+    ruleType: 'trim' | 'collapse_spaces' | 'nbsp' | 'invisible_chars' | 'bidi_marks' | 'alef_normalize' | 'alef_maqsura' | 'taa_marbuta' | 'hamza_carriers' | 'tatweel' | 'diacritics' | 'arabic_digits' | 'persian_letters' | 'presentation_forms' | 'numeric_text' | 'date_format' | 'custom_regex_replace';
+};
+
+/**
+ * ApplyDto
+ */
+export type ApplyDto = {
+    /**
+     * Applied
+     */
+    applied: number;
+    operation: OperationDto;
+    /**
+     * Remaining
+     */
+    remaining: number;
+};
+
+/**
+ * ApplyRequest
+ */
+export type ApplyRequest = {
+    /**
+     * Acknowledgedrisks
+     */
+    acknowledgedRisks?: Array<string>;
+    /**
+     * Fileid
+     */
+    fileId?: string | null;
+    /**
+     * Proposalids
+     */
+    proposalIds?: Array<string> | null;
+};
+
+/**
+ * ApplySuggestionRequest
+ */
+export type ApplySuggestionRequest = {
+    /**
+     * Acknowledgedrisks
+     */
+    acknowledgedRisks?: Array<string>;
+};
+
+/**
  * AuditEntryDto
  */
 export type AuditEntryDto = {
@@ -151,6 +208,36 @@ export type CellDetailDto = {
 };
 
 /**
+ * CellLocationDto
+ */
+export type CellLocationDto = {
+    /**
+     * Col
+     */
+    col: number | null;
+    /**
+     * Fileid
+     */
+    fileId: string;
+    /**
+     * Ref
+     */
+    ref: string | null;
+    /**
+     * Row
+     */
+    row: number | null;
+    /**
+     * Sheet
+     */
+    sheet: string;
+    /**
+     * Worksheetid
+     */
+    worksheetId: string;
+};
+
+/**
  * CellSetItemDto
  */
 export type CellSetItemDto = {
@@ -248,6 +335,128 @@ export type CellValueDtoOutput = {
 };
 
 /**
+ * CleaningProfileDto
+ */
+export type CleaningProfileDto = {
+    /**
+     * Description
+     */
+    description: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Isdefault
+     */
+    isDefault: boolean;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Rules
+     */
+    rules: Array<CleaningRuleDto>;
+    /**
+     * Updatedat
+     */
+    updatedAt: string;
+    /**
+     * Version
+     */
+    version: number;
+};
+
+/**
+ * CleaningProfileListDto
+ */
+export type CleaningProfileListDto = {
+    /**
+     * Items
+     */
+    items: Array<CleaningProfileDto>;
+};
+
+/**
+ * CleaningProfileWrite
+ */
+export type CleaningProfileWrite = {
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Isdefault
+     */
+    isDefault?: boolean;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Rules
+     */
+    rules?: Array<CleaningRuleWrite> | null;
+};
+
+/**
+ * CleaningRuleDto
+ */
+export type CleaningRuleDto = {
+    /**
+     * Enabled
+     */
+    enabled: boolean;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Order
+     */
+    order: number;
+    /**
+     * Params
+     */
+    params: {
+        [key: string]: unknown;
+    };
+    /**
+     * Ruletype
+     */
+    ruleType: 'trim' | 'collapse_spaces' | 'nbsp' | 'invisible_chars' | 'bidi_marks' | 'alef_normalize' | 'alef_maqsura' | 'taa_marbuta' | 'hamza_carriers' | 'tatweel' | 'diacritics' | 'arabic_digits' | 'persian_letters' | 'presentation_forms' | 'numeric_text' | 'date_format' | 'custom_regex_replace';
+    /**
+     * Targets
+     */
+    targets: Array<TargetDto>;
+};
+
+/**
+ * CleaningRuleWrite
+ */
+export type CleaningRuleWrite = {
+    /**
+     * Enabled
+     */
+    enabled?: boolean;
+    /**
+     * Params
+     */
+    params?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Ruletype
+     */
+    ruleType: 'trim' | 'collapse_spaces' | 'nbsp' | 'invisible_chars' | 'bidi_marks' | 'alef_normalize' | 'alef_maqsura' | 'taa_marbuta' | 'hamza_carriers' | 'tatweel' | 'diacritics' | 'arabic_digits' | 'persian_letters' | 'presentation_forms' | 'numeric_text' | 'date_format' | 'custom_regex_replace';
+    /**
+     * Targets
+     */
+    targets?: Array<TargetDto>;
+};
+
+/**
  * ColumnFilterDto
  */
 export type ColumnFilterDto = {
@@ -273,6 +482,118 @@ export type CreateWorkspaceRequest = {
      * Name
      */
     name: string;
+};
+
+/**
+ * DecisionsDto
+ */
+export type DecisionsDto = {
+    /**
+     * Changed
+     */
+    changed: number;
+    /**
+     * Counts
+     */
+    counts: {
+        [key: string]: number;
+    };
+    /**
+     * Stale
+     */
+    stale: number;
+};
+
+/**
+ * DecisionsRequest
+ */
+export type DecisionsRequest = {
+    /**
+     * Approve
+     */
+    approve?: Array<string>;
+    approveAll?: ProposalFilterDto | null;
+    /**
+     * Reject
+     */
+    reject?: Array<string>;
+    rejectAll?: ProposalFilterDto | null;
+    /**
+     * Reset
+     */
+    reset?: Array<string>;
+};
+
+/**
+ * DeletedDto
+ */
+export type DeletedDto = {
+    /**
+     * Archived
+     */
+    archived: boolean;
+    /**
+     * Deleted
+     */
+    deleted: boolean;
+};
+
+/**
+ * FieldCreate
+ */
+export type FieldCreate = {
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * Labelar
+     */
+    labelAr: string;
+    /**
+     * Labelen
+     */
+    labelEn?: string | null;
+    /**
+     * Semantictype
+     */
+    semanticType: 'identifier' | 'name' | 'phone' | 'email' | 'date' | 'number' | 'text' | 'category';
+};
+
+/**
+ * FieldDto
+ */
+export type FieldDto = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * Labelar
+     */
+    labelAr: string;
+    /**
+     * Labelen
+     */
+    labelEn: string | null;
+    /**
+     * Semantictype
+     */
+    semanticType: 'identifier' | 'name' | 'phone' | 'email' | 'date' | 'number' | 'text' | 'category';
+};
+
+/**
+ * FieldListDto
+ */
+export type FieldListDto = {
+    /**
+     * Items
+     */
+    items: Array<FieldDto>;
 };
 
 /**
@@ -462,6 +783,131 @@ export type ImportHistoryEntryDto = {
 };
 
 /**
+ * InvisibleCharDto
+ */
+export type InvisibleCharDto = {
+    /**
+     * Codepoint
+     */
+    codepoint: string;
+    /**
+     * Index
+     */
+    index: number;
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * IssueCountsDto
+ */
+export type IssueCountsDto = {
+    /**
+     * Byrule
+     */
+    byRule: {
+        [key: string]: number;
+    };
+    /**
+     * Byseverity
+     */
+    bySeverity: {
+        [key: string]: number;
+    };
+    /**
+     * Bystatus
+     */
+    byStatus: {
+        [key: string]: number;
+    };
+};
+
+/**
+ * IssueDto
+ */
+export type IssueDto = {
+    /**
+     * Changedsincerun
+     */
+    changedSinceRun: boolean;
+    /**
+     * Explanationkey
+     */
+    explanationKey: string;
+    /**
+     * Explanationparams
+     */
+    explanationParams: {
+        [key: string]: unknown;
+    };
+    /**
+     * Id
+     */
+    id: string;
+    location: CellLocationDto;
+    originalValue: CellValueDtoOutput | null;
+    /**
+     * Recorduid
+     */
+    recordUid: string | null;
+    /**
+     * Ruleid
+     */
+    ruleId: string;
+    /**
+     * Ruletype
+     */
+    ruleType: string;
+    /**
+     * Runid
+     */
+    runId: string;
+    /**
+     * Severity
+     */
+    severity: 'critical' | 'warning' | 'info';
+    /**
+     * Status
+     */
+    status: 'open' | 'resolved' | 'ignored' | 'superseded';
+    /**
+     * Statusreason
+     */
+    statusReason: string | null;
+    suggestedValue: CellValueDtoOutput | null;
+};
+
+/**
+ * IssuePage
+ */
+export type IssuePage = {
+    /**
+     * Items
+     */
+    items: Array<IssueDto>;
+    /**
+     * Nextcursor
+     */
+    nextCursor: string | null;
+};
+
+/**
+ * IssuePatch
+ */
+export type IssuePatch = {
+    /**
+     * Reason
+     */
+    reason?: string | null;
+    /**
+     * Status
+     */
+    status: 'ignored' | 'open';
+};
+
+/**
  * JobAccepted
  */
 export type JobAccepted = {
@@ -608,6 +1054,70 @@ export type ManifestSummaryDto = {
 };
 
 /**
+ * MappingDto
+ */
+export type MappingDto = {
+    /**
+     * Canonicalfieldid
+     */
+    canonicalFieldId: string;
+    /**
+     * Col
+     */
+    col: number;
+    /**
+     * Fieldkey
+     */
+    fieldKey: string;
+    /**
+     * Worksheetid
+     */
+    worksheetId: string;
+};
+
+/**
+ * MappingItem
+ */
+export type MappingItem = {
+    /**
+     * Canonicalfieldid
+     */
+    canonicalFieldId: string;
+    /**
+     * Col
+     */
+    col: number;
+    /**
+     * Method
+     */
+    method?: 'manual' | 'suggested_accepted';
+};
+
+/**
+ * MappingListDto
+ */
+export type MappingListDto = {
+    /**
+     * Items
+     */
+    items: Array<MappingDto>;
+};
+
+/**
+ * MappingsPut
+ */
+export type MappingsPut = {
+    /**
+     * Mappings
+     */
+    mappings: Array<MappingItem>;
+    /**
+     * Worksheetid
+     */
+    worksheetId: string;
+};
+
+/**
  * OpenWorkspaceResponse
  */
 export type OpenWorkspaceResponse = {
@@ -700,6 +1210,145 @@ export type OriginalCellDto = {
      */
     col: number;
     value: CellValueDtoOutput;
+};
+
+/**
+ * PreviewDto
+ */
+export type PreviewDto = {
+    /**
+     * Appliedrules
+     */
+    appliedRules: Array<AppliedRuleDto>;
+    /**
+     * Changed
+     */
+    changed: boolean;
+    /**
+     * Invisiblechars
+     */
+    invisibleChars: Array<InvisibleCharDto>;
+    proposed: CellValueDtoOutput | null;
+};
+
+/**
+ * PreviewRequest
+ */
+export type PreviewRequest = {
+    /**
+     * Rules
+     */
+    rules: Array<CleaningRuleWrite>;
+    value: CellValueDtoInput;
+};
+
+/**
+ * ProfileWrite
+ */
+export type ProfileWrite = {
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Isdefault
+     */
+    isDefault?: boolean;
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * ProposalCountsDto
+ */
+export type ProposalCountsDto = {
+    /**
+     * Byrule
+     */
+    byRule: {
+        [key: string]: number;
+    };
+    /**
+     * Bystatus
+     */
+    byStatus: {
+        [key: string]: number;
+    };
+};
+
+/**
+ * ProposalDto
+ */
+export type ProposalDto = {
+    /**
+     * Appliedrules
+     */
+    appliedRules: Array<AppliedRuleDto>;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Invisiblechars
+     */
+    invisibleChars: Array<InvisibleCharDto>;
+    location: CellLocationDto;
+    /**
+     * Operationid
+     */
+    operationId: string | null;
+    originalValue: CellValueDtoOutput;
+    proposedValue: CellValueDtoOutput;
+    /**
+     * Recorduid
+     */
+    recordUid: string;
+    /**
+     * Runid
+     */
+    runId: string;
+    /**
+     * Status
+     */
+    status: 'proposed' | 'approved' | 'rejected' | 'applied' | 'reverted' | 'stale';
+};
+
+/**
+ * ProposalFilterDto
+ */
+export type ProposalFilterDto = {
+    /**
+     * Fileid
+     */
+    fileId?: string | null;
+    /**
+     * Ruletype
+     */
+    ruleType?: 'trim' | 'collapse_spaces' | 'nbsp' | 'invisible_chars' | 'bidi_marks' | 'alef_normalize' | 'alef_maqsura' | 'taa_marbuta' | 'hamza_carriers' | 'tatweel' | 'diacritics' | 'arabic_digits' | 'persian_letters' | 'presentation_forms' | 'numeric_text' | 'date_format' | 'custom_regex_replace' | null;
+    /**
+     * Status
+     */
+    status?: 'proposed' | 'approved' | 'rejected' | null;
+    /**
+     * Worksheetid
+     */
+    worksheetId?: string | null;
+};
+
+/**
+ * ProposalPage
+ */
+export type ProposalPage = {
+    /**
+     * Items
+     */
+    items: Array<ProposalDto>;
+    /**
+     * Nextcursor
+     */
+    nextCursor: string | null;
 };
 
 /**
@@ -907,6 +1556,86 @@ export type RowDto = {
 };
 
 /**
+ * RunAccepted
+ */
+export type RunAccepted = {
+    /**
+     * Jobid
+     */
+    jobId: string;
+    /**
+     * Runid
+     */
+    runId: string;
+};
+
+/**
+ * RunDto
+ */
+export type RunDto = {
+    /**
+     * Finishedat
+     */
+    finishedAt: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Jobid
+     */
+    jobId: string | null;
+    /**
+     * Kind
+     */
+    kind: 'validation' | 'cleaning';
+    /**
+     * Profileid
+     */
+    profileId: string | null;
+    /**
+     * Profilename
+     */
+    profileName: string;
+    scope: ScopeDto;
+    /**
+     * Startedat
+     */
+    startedAt: string;
+    /**
+     * Stats
+     */
+    stats: {
+        [key: string]: unknown;
+    };
+    /**
+     * Status
+     */
+    status: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled' | 'superseded';
+};
+
+/**
+ * RunListDto
+ */
+export type RunListDto = {
+    /**
+     * Items
+     */
+    items: Array<RunDto>;
+};
+
+/**
+ * RunRequest
+ */
+export type RunRequest = {
+    /**
+     * Profileid
+     */
+    profileId: string;
+    scope?: ScopeDto;
+};
+
+/**
  * SaveAccepted
  */
 export type SaveAccepted = {
@@ -968,6 +1697,20 @@ export type SaveStatusDto = {
     verification?: {
         [key: string]: unknown;
     } | null;
+};
+
+/**
+ * ScopeDto
+ */
+export type ScopeDto = {
+    /**
+     * Fileids
+     */
+    fileIds?: Array<string>;
+    /**
+     * Worksheetids
+     */
+    worksheetIds?: Array<string>;
 };
 
 /**
@@ -1174,6 +1917,26 @@ export type SystemInfoResponse = {
 };
 
 /**
+ * TargetDto
+ *
+ * A canonical field, or one column (``worksheetId`` + 1-based ``col``).
+ */
+export type TargetDto = {
+    /**
+     * Canonicalfieldid
+     */
+    canonicalFieldId?: string | null;
+    /**
+     * Col
+     */
+    col?: number | null;
+    /**
+     * Worksheetid
+     */
+    worksheetId?: string | null;
+};
+
+/**
  * TextValue
  *
  * ``CellValue`` of kind text (API_CONTRACTS §3). P2 audit events only carry text values.
@@ -1247,6 +2010,138 @@ export type ValidationError = {
      * Error Type
      */
     type: string;
+};
+
+/**
+ * ValidationProfileCreate
+ */
+export type ValidationProfileCreate = {
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Isdefault
+     */
+    isDefault?: boolean;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Rules
+     */
+    rules?: Array<ValidationRuleWrite>;
+};
+
+/**
+ * ValidationProfileDto
+ */
+export type ValidationProfileDto = {
+    /**
+     * Description
+     */
+    description: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Isdefault
+     */
+    isDefault: boolean;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Rules
+     */
+    rules: Array<ValidationRuleDto>;
+    /**
+     * Updatedat
+     */
+    updatedAt: string;
+    /**
+     * Version
+     */
+    version: number;
+};
+
+/**
+ * ValidationProfileListDto
+ */
+export type ValidationProfileListDto = {
+    /**
+     * Items
+     */
+    items: Array<ValidationProfileDto>;
+};
+
+/**
+ * ValidationRuleDto
+ */
+export type ValidationRuleDto = {
+    /**
+     * Enabled
+     */
+    enabled: boolean;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Order
+     */
+    order: number;
+    /**
+     * Params
+     */
+    params: {
+        [key: string]: unknown;
+    };
+    /**
+     * Ruletype
+     */
+    ruleType: 'required' | 'empty_cell' | 'text_length' | 'word_count' | 'name_completeness' | 'numeric_range' | 'date_valid' | 'email' | 'phone' | 'unique' | 'allowed_values' | 'regex' | 'custom_column' | 'cross_field' | 'numeric_precision' | 'invisible_chars';
+    /**
+     * Scope
+     */
+    scope: 'file' | 'sheet' | 'column' | 'row' | 'cell';
+    /**
+     * Severity
+     */
+    severity: 'critical' | 'warning' | 'info';
+    target: TargetDto;
+};
+
+/**
+ * ValidationRuleWrite
+ */
+export type ValidationRuleWrite = {
+    /**
+     * Enabled
+     */
+    enabled?: boolean;
+    /**
+     * Params
+     */
+    params?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Ruletype
+     */
+    ruleType: 'required' | 'empty_cell' | 'text_length' | 'word_count' | 'name_completeness' | 'numeric_range' | 'date_valid' | 'email' | 'phone' | 'unique' | 'allowed_values' | 'regex' | 'custom_column' | 'cross_field' | 'numeric_precision' | 'invisible_chars';
+    /**
+     * Scope
+     */
+    scope: 'file' | 'sheet' | 'column' | 'row' | 'cell';
+    /**
+     * Severity
+     */
+    severity?: 'critical' | 'warning' | 'info';
+    target?: TargetDto;
 };
 
 /**
@@ -1607,6 +2502,344 @@ export type VerifyAuditResponses = {
 };
 
 export type VerifyAuditResponse = VerifyAuditResponses[keyof VerifyAuditResponses];
+
+export type DeleteCanonicalFieldData = {
+    body?: never;
+    path: {
+        /**
+         * Field Id
+         */
+        field_id: string;
+    };
+    query?: never;
+    url: '/api/v1/canonical-fields/{field_id}';
+};
+
+export type DeleteCanonicalFieldErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteCanonicalFieldError = DeleteCanonicalFieldErrors[keyof DeleteCanonicalFieldErrors];
+
+export type DeleteCanonicalFieldResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteCanonicalFieldResponse = DeleteCanonicalFieldResponses[keyof DeleteCanonicalFieldResponses];
+
+export type PreviewCleaningData = {
+    body: PreviewRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/cleaning/preview';
+};
+
+export type PreviewCleaningErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PreviewCleaningError = PreviewCleaningErrors[keyof PreviewCleaningErrors];
+
+export type PreviewCleaningResponses = {
+    /**
+     * Successful Response
+     */
+    200: PreviewDto;
+};
+
+export type PreviewCleaningResponse = PreviewCleaningResponses[keyof PreviewCleaningResponses];
+
+export type DeleteCleaningProfileData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/cleaning/profiles/{profile_id}';
+};
+
+export type DeleteCleaningProfileErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteCleaningProfileError = DeleteCleaningProfileErrors[keyof DeleteCleaningProfileErrors];
+
+export type DeleteCleaningProfileResponses = {
+    /**
+     * Successful Response
+     */
+    200: DeletedDto;
+};
+
+export type DeleteCleaningProfileResponse = DeleteCleaningProfileResponses[keyof DeleteCleaningProfileResponses];
+
+export type GetCleaningProfileData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/cleaning/profiles/{profile_id}';
+};
+
+export type GetCleaningProfileErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetCleaningProfileError = GetCleaningProfileErrors[keyof GetCleaningProfileErrors];
+
+export type GetCleaningProfileResponses = {
+    /**
+     * Successful Response
+     */
+    200: CleaningProfileDto;
+};
+
+export type GetCleaningProfileResponse = GetCleaningProfileResponses[keyof GetCleaningProfileResponses];
+
+export type UpdateCleaningProfileData = {
+    body: CleaningProfileWrite;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/cleaning/profiles/{profile_id}';
+};
+
+export type UpdateCleaningProfileErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateCleaningProfileError = UpdateCleaningProfileErrors[keyof UpdateCleaningProfileErrors];
+
+export type UpdateCleaningProfileResponses = {
+    /**
+     * Successful Response
+     */
+    200: CleaningProfileDto;
+};
+
+export type UpdateCleaningProfileResponse = UpdateCleaningProfileResponses[keyof UpdateCleaningProfileResponses];
+
+export type GetCleaningRunData = {
+    body?: never;
+    path: {
+        /**
+         * Run Id
+         */
+        run_id: string;
+    };
+    query?: never;
+    url: '/api/v1/cleaning/runs/{run_id}';
+};
+
+export type GetCleaningRunErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetCleaningRunError = GetCleaningRunErrors[keyof GetCleaningRunErrors];
+
+export type GetCleaningRunResponses = {
+    /**
+     * Successful Response
+     */
+    200: RunDto;
+};
+
+export type GetCleaningRunResponse = GetCleaningRunResponses[keyof GetCleaningRunResponses];
+
+export type ApplyCleaningProposalsData = {
+    body: ApplyRequest;
+    headers?: {
+        /**
+         * If-Match
+         */
+        'if-match'?: string | null;
+    };
+    path: {
+        /**
+         * Run Id
+         */
+        run_id: string;
+    };
+    query?: never;
+    url: '/api/v1/cleaning/runs/{run_id}/apply';
+};
+
+export type ApplyCleaningProposalsErrors = {
+    /**
+     * Stale proposals, blocked by a preservation risk, or risks need acknowledgement
+     */
+    409: unknown;
+    /**
+     * If-Match does not match
+     */
+    412: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * If-Match missing
+     */
+    428: unknown;
+};
+
+export type ApplyCleaningProposalsError = ApplyCleaningProposalsErrors[keyof ApplyCleaningProposalsErrors];
+
+export type ApplyCleaningProposalsResponses = {
+    /**
+     * Successful Response
+     */
+    200: ApplyDto;
+};
+
+export type ApplyCleaningProposalsResponse = ApplyCleaningProposalsResponses[keyof ApplyCleaningProposalsResponses];
+
+export type GetCleaningCountsData = {
+    body?: never;
+    path: {
+        /**
+         * Run Id
+         */
+        run_id: string;
+    };
+    query?: never;
+    url: '/api/v1/cleaning/runs/{run_id}/counts';
+};
+
+export type GetCleaningCountsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetCleaningCountsError = GetCleaningCountsErrors[keyof GetCleaningCountsErrors];
+
+export type GetCleaningCountsResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProposalCountsDto;
+};
+
+export type GetCleaningCountsResponse = GetCleaningCountsResponses[keyof GetCleaningCountsResponses];
+
+export type DecideCleaningProposalsData = {
+    body: DecisionsRequest;
+    path: {
+        /**
+         * Run Id
+         */
+        run_id: string;
+    };
+    query?: never;
+    url: '/api/v1/cleaning/runs/{run_id}/decisions';
+};
+
+export type DecideCleaningProposalsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DecideCleaningProposalsError = DecideCleaningProposalsErrors[keyof DecideCleaningProposalsErrors];
+
+export type DecideCleaningProposalsResponses = {
+    /**
+     * Successful Response
+     */
+    200: DecisionsDto;
+};
+
+export type DecideCleaningProposalsResponse = DecideCleaningProposalsResponses[keyof DecideCleaningProposalsResponses];
+
+export type ListCleaningProposalsData = {
+    body?: never;
+    path: {
+        /**
+         * Run Id
+         */
+        run_id: string;
+    };
+    query?: {
+        /**
+         * Status
+         */
+        status?: string | null;
+        /**
+         * Rule Type
+         */
+        rule_type?: string | null;
+        /**
+         * Worksheet Id
+         */
+        worksheet_id?: string | null;
+        /**
+         * File Id
+         */
+        file_id?: string | null;
+        /**
+         * Cursor
+         */
+        cursor?: string | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/v1/cleaning/runs/{run_id}/proposals';
+};
+
+export type ListCleaningProposalsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListCleaningProposalsError = ListCleaningProposalsErrors[keyof ListCleaningProposalsErrors];
+
+export type ListCleaningProposalsResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProposalPage;
+};
+
+export type ListCleaningProposalsResponse = ListCleaningProposalsResponses[keyof ListCleaningProposalsResponses];
 
 export type RemoveFileData = {
     body: RemoveFileRequest;
@@ -2123,6 +3356,384 @@ export type UndoResponses = {
 };
 
 export type UndoResponse = UndoResponses[keyof UndoResponses];
+
+export type UpdateValidationIssueData = {
+    body: IssuePatch;
+    path: {
+        /**
+         * Issue Id
+         */
+        issue_id: string;
+    };
+    query?: never;
+    url: '/api/v1/validation/issues/{issue_id}';
+};
+
+export type UpdateValidationIssueErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateValidationIssueError = UpdateValidationIssueErrors[keyof UpdateValidationIssueErrors];
+
+export type UpdateValidationIssueResponses = {
+    /**
+     * Successful Response
+     */
+    200: IssueDto;
+};
+
+export type UpdateValidationIssueResponse = UpdateValidationIssueResponses[keyof UpdateValidationIssueResponses];
+
+export type ApplyIssueSuggestionData = {
+    body: ApplySuggestionRequest;
+    headers?: {
+        /**
+         * If-Match
+         */
+        'if-match'?: string | null;
+    };
+    path: {
+        /**
+         * Issue Id
+         */
+        issue_id: string;
+    };
+    query?: never;
+    url: '/api/v1/validation/issues/{issue_id}/apply-suggestion';
+};
+
+export type ApplyIssueSuggestionErrors = {
+    /**
+     * Stale value, blocked by a preservation risk, or risks need acknowledgement
+     */
+    409: unknown;
+    /**
+     * If-Match does not match
+     */
+    412: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * If-Match missing
+     */
+    428: unknown;
+};
+
+export type ApplyIssueSuggestionError = ApplyIssueSuggestionErrors[keyof ApplyIssueSuggestionErrors];
+
+export type ApplyIssueSuggestionResponses = {
+    /**
+     * Successful Response
+     */
+    200: OperationDto;
+};
+
+export type ApplyIssueSuggestionResponse = ApplyIssueSuggestionResponses[keyof ApplyIssueSuggestionResponses];
+
+export type DeleteValidationProfileData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/validation/profiles/{profile_id}';
+};
+
+export type DeleteValidationProfileErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteValidationProfileError = DeleteValidationProfileErrors[keyof DeleteValidationProfileErrors];
+
+export type DeleteValidationProfileResponses = {
+    /**
+     * Successful Response
+     */
+    200: DeletedDto;
+};
+
+export type DeleteValidationProfileResponse = DeleteValidationProfileResponses[keyof DeleteValidationProfileResponses];
+
+export type GetValidationProfileData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/validation/profiles/{profile_id}';
+};
+
+export type GetValidationProfileErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetValidationProfileError = GetValidationProfileErrors[keyof GetValidationProfileErrors];
+
+export type GetValidationProfileResponses = {
+    /**
+     * Successful Response
+     */
+    200: ValidationProfileDto;
+};
+
+export type GetValidationProfileResponse = GetValidationProfileResponses[keyof GetValidationProfileResponses];
+
+export type UpdateValidationProfileData = {
+    body: ProfileWrite;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/validation/profiles/{profile_id}';
+};
+
+export type UpdateValidationProfileErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateValidationProfileError = UpdateValidationProfileErrors[keyof UpdateValidationProfileErrors];
+
+export type UpdateValidationProfileResponses = {
+    /**
+     * Successful Response
+     */
+    200: ValidationProfileDto;
+};
+
+export type UpdateValidationProfileResponse = UpdateValidationProfileResponses[keyof UpdateValidationProfileResponses];
+
+export type AddValidationRuleData = {
+    body: ValidationRuleWrite;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/validation/profiles/{profile_id}/rules';
+};
+
+export type AddValidationRuleErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AddValidationRuleError = AddValidationRuleErrors[keyof AddValidationRuleErrors];
+
+export type AddValidationRuleResponses = {
+    /**
+     * Successful Response
+     */
+    201: ValidationProfileDto;
+};
+
+export type AddValidationRuleResponse = AddValidationRuleResponses[keyof AddValidationRuleResponses];
+
+export type DeleteValidationRuleData = {
+    body?: never;
+    path: {
+        /**
+         * Rule Id
+         */
+        rule_id: string;
+    };
+    query?: never;
+    url: '/api/v1/validation/rules/{rule_id}';
+};
+
+export type DeleteValidationRuleErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteValidationRuleError = DeleteValidationRuleErrors[keyof DeleteValidationRuleErrors];
+
+export type DeleteValidationRuleResponses = {
+    /**
+     * Successful Response
+     */
+    200: ValidationProfileDto;
+};
+
+export type DeleteValidationRuleResponse = DeleteValidationRuleResponses[keyof DeleteValidationRuleResponses];
+
+export type UpdateValidationRuleData = {
+    body: ValidationRuleWrite;
+    path: {
+        /**
+         * Rule Id
+         */
+        rule_id: string;
+    };
+    query?: never;
+    url: '/api/v1/validation/rules/{rule_id}';
+};
+
+export type UpdateValidationRuleErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateValidationRuleError = UpdateValidationRuleErrors[keyof UpdateValidationRuleErrors];
+
+export type UpdateValidationRuleResponses = {
+    /**
+     * Successful Response
+     */
+    200: ValidationProfileDto;
+};
+
+export type UpdateValidationRuleResponse = UpdateValidationRuleResponses[keyof UpdateValidationRuleResponses];
+
+export type GetValidationRunData = {
+    body?: never;
+    path: {
+        /**
+         * Run Id
+         */
+        run_id: string;
+    };
+    query?: never;
+    url: '/api/v1/validation/runs/{run_id}';
+};
+
+export type GetValidationRunErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetValidationRunError = GetValidationRunErrors[keyof GetValidationRunErrors];
+
+export type GetValidationRunResponses = {
+    /**
+     * Successful Response
+     */
+    200: RunDto;
+};
+
+export type GetValidationRunResponse = GetValidationRunResponses[keyof GetValidationRunResponses];
+
+export type GetValidationCountsData = {
+    body?: never;
+    path: {
+        /**
+         * Run Id
+         */
+        run_id: string;
+    };
+    query?: {
+        /**
+         * Worksheet Id
+         */
+        worksheet_id?: string | null;
+    };
+    url: '/api/v1/validation/runs/{run_id}/counts';
+};
+
+export type GetValidationCountsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetValidationCountsError = GetValidationCountsErrors[keyof GetValidationCountsErrors];
+
+export type GetValidationCountsResponses = {
+    /**
+     * Successful Response
+     */
+    200: IssueCountsDto;
+};
+
+export type GetValidationCountsResponse = GetValidationCountsResponses[keyof GetValidationCountsResponses];
+
+export type ListValidationIssuesData = {
+    body?: never;
+    path: {
+        /**
+         * Run Id
+         */
+        run_id: string;
+    };
+    query?: {
+        /**
+         * Severity
+         */
+        severity?: string | null;
+        /**
+         * Status
+         */
+        status?: string | null;
+        /**
+         * Worksheet Id
+         */
+        worksheet_id?: string | null;
+        /**
+         * Rule Id
+         */
+        rule_id?: string | null;
+        /**
+         * Cursor
+         */
+        cursor?: string | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/v1/validation/runs/{run_id}/issues';
+};
+
+export type ListValidationIssuesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListValidationIssuesError = ListValidationIssuesErrors[keyof ListValidationIssuesErrors];
+
+export type ListValidationIssuesResponses = {
+    /**
+     * Successful Response
+     */
+    200: IssuePage;
+};
+
+export type ListValidationIssuesResponse = ListValidationIssuesResponses[keyof ListValidationIssuesResponses];
 
 export type GetManifestData = {
     body?: never;
@@ -2642,6 +4253,256 @@ export type UpdateWorkspaceResponses = {
 
 export type UpdateWorkspaceResponse = UpdateWorkspaceResponses[keyof UpdateWorkspaceResponses];
 
+export type ListCanonicalFieldsData = {
+    body?: never;
+    path: {
+        /**
+         * Workspace Id
+         */
+        workspace_id: string;
+    };
+    query?: never;
+    url: '/api/v1/workspaces/{workspace_id}/canonical-fields';
+};
+
+export type ListCanonicalFieldsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListCanonicalFieldsError = ListCanonicalFieldsErrors[keyof ListCanonicalFieldsErrors];
+
+export type ListCanonicalFieldsResponses = {
+    /**
+     * Successful Response
+     */
+    200: FieldListDto;
+};
+
+export type ListCanonicalFieldsResponse = ListCanonicalFieldsResponses[keyof ListCanonicalFieldsResponses];
+
+export type CreateCanonicalFieldData = {
+    body: FieldCreate;
+    path: {
+        /**
+         * Workspace Id
+         */
+        workspace_id: string;
+    };
+    query?: never;
+    url: '/api/v1/workspaces/{workspace_id}/canonical-fields';
+};
+
+export type CreateCanonicalFieldErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateCanonicalFieldError = CreateCanonicalFieldErrors[keyof CreateCanonicalFieldErrors];
+
+export type CreateCanonicalFieldResponses = {
+    /**
+     * Successful Response
+     */
+    201: FieldDto;
+};
+
+export type CreateCanonicalFieldResponse = CreateCanonicalFieldResponses[keyof CreateCanonicalFieldResponses];
+
+export type ListCleaningProfilesData = {
+    body?: never;
+    path: {
+        /**
+         * Workspace Id
+         */
+        workspace_id: string;
+    };
+    query?: never;
+    url: '/api/v1/workspaces/{workspace_id}/cleaning/profiles';
+};
+
+export type ListCleaningProfilesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListCleaningProfilesError = ListCleaningProfilesErrors[keyof ListCleaningProfilesErrors];
+
+export type ListCleaningProfilesResponses = {
+    /**
+     * Successful Response
+     */
+    200: CleaningProfileListDto;
+};
+
+export type ListCleaningProfilesResponse = ListCleaningProfilesResponses[keyof ListCleaningProfilesResponses];
+
+export type CreateCleaningProfileData = {
+    body: CleaningProfileWrite;
+    path: {
+        /**
+         * Workspace Id
+         */
+        workspace_id: string;
+    };
+    query?: never;
+    url: '/api/v1/workspaces/{workspace_id}/cleaning/profiles';
+};
+
+export type CreateCleaningProfileErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateCleaningProfileError = CreateCleaningProfileErrors[keyof CreateCleaningProfileErrors];
+
+export type CreateCleaningProfileResponses = {
+    /**
+     * Successful Response
+     */
+    201: CleaningProfileDto;
+};
+
+export type CreateCleaningProfileResponse = CreateCleaningProfileResponses[keyof CreateCleaningProfileResponses];
+
+export type ListCleaningRunsData = {
+    body?: never;
+    path: {
+        /**
+         * Workspace Id
+         */
+        workspace_id: string;
+    };
+    query?: {
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/v1/workspaces/{workspace_id}/cleaning/runs';
+};
+
+export type ListCleaningRunsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListCleaningRunsError = ListCleaningRunsErrors[keyof ListCleaningRunsErrors];
+
+export type ListCleaningRunsResponses = {
+    /**
+     * Successful Response
+     */
+    200: RunListDto;
+};
+
+export type ListCleaningRunsResponse = ListCleaningRunsResponses[keyof ListCleaningRunsResponses];
+
+export type StartCleaningRunData = {
+    body: RunRequest;
+    path: {
+        /**
+         * Workspace Id
+         */
+        workspace_id: string;
+    };
+    query?: never;
+    url: '/api/v1/workspaces/{workspace_id}/cleaning/runs';
+};
+
+export type StartCleaningRunErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type StartCleaningRunError = StartCleaningRunErrors[keyof StartCleaningRunErrors];
+
+export type StartCleaningRunResponses = {
+    /**
+     * Successful Response
+     */
+    202: RunAccepted;
+};
+
+export type StartCleaningRunResponse = StartCleaningRunResponses[keyof StartCleaningRunResponses];
+
+export type ListColumnMappingsData = {
+    body?: never;
+    path: {
+        /**
+         * Workspace Id
+         */
+        workspace_id: string;
+    };
+    query?: {
+        /**
+         * Worksheet Id
+         */
+        worksheet_id?: string | null;
+    };
+    url: '/api/v1/workspaces/{workspace_id}/column-mappings';
+};
+
+export type ListColumnMappingsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListColumnMappingsError = ListColumnMappingsErrors[keyof ListColumnMappingsErrors];
+
+export type ListColumnMappingsResponses = {
+    /**
+     * Successful Response
+     */
+    200: MappingListDto;
+};
+
+export type ListColumnMappingsResponse = ListColumnMappingsResponses[keyof ListColumnMappingsResponses];
+
+export type PutColumnMappingsData = {
+    body: MappingsPut;
+    path: {
+        /**
+         * Workspace Id
+         */
+        workspace_id: string;
+    };
+    query?: never;
+    url: '/api/v1/workspaces/{workspace_id}/column-mappings';
+};
+
+export type PutColumnMappingsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PutColumnMappingsError = PutColumnMappingsErrors[keyof PutColumnMappingsErrors];
+
+export type PutColumnMappingsResponses = {
+    /**
+     * Successful Response
+     */
+    200: MappingListDto;
+};
+
+export type PutColumnMappingsResponse = PutColumnMappingsResponses[keyof PutColumnMappingsResponses];
+
 export type ListFilesData = {
     body?: never;
     path: {
@@ -2812,6 +4673,131 @@ export type OpenWorkspaceResponses = {
 };
 
 export type OpenWorkspaceResponse2 = OpenWorkspaceResponses[keyof OpenWorkspaceResponses];
+
+export type ListValidationProfilesData = {
+    body?: never;
+    path: {
+        /**
+         * Workspace Id
+         */
+        workspace_id: string;
+    };
+    query?: never;
+    url: '/api/v1/workspaces/{workspace_id}/validation/profiles';
+};
+
+export type ListValidationProfilesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListValidationProfilesError = ListValidationProfilesErrors[keyof ListValidationProfilesErrors];
+
+export type ListValidationProfilesResponses = {
+    /**
+     * Successful Response
+     */
+    200: ValidationProfileListDto;
+};
+
+export type ListValidationProfilesResponse = ListValidationProfilesResponses[keyof ListValidationProfilesResponses];
+
+export type CreateValidationProfileData = {
+    body: ValidationProfileCreate;
+    path: {
+        /**
+         * Workspace Id
+         */
+        workspace_id: string;
+    };
+    query?: never;
+    url: '/api/v1/workspaces/{workspace_id}/validation/profiles';
+};
+
+export type CreateValidationProfileErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateValidationProfileError = CreateValidationProfileErrors[keyof CreateValidationProfileErrors];
+
+export type CreateValidationProfileResponses = {
+    /**
+     * Successful Response
+     */
+    201: ValidationProfileDto;
+};
+
+export type CreateValidationProfileResponse = CreateValidationProfileResponses[keyof CreateValidationProfileResponses];
+
+export type ListValidationRunsData = {
+    body?: never;
+    path: {
+        /**
+         * Workspace Id
+         */
+        workspace_id: string;
+    };
+    query?: {
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/v1/workspaces/{workspace_id}/validation/runs';
+};
+
+export type ListValidationRunsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListValidationRunsError = ListValidationRunsErrors[keyof ListValidationRunsErrors];
+
+export type ListValidationRunsResponses = {
+    /**
+     * Successful Response
+     */
+    200: RunListDto;
+};
+
+export type ListValidationRunsResponse = ListValidationRunsResponses[keyof ListValidationRunsResponses];
+
+export type StartValidationRunData = {
+    body: RunRequest;
+    path: {
+        /**
+         * Workspace Id
+         */
+        workspace_id: string;
+    };
+    query?: never;
+    url: '/api/v1/workspaces/{workspace_id}/validation/runs';
+};
+
+export type StartValidationRunErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type StartValidationRunError = StartValidationRunErrors[keyof StartValidationRunErrors];
+
+export type StartValidationRunResponses = {
+    /**
+     * Successful Response
+     */
+    202: RunAccepted;
+};
+
+export type StartValidationRunResponse = StartValidationRunResponses[keyof StartValidationRunResponses];
 
 export type BootstrapSessionData = {
     body?: never;

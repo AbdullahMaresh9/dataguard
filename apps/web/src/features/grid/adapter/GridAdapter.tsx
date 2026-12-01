@@ -215,6 +215,13 @@ function GridAdapterInner<R extends GridRowData>(
         api.ensureIndexVisible(index, 'middle');
         api.ensureColumnVisible(colId(col));
         api.setFocusedCell(index, colId(col));
+        // The scrolled-to row renders on a later frame; focus it again then so the browser focus
+        // (and the visible focus ring) lands on the cell, not just the grid's internal state.
+        window.setTimeout(() => {
+          const now = apiRef.current?.getFocusedCell();
+          if (now && now.rowIndex === index && now.column.getColId() === colId(col))
+            apiRef.current?.setFocusedCell(index, colId(col));
+        }, 50);
       },
       edit: (index, col) => {
         const api = apiRef.current;

@@ -7,9 +7,9 @@ same transaction as the change it describes, under the single-writer lock.
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 
-from sqlalchemy import select
+from sqlalchemy import insert, select
 from sqlalchemy.orm import Session
 
 from app.domain.entities.audit import (
@@ -60,6 +60,47 @@ def append_audit(session: Session, event: AuditEvent, *, at: str | None = None) 
     ws.audit_head_hash = entry_hash
     session.flush()
     return AuditEntry(id=entry_id, seq=seq, at=at, event=event, prev_hash=prev, entry_hash=entry_hash)
+
+
+def append_audit_many(session: Session, events: Sequence[AuditEvent], *, at: str | None = None) -> None:
+    """``append_audit`` for many events at once: same chain, one bulk insert (large operations)."""
+    if not events:
+        return
+    ws = session.execute(select(WorkspaceRow)).scalar_one()
+    at = at or utc_now_iso()
+    seq, head = ws.audit_head_seq, ws.audit_head_hash
+    rows: list[dict[str, object]] = []
+    for event in events:
+        seq += 1
+        entry_id = new_id()
+        entry_hash = compute_entry_hash(head, entry_id, seq, at, event)
+        rows.append(
+            {
+                "id": entry_id,
+                "seq": seq,
+                "at": at,
+                "event_type": event.event_type,
+                "actor": event.actor,
+                "operation_id": event.operation_id,
+                "source_file_id": event.source_file_id,
+                "worksheet_name": event.worksheet_name,
+                "location": event.location,
+                "old_value": event.old_value,
+                "new_value": event.new_value,
+                "reason": event.reason,
+                "approval_status": event.approval_status,
+                "detail_json": None if event.detail is None else json.dumps(event.detail, ensure_ascii=False),
+                "result": event.result.value,
+                "rollback_status": event.rollback_status.value,
+                "prev_hash": head,
+                "entry_hash": entry_hash,
+            }
+        )
+        head = entry_hash
+    session.execute(insert(AuditLogRow), rows)
+    ws.audit_head_seq = seq
+    ws.audit_head_hash = head
+    session.flush()
 
 
 def _to_entry(row: AuditLogRow) -> AuditEntry:

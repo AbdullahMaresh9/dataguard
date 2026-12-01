@@ -74,6 +74,8 @@
 | `WORKSPACE_NAME_TAKEN` | 409 | اسم مستخدم لمساحة غير مؤرشفة (Phase 2) |
 | `WORKSPACE_UNAVAILABLE` | 409 | مجلد/قاعدة المساحة مفقودة أو فشل `quick_check` (Phase 2) |
 | `WORKSPACE_ARCHIVED` | 409 | عملية غير مسموحة على مساحة مؤرشفة |
+| `RUN_NOT_READY` | 409 | تشغيل تحقق/تنظيف لم يكتمل أو فشل أو أُلغي أو حلّ محله تشغيل أحدث (Phase 5) |
+| `PROFILE_NAME_TAKEN` | 409 | اسم ملف تحقق/تنظيف مستخدم في المساحة (Phase 5) |
 | `INTEGRITY_VIOLATION` | 500 | بايتات/بيانات لا تطابق المسجل (لا تُتجاهل بصمت) |
 | `INTERNAL_ERROR` | 500 | بدون تفاصيل حساسة |
 
@@ -267,6 +269,18 @@ type CleaningProposal = {
 ```
 
 ---
+
+### انحرافات موثّقة — §7/§8/§9 كما نُفذت في Phase 5
+- **المجموعات متداخلة تحت المساحة:** `GET/POST /workspaces/{wsId}/validation/profiles`، `…/validation/runs`، `…/cleaning/profiles`، `…/cleaning/runs`، `…/canonical-fields`، `GET/PUT …/column-mappings`. الكيانات تبقى بمسارات مسطحة وتُحدد بالمعرف: `/validation/{profiles,rules,runs,issues}/{id}`، `/cleaning/{profiles,runs}/{id}`، `DELETE /canonical-fields/{id}`.
+- **الهدف:** `target: {canonicalFieldId?} | {worksheetId, col}` (بدلاً من `worksheetColumnId` — انظر DATABASE.md §4.4 انحرافات). قواعد التنظيف تأخذ `targets[]` (فارغة = كل الأعمدة النصية، مع تخطي أعمدة المعرفات/الهواتف تلقائياً). نطاقا `row`/`cell` يتطلبان `params.rowFrom`.
+- **عدادات مختصرة:** `GET /validation/runs/{id}/counts` ⇒ `{bySeverity, byStatus, byRule}` و`GET /cleaning/runs/{id}/counts` ⇒ `{byStatus, byRule}`.
+- **تطبيق اقتراح قضية:** `POST /validation/issues/{id}/apply-suggestion` `{acknowledgedRisks[]}` (مع `If-Match`) ينشئ عملية `cell_set` ويعلّم القضية `resolved`.
+- **التطبيق:** `POST /cleaning/runs/{id}/apply` `{proposalIds[] | fileId, acknowledgedRisks[]}` مع `If-Match` ⇒ `{operation, applied, remaining}`؛ عملية `cleaning_apply` واحدة لملف واحد وحتى 10,000 خلية لكل استدعاء (`remaining` لما تبقى). لا رمز تأكيد مستقل: مخاطر `WARN` تُعاد كـ `409 CONFIRMATION_REQUIRED` مع `params.risks` ويُعاد الطلب بعد إقرارها في `acknowledgedRisks`؛ مخاطر `BLOCK` ترفض العملية كلها (`PRESERVATION_RISK_BLOCKED`) — نفس فحص `cell_set` المسبق. الأوراق للقراءة فقط (CSV/XLS) تُتخطى عند التشغيل (`stats.skippedWorksheets`) فلا تُولد لها اقتراحات.
+- **القرارات:** `{approve[], reject[], reset[]}` أو `{approveAll|rejectAll: true, filter:{status?, ruleType?, worksheetId?, fileId?}}`، وتُنفَّذ على دفعات (keyset) لدعم 500 ألف اقتراح؛ تتطلب تشغيلاً مكتملاً (`RUN_NOT_READY`).
+- **المعاينة:** `POST /cleaning/preview` `{value, rules}` ⇒ `{value, rules[{ruleType, descriptionKey}], invisibleChars[]}`.
+- **الإصدار (Revision):** إعدادات الملفات والقرارات وحالة القضايا لا ترفع `revision` الملف (ليست تعديل بيانات) لكنها تُدقق جميعها؛ التطبيقان فقط يأخذان `If-Match` ويرفعان الإصدار. التراجع عبر `POST /transactions/{undo,redo}` (§11) ويعيد الاقتراحات إلى `reverted` والقضايا إلى `open`.
+- **التدقيق المجمّع:** أحداث تدقيق خلايا عملية التطبيق (حدث لكل خلية) تُضاف إلى نفس سلسلة الـ Hash بإدراج جماعي واحد (`append_audit_many`) بدلاً من إدراج لكل حدث — للأداء فقط (10k خلية: 14.6s ⇐ 4.0s). القرارات تُدقق بحدث ملخص واحد لكل طلب (`cleaning.decisions` مع الأعداد).
+- **نوع العملية:** `cleaning_apply` (بدلاً من `batch_clean` في جدول §8).
 
 ## 9. المطابقة والتكرار والتسوية
 

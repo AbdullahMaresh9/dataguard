@@ -88,6 +88,7 @@ export function useWorksheets(fileId: string) {
 export function useWorksheetDetail(worksheetId: string) {
   return useQuery({
     queryKey: ['worksheet', worksheetId],
+    enabled: worksheetId !== '',
     queryFn: async ({ signal }) =>
       (await getWorksheet({ path: { worksheet_id: worksheetId }, signal, throwOnError: true })).data,
     retry: false,

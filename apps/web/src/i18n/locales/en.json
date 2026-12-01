@@ -42,7 +42,9 @@
     "label": "Main navigation",
     "workspaces": "Workspaces",
     "system": "System status",
-    "files": "Files"
+    "files": "Files",
+    "cleaning": "Cleaning",
+    "validation": "Validation"
   },
   "auth": {
     "required": "Local sign-in required",
@@ -165,6 +167,13 @@
     "history": {
       "empty": "There is nothing to undo or redo.",
       "notPossible": "This change cannot be undone automatically. Edit the cell directly instead."
+    },
+    "cleaning": {
+      "stale": "The cell changed after the proposal was made; create proposals again."
+    },
+    "quality": {
+      "runNotReady": "The run has not finished yet.",
+      "profileNameTaken": "A rule profile with this name already exists."
     }
   },
   "files": {
@@ -525,5 +534,433 @@
       "ariaLabelColumnMenu": "Column menu",
       "ariaLabelColumnFilter": "Column filter"
     }
+  },
+  "quality": {
+    "validationTitle": "Data validation",
+    "validationIntro": "Rules find problems without changing any value. Choose an issue to go to its cell.",
+    "cleaningTitle": "Data cleaning",
+    "cleaningIntro": "Cleaning never changes data directly: it produces proposals you review and approve, then applies them as an undoable operation.",
+    "empty": "(empty)",
+    "location": "{{file}} › {{sheet}} › {{ref}}",
+    "goToCell": "Go to cell {{location}}",
+    "actions": "Actions",
+    "cancel": "Cancel",
+    "loadMore": "Load more",
+    "noFiles": "No ready files in this workspace. Import a file first.",
+    "scope": {
+      "label": "Scope",
+      "all": "All files"
+    },
+    "run": {
+      "validation": "Run validation",
+      "cleaning": "Create proposals",
+      "shown": "Results shown",
+      "option": "{{profile}} — {{at}} ({{status}})"
+    },
+    "runStatus": {
+      "queued": "Queued",
+      "running": "Running",
+      "completed": "Completed",
+      "failed": "Failed",
+      "cancelled": "Cancelled",
+      "superseded": "Superseded by a newer run"
+    },
+    "counts": {
+      "bySeverity": "By severity",
+      "byStatus": "By status",
+      "byRule": "By rule"
+    },
+    "severity": {
+      "critical": "Critical",
+      "warning": "Warning",
+      "info": "Info"
+    },
+    "issueStatus": {
+      "open": "Open",
+      "resolved": "Resolved",
+      "ignored": "Ignored",
+      "superseded": "Superseded"
+    },
+    "proposalStatus": {
+      "proposed": "Proposed",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "applied": "Applied",
+      "reverted": "Reverted",
+      "stale": "Stale (cell changed)"
+    },
+    "profile": {
+      "label": "Rule profile",
+      "validationTitle": "Validation rules",
+      "cleaningTitle": "Cleaning rules",
+      "defaultName": "{{name}} (default)",
+      "newName": "New profile name",
+      "create": "Create",
+      "delete": "Delete profile"
+    },
+    "rule": {
+      "add": "Add rule",
+      "edit": "Edit rule",
+      "save": "Save rule",
+      "type": "Rule type",
+      "scope": "Applies to",
+      "severity": "Severity",
+      "params": "Settings",
+      "enabled": "Enabled",
+      "disabled": "disabled",
+      "none": "This profile has no rules.",
+      "removed": "Removed rule",
+      "listCaption": "Rules of {{name}}",
+      "editNamed": "Edit {{name}}",
+      "deleteNamed": "Delete {{name}}"
+    },
+    "scopeKind": {
+      "column": "One column or canonical field",
+      "sheet": "Every column"
+    },
+    "target": {
+      "label": "Target",
+      "column": "Column",
+      "field": "Canonical field",
+      "sheet": "Sheet",
+      "columnLabel": "Column",
+      "chooseSheet": "Choose a sheet…",
+      "chooseColumn": "Choose a column…",
+      "fieldText": "Field: {{name}}",
+      "columnText": "{{sheet}} › {{column}}",
+      "everywhere": "Every column"
+    },
+    "param": {
+      "min": "Minimum",
+      "max": "Maximum",
+      "minParts": "Minimum parts",
+      "maxParts": "Maximum parts",
+      "allowDigits": "Allow digits",
+      "integer": "Whole numbers only",
+      "textOrder": "Written date order",
+      "minDigits": "Minimum digits",
+      "maxDigits": "Maximum digits",
+      "allowPlus": "Allow +",
+      "caseSensitive": "Case sensitive",
+      "normalizeArabic": "Fold Arabic spelling when comparing",
+      "values": "Allowed values (comma or line separated)",
+      "pattern": "Pattern",
+      "mustMatch": "Must match",
+      "condition": "Condition",
+      "value": "Value",
+      "op": "Comparison",
+      "otherCol": "Other column number",
+      "includeNbsp": "Count no-break spaces",
+      "includeJoiners": "Also remove joiners (may change word shape)",
+      "allowThousands": "Allow thousands separators",
+      "skipIdentifierColumns": "Skip identifier and phone columns",
+      "inputOrder": "Date order in text",
+      "output": "Output",
+      "replacement": "Replacement"
+    },
+    "option": {
+      "DMY": "day/month/year",
+      "MDY": "month/day/year",
+      "YMD": "year/month/day",
+      "equals": "equals",
+      "notEqual": "not equal",
+      "contains": "contains",
+      "notContains": "does not contain",
+      "startsWith": "starts with",
+      "endsWith": "ends with",
+      "gt": "greater than",
+      "gte": "greater or equal",
+      "lt": "less than",
+      "lte": "less or equal",
+      "blank": "is empty",
+      "notBlank": "is not empty",
+      "eq": "equal",
+      "ne": "not equal",
+      "requiredIf": "required if the other is filled",
+      "emptyIf": "empty if the other is filled",
+      "iso_text": "ISO text (2024-01-31)",
+      "date": "date value"
+    },
+    "validationType": {
+      "required": {
+        "label": "Required",
+        "hint": "Reports every empty cell in the chosen column."
+      },
+      "empty_cell": {
+        "label": "Empty cells",
+        "hint": "Finds empty cells (useful across a whole sheet)."
+      },
+      "text_length": {
+        "label": "Text length",
+        "hint": "Number of characters between a minimum and a maximum."
+      },
+      "word_count": {
+        "label": "Word count",
+        "hint": "Number of words between a minimum and a maximum."
+      },
+      "name_completeness": {
+        "label": "Name completeness",
+        "hint": "Counts name parts, joining compound prefixes (Abd, Abu, Al, Bin…) and suffixes (al-Din, Allah)."
+      },
+      "numeric_range": {
+        "label": "Numeric range",
+        "hint": "A number between two limits; suggests converting numbers stored as text."
+      },
+      "date_valid": {
+        "label": "Valid date",
+        "hint": "A real date within an optional range; two-digit years are never guessed."
+      },
+      "email": {
+        "label": "Email",
+        "hint": "A well-formed email address."
+      },
+      "phone": {
+        "label": "Phone number",
+        "hint": "Digit count within limits; warns about phones stored as numbers."
+      },
+      "unique": {
+        "label": "Unique values",
+        "hint": "Finds duplicates, folding Arabic spelling for the comparison only."
+      },
+      "allowed_values": {
+        "label": "Allowed values",
+        "hint": "The value must be one of a list."
+      },
+      "regex": {
+        "label": "Pattern (regex)",
+        "hint": "The value must (or must not) match the pattern."
+      },
+      "custom_column": {
+        "label": "Custom condition",
+        "hint": "A simple condition on the column value."
+      },
+      "cross_field": {
+        "label": "Compare two columns",
+        "hint": "Compares the column with another column in the same row."
+      },
+      "numeric_precision": {
+        "label": "Long number precision",
+        "hint": "Warns about long identifiers that lost precision (over 15 digits)."
+      },
+      "invisible_chars": {
+        "label": "Invisible characters",
+        "hint": "Finds invisible characters and direction marks inside text."
+      }
+    },
+    "cleaningType": {
+      "trim": {
+        "label": "Trim leading/trailing spaces",
+        "hint": "Removes spaces before and after the text."
+      },
+      "collapse_spaces": {
+        "label": "Collapse repeated spaces",
+        "hint": "Turns runs of spaces into one; keeps line breaks."
+      },
+      "nbsp": {
+        "label": "No-break spaces",
+        "hint": "Replaces no-break spaces with normal spaces."
+      },
+      "invisible_chars": {
+        "label": "Invisible characters",
+        "hint": "Removes zero-width and hidden characters."
+      },
+      "bidi_marks": {
+        "label": "Direction marks",
+        "hint": "Removes hidden text-direction marks (RLM/LRM…)."
+      },
+      "alef_normalize": {
+        "label": "Normalise alef (أ إ آ → ا)",
+        "hint": "Changes spelling; off by default and needs an explicit decision."
+      },
+      "alef_maqsura": {
+        "label": "Alef maqsura (ى → ي)",
+        "hint": "Changes spelling; off by default."
+      },
+      "taa_marbuta": {
+        "label": "Taa marbuta (ة → ه)",
+        "hint": "Changes spelling; off by default."
+      },
+      "hamza_carriers": {
+        "label": "Hamza carriers (ؤ ئ)",
+        "hint": "Changes spelling; off by default."
+      },
+      "tatweel": {
+        "label": "Tatweel (ـ)",
+        "hint": "Removes the Arabic elongation character."
+      },
+      "diacritics": {
+        "label": "Diacritics",
+        "hint": "Removes harakat. Off by default."
+      },
+      "arabic_digits": {
+        "label": "Arabic-Indic digits (٠١٢)",
+        "hint": "Converts digits inside text to 0-9."
+      },
+      "persian_letters": {
+        "label": "Persian letters (ک ی)",
+        "hint": "Converts Persian kaf and yeh to Arabic."
+      },
+      "presentation_forms": {
+        "label": "Arabic presentation forms",
+        "hint": "Converts legacy presentation forms to normal Arabic letters."
+      },
+      "numeric_text": {
+        "label": "Numbers stored as text",
+        "hint": "Suggests converting them; never touches leading zeros or long IDs."
+      },
+      "date_format": {
+        "label": "Dates written as text",
+        "hint": "Suggests a uniform date; never guesses two-digit years."
+      },
+      "custom_regex_replace": {
+        "label": "Custom pattern replace",
+        "hint": "Replaces pattern matches with the given text."
+      }
+    },
+    "cleaningGroup": {
+      "spaces": "Spaces and hidden characters (safe)",
+      "arabicSafe": "Arabic formatting that keeps spelling",
+      "arabicSpelling": "Rules that change Arabic spelling (careful)",
+      "numbers": "Numbers and dates",
+      "custom": "Custom"
+    },
+    "cleaning": {
+      "allColumns": "Applies to every text column.",
+      "onlyColumns": "Applies only to these columns:",
+      "limitColumns": "Limit to columns",
+      "addTarget": "Add",
+      "removeTarget": "Remove column",
+      "saveRules": "Save rules",
+      "unsaved": "Unsaved rule changes",
+      "spellingWarning": "You enabled a rule that changes spelling. The original may be correct (e.g. أحمد/احمد); review every proposal before approving it."
+    },
+    "preview": {
+      "title": "Preview a value",
+      "value": "Type a value to try the current rules",
+      "run": "Preview",
+      "before": "Before",
+      "after": "After",
+      "unchanged": "No change",
+      "rules": "Rules applied",
+      "invisible": "Invisible characters"
+    },
+    "issue": {
+      "title": "Issues",
+      "none": "No issues for these filters.",
+      "applySuggestion": "Apply suggestion",
+      "ignore": "Ignore",
+      "reopen": "Reopen",
+      "ignoredReason": "Ignored from the validation page",
+      "applied": "Suggestion applied to {{ref}} (unsaved edit; save the file to write it).",
+      "changedSinceRun": "The cell changed after the run",
+      "col": {
+        "location": "Location",
+        "severity": "Severity and rule",
+        "explanation": "Explanation",
+        "original": "Value",
+        "suggestion": "Suggestion",
+        "status": "Status"
+      }
+    },
+    "proposal": {
+      "title": "Proposals",
+      "intro": "Review each proposal: approve or reject, then apply the approved ones. Applying covers one file at a time and can be undone.",
+      "none": "No proposals for these filters.",
+      "toolbar": "Proposal decisions",
+      "select": "Select proposal {{ref}}",
+      "selectCol": "Select",
+      "approveSelected": "Approve selected ({{count}})",
+      "rejectSelected": "Reject selected ({{count}})",
+      "resetSelected": "Clear decision",
+      "approveAll": "Approve all (filtered)",
+      "rejectAll": "Reject all (filtered)",
+      "apply": "Apply approved ({{count}})",
+      "showMarks": "Show spaces and hidden characters",
+      "filterNote": "\"All\" covers every proposal matching the active filter, not only those shown.",
+      "decided": "Decisions updated: {{count}}. Stale because the cell changed: {{stale}}.",
+      "applied": "Proposals applied: {{count}} (unsaved edits; save the file to write them).",
+      "appliedMore": "Proposals applied: {{count}}. Approved left in other files: {{remaining}} — press apply again.",
+      "col": {
+        "location": "Location",
+        "original": "Original",
+        "proposed": "Proposed",
+        "rules": "Rules",
+        "status": "Status"
+      }
+    },
+    "risk": {
+      "title": "Confirm before applying"
+    },
+    "mapping": {
+      "title": "Map columns to canonical fields",
+      "description": "Link each sheet's columns to shared fields (such as full name or phone) so rules can target them across files.",
+      "column": "Column",
+      "field": "Canonical field",
+      "none": "— not mapped —",
+      "save": "Save mapping",
+      "saved": "Mapping saved."
+    },
+    "field": {
+      "add": "Add a canonical field",
+      "labelAr": "Arabic label",
+      "labelEn": "English label (optional)",
+      "key": "Key (lowercase letters)",
+      "keyHint": "Starts with a letter; a-z, 0-9 and _ only",
+      "type": "Data type",
+      "create": "Create field"
+    },
+    "semantic": {
+      "identifier": "Identifier",
+      "name": "Name",
+      "phone": "Phone",
+      "email": "Email",
+      "date": "Date",
+      "number": "Number",
+      "text": "Text",
+      "category": "Category"
+    }
+  },
+  "validation": {
+    "checking": "Checking rows…",
+    "issue": {
+      "required": "Required field is empty.",
+      "emptyCell": "The cell is empty.",
+      "textTooShort": "Text too short: {{length}} characters (minimum {{min}}).",
+      "textTooLong": "Text too long: {{length}} characters (maximum {{max}}).",
+      "tooFewWords": "{{count}} words, fewer than {{min}}.",
+      "tooManyWords": "{{count}} words, more than {{max}}.",
+      "nameHasDigits": "The name contains digits.",
+      "nameHasSymbols": "The name contains symbols.",
+      "nameIncomplete": "Name needs review: {{parts}} parts, at least {{min}} expected.",
+      "nameTooLong": "Name needs review: {{parts}} parts, at most {{max}}.",
+      "notNumber": "Not a number.",
+      "notInteger": "Not a whole number.",
+      "belowMin": "Below {{min}}.",
+      "aboveMax": "Above {{max}}.",
+      "numberAsText": "Number stored as text.",
+      "dateBeforeMin": "Date before {{min}}.",
+      "dateAfterMax": "Date after {{max}}.",
+      "dateAsText": "Date written as text.",
+      "numberNotDate": "A number, not a date.",
+      "invalidDate": "Invalid date.",
+      "emailSpaces": "The email contains spaces.",
+      "invalidEmail": "Invalid email address.",
+      "invalidPhone": "Invalid phone number.",
+      "phoneLength": "Phone has {{digits}} digits (allowed {{min}}–{{max}}).",
+      "phoneAsNumber": "Phone stored as a number; leading zeros may be lost.",
+      "notAllowed": "Value not allowed. Allowed: {{allowed}}",
+      "regex": "The value does not match the required pattern.",
+      "regexForbidden": "The value matches a forbidden pattern.",
+      "custom": "Condition not met ({{condition}} {{value}}).",
+      "precisionLost": "Long number lost precision; store it as text.",
+      "invisibleChars": "Invisible characters: {{names}}",
+      "requiredIf": "Required because {{other}} is not empty.",
+      "emptyIf": "Must be empty because {{other}} is not empty.",
+      "crossField": "Comparison with {{other}} failed ({{op}}).",
+      "duplicate": "Duplicate value ({{count}} times). Other rows: {{rows}}"
+    }
+  },
+  "cleaning": {
+    "scanning": "Scanning cells…"
   }
 }

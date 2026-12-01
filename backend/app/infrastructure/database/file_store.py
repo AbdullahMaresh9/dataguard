@@ -44,7 +44,7 @@ from app.domain.interfaces.ports import Page, PageRequest
 from app.domain.rules.search import search_text
 from app.domain.value_objects.cell import CellValue, cell_from_dict, cell_ref, cell_to_dict, column_letter
 from app.infrastructure.clock_ids import new_id, utc_now_iso
-from app.infrastructure.database.audit_store import append_audit
+from app.infrastructure.database.audit_store import append_audit, append_audit_many
 from app.infrastructure.database.engine import SqliteDatabase
 from app.infrastructure.database.models.files import (
     ImportHistoryRow,
@@ -59,7 +59,18 @@ from app.infrastructure.database.models.files import (
     WorksheetColumnRow,
     WorksheetRow,
 )
+from app.infrastructure.database.models.quality import (
+    CanonicalFieldRow,
+    CleaningProfileRow,
+    CleaningProposalRow,
+    CleaningRunRow,
+    ValidationIssueRow,
+    ValidationProfileRow,
+    ValidationRuleRow,
+    ValidationRunRow,
+)
 from app.infrastructure.database.models.workspace import WorkspaceRow
+from app.infrastructure.database.quality_links import link_proposals, resolve_issues
 
 
 def dumps(value: Any) -> str:
@@ -105,6 +116,14 @@ _LOCATE: dict[str, Any] = {
     "worksheet": WorksheetRow,
     "save": SaveJournalRow,
     "operation": OperationRow,
+    "validation_profile": ValidationProfileRow,
+    "validation_rule": ValidationRuleRow,
+    "validation_run": ValidationRunRow,
+    "validation_issue": ValidationIssueRow,
+    "cleaning_profile": CleaningProfileRow,
+    "cleaning_run": CleaningRunRow,
+    "cleaning_proposal": CleaningProposalRow,
+    "canonical_field": CanonicalFieldRow,
 }
 
 
@@ -680,6 +699,8 @@ class SqliteFileRepository:
                 )
             )
             s.flush()
+            item_rows: list[dict[str, Any]] = []
+            audits: list[AuditEvent] = []
             for seq, item in enumerate(op.items, start=1):
                 rec = records.get(item.record_uid)
                 if rec is None:
@@ -702,28 +723,25 @@ class SqliteFileRepository:
                 rec.current_values = dumps(current)
                 rec.search_text = search_text(cell_from_dict(c) if c else None for c in current)
                 ref = cell_ref(item.row, item.col)
-                item_id = new_id()
-                s.add(
-                    OperationItemRow(
-                        id=item_id,
-                        operation_id=op_id,
-                        item_seq=seq,
-                        kind="cell_set",
-                        source_file_id=item.file_id,
-                        worksheet_id=item.worksheet_id,
-                        record_uid=item.record_uid,
-                        col_index=item.col,
-                        location_json=dumps(
+                item_rows.append(
+                    {
+                        "id": new_id(),
+                        "operation_id": op_id,
+                        "item_seq": seq,
+                        "kind": "cell_set",
+                        "source_file_id": item.file_id,
+                        "worksheet_id": item.worksheet_id,
+                        "record_uid": item.record_uid,
+                        "col_index": item.col,
+                        "location_json": dumps(
                             {"sheet": item.sheet_name, "row": item.row, "col": item.col, "ref": ref}
                         ),
-                        old_value=dumps(cell_to_dict(item.old) if item.old else {"t": "z"}),
-                        new_value=dumps(new_dict),
-                        status="applied",
-                    )
+                        "old_value": dumps(cell_to_dict(item.old) if item.old else {"t": "z"}),
+                        "new_value": dumps(new_dict),
+                        "status": "applied",
+                    }
                 )
-                s.flush()
-                append_audit(
-                    s,
+                audits.append(
                     AuditEvent(
                         event_type="operation.applied",
                         operation_id=op_id,
@@ -734,8 +752,16 @@ class SqliteFileRepository:
                         new_value=_audit_text(item.new),
                         reason=op.reason,
                         approval_status="approved" if op.acknowledged else "not_required",
-                    ),
+                    )
                 )
+            s.flush()  # record updates
+            if item_rows:
+                s.execute(insert(OperationItemRow), item_rows)
+            append_audit_many(s, audits, at=now)
+            if op.proposal_ids:
+                link_proposals(s, op_id, op.proposal_ids, now)
+            if op.issue_ids:
+                resolve_issues(s, op_id, op.issue_ids)
             revision = _bump(s)
             return Operation(
                 id=op_id,

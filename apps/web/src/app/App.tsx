@@ -12,20 +12,35 @@ import { WorkspaceManagerPage } from '@/features/workspaces/WorkspaceManagerPage
 
 import { createQueryClient } from './queryClient';
 
-// The grid editor (AG Grid) is loaded on first use so the rest of the app starts fast.
+// The grid editor (AG Grid) and the quality pages are loaded on first use so the app starts fast.
 const WorkbookEditor = lazy(() =>
   import('@/features/grid/WorkbookEditor').then((m) => ({ default: m.WorkbookEditor })),
 );
+const CleaningPage = lazy(() =>
+  import('@/features/quality/CleaningPage').then((m) => ({ default: m.CleaningPage })),
+);
+const ValidationPage = lazy(() =>
+  import('@/features/quality/ValidationPage').then((m) => ({ default: m.ValidationPage })),
+);
+
+/** The editor is opened from the files page or from an issue / proposal (with a target cell). */
+interface Editing {
+  fileId: string;
+  target?: { worksheetId: string; ref: string };
+}
 
 export function App() {
   const { t } = useTranslation();
   const loadingText = t('workspaces.loading');
   const [queryClient] = useState(createQueryClient);
   const [page, setPage] = useState<Page>('workspaces');
-  const [editing, setEditing] = useState<string | null>(null);
+  const [editing, setEditing] = useState<Editing | null>(null);
   const workspace = useActiveWorkspace((s) => s.workspace);
   const unauthorized = useSessionStore((s) => s.unauthorized);
-  const showEditor = page === 'files' && editing !== null && workspace !== null;
+  const showEditor = editing !== null && workspace !== null;
+  const openCell = (target: { fileId: string; worksheetId: string; ref: string }) => {
+    setEditing({ fileId: target.fileId, target: { worksheetId: target.worksheetId, ref: target.ref } });
+  };
   return (
     <QueryClientProvider client={queryClient}>
       <AppShell
@@ -47,8 +62,9 @@ export function App() {
         ) : showEditor ? (
           <Suspense fallback={<p role="status">{loadingText}</p>}>
             <WorkbookEditor
-              key={editing}
-              fileId={editing}
+              key={`${editing.fileId}:${editing.target?.worksheetId ?? ''}:${editing.target?.ref ?? ''}`}
+              fileId={editing.fileId}
+              target={editing.target}
               workspaceId={workspace.id}
               onClose={() => {
                 setEditing(null);
@@ -56,7 +72,19 @@ export function App() {
             />
           </Suspense>
         ) : page === 'files' ? (
-          <FilesPage onOpenEditor={setEditing} />
+          <FilesPage
+            onOpenEditor={(fileId) => {
+              setEditing({ fileId });
+            }}
+          />
+        ) : page === 'cleaning' || page === 'validation' ? (
+          <Suspense fallback={<p role="status">{loadingText}</p>}>
+            {page === 'cleaning' ? (
+              <CleaningPage onOpenCell={openCell} />
+            ) : (
+              <ValidationPage onOpenCell={openCell} />
+            )}
+          </Suspense>
         ) : (
           <SystemStatusPage />
         )}

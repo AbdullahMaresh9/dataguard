@@ -43,11 +43,13 @@ export function useHistory(workspaceId: string) {
   });
 }
 
-/** Everything that depends on cell data after a change: file (pending count), history, lists. */
+/** Everything that depends on cell data after a change: file (pending count), history, lists, and
+ *  quality results (an edit resolves issues / stales proposals; undo reverts applied proposals). */
 export function useInvalidateAfterChange(workspaceId: string, fileId: string) {
   const qc = useQueryClient();
   return () =>
     Promise.all([
+      qc.invalidateQueries({ queryKey: ['quality', workspaceId] }),
       qc.invalidateQueries({ queryKey: fileKey(fileId) }),
       qc.invalidateQueries({ queryKey: historyKey(workspaceId) }),
       qc.invalidateQueries({ queryKey: filesKey(workspaceId) }),

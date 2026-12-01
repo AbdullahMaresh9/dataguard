@@ -124,10 +124,13 @@ function RestoreDialog({
 export function WorkbookEditor({
   fileId,
   workspaceId,
+  target,
   onClose,
 }: {
   fileId: string;
   workspaceId: string;
+  /** Open on this cell (issue / proposal navigation). */
+  target?: { worksheetId: string; ref: string };
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -137,7 +140,7 @@ export function WorkbookEditor({
   const step = useHistoryStep(workspaceId, fileId);
   const save = useSave(fileId);
   const invalidate = useInvalidateAfterChange(workspaceId, fileId);
-  const [active, setActive] = useState(0);
+  const [chosen, setActive] = useState<number | null>(null);
   const [revision, setRevision] = useState(0);
   const [status, setStatus] = useState('');
   const [saveJob, setSaveJob] = useState<string | null>(null);
@@ -186,6 +189,12 @@ export function WorkbookEditor({
   );
 
   const list = sheets.data ?? [];
+  const active =
+    chosen ??
+    Math.max(
+      0,
+      list.findIndex((s) => s.id === target?.worksheetId),
+    );
   const sheet = list[Math.min(active, Math.max(list.length - 1, 0))];
   const f = file.data;
   const h = history.data;
@@ -300,6 +309,7 @@ export function WorkbookEditor({
               revision={revision}
               onChanged={changed}
               onHistoryStep={historyStep}
+              initialRef={target && target.worksheetId === sheet.id ? target.ref : undefined}
             />
           </div>
         )}

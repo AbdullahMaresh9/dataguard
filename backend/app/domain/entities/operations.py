@@ -49,6 +49,10 @@ class NewOperation:
     reason: str | None
     items: tuple[NewOperationItem, ...]
     acknowledged: tuple[RiskFlag, ...] = ()
+    # Phase 5: cleaning proposals applied by this operation (marked ``applied`` in the same
+    # transaction) and validation issues it fixes (marked ``resolved``).
+    proposal_ids: tuple[str, ...] = ()
+    issue_ids: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

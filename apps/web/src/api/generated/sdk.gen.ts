@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { BootstrapSessionData, BootstrapSessionErrors, CancelJobData, CancelJobErrors, CancelJobResponses, CreateOperationData, CreateOperationErrors, CreateOperationResponses, CreateViewData, CreateViewErrors, CreateViewResponses, CreateWorkspaceData, CreateWorkspaceErrors, CreateWorkspaceResponses, GetCellData, GetCellErrors, GetCellResponses, GetFileData, GetFileErrors, GetFileHistoryData, GetFileHistoryErrors, GetFileHistoryResponses, GetFileResponses, GetHealthData, GetHealthResponses, GetHistoryData, GetHistoryErrors, GetHistoryResponses, GetJobData, GetJobErrors, GetJobResponses, GetManifestData, GetManifestErrors, GetManifestResponses, GetOperationData, GetOperationErrors, GetOperationResponses, GetRiskData, GetRiskErrors, GetRiskResponses, GetRowsData, GetRowsErrors, GetRowsResponses, GetSaveData, GetSaveErrors, GetSaveResponses, GetSystemInfoData, GetSystemInfoResponses, GetViewRowsData, GetViewRowsErrors, GetViewRowsResponses, GetWorksheetData, GetWorksheetErrors, GetWorksheetResponses, GetWorkspaceData, GetWorkspaceErrors, GetWorkspaceResponses, ListAuditData, ListAuditErrors, ListAuditResponses, ListFilesData, ListFilesErrors, ListFilesResponses, ListWorksheetsData, ListWorksheetsErrors, ListWorksheetsResponses, ListWorkspacesData, ListWorkspacesErrors, ListWorkspacesResponses, LocateCellData, LocateCellErrors, LocateCellResponses, OpenWorkspaceData, OpenWorkspaceErrors, OpenWorkspaceResponses, PreviewRestoreOriginalData, PreviewRestoreOriginalErrors, PreviewRestoreOriginalResponses, RedoData, RedoErrors, RedoResponses, RemoveFileData, RemoveFileErrors, RemoveFileResponses, RestoreOriginalData, RestoreOriginalErrors, RestoreOriginalResponses, SaveFileData, SaveFileErrors, SaveFileResponses, SearchWorksheetData, SearchWorksheetErrors, SearchWorksheetResponses, SetWorksheetHeaderData, SetWorksheetHeaderErrors, SetWorksheetHeaderResponses, ShutdownServerData, ShutdownServerErrors, ShutdownServerResponses, StartIntegrityCheckData, StartIntegrityCheckErrors, StartIntegrityCheckResponses, UndoData, UndoErrors, UndoResponses, UpdateWorkspaceData, UpdateWorkspaceErrors, UpdateWorkspaceResponses, UploadFilesData, UploadFilesErrors, UploadFilesResponses, VerifyAuditData, VerifyAuditErrors, VerifyAuditResponses } from './types.gen';
+import type { AddValidationRuleData, AddValidationRuleErrors, AddValidationRuleResponses, ApplyCleaningProposalsData, ApplyCleaningProposalsErrors, ApplyCleaningProposalsResponses, ApplyIssueSuggestionData, ApplyIssueSuggestionErrors, ApplyIssueSuggestionResponses, BootstrapSessionData, BootstrapSessionErrors, CancelJobData, CancelJobErrors, CancelJobResponses, CreateCanonicalFieldData, CreateCanonicalFieldErrors, CreateCanonicalFieldResponses, CreateCleaningProfileData, CreateCleaningProfileErrors, CreateCleaningProfileResponses, CreateOperationData, CreateOperationErrors, CreateOperationResponses, CreateValidationProfileData, CreateValidationProfileErrors, CreateValidationProfileResponses, CreateViewData, CreateViewErrors, CreateViewResponses, CreateWorkspaceData, CreateWorkspaceErrors, CreateWorkspaceResponses, DecideCleaningProposalsData, DecideCleaningProposalsErrors, DecideCleaningProposalsResponses, DeleteCanonicalFieldData, DeleteCanonicalFieldErrors, DeleteCanonicalFieldResponses, DeleteCleaningProfileData, DeleteCleaningProfileErrors, DeleteCleaningProfileResponses, DeleteValidationProfileData, DeleteValidationProfileErrors, DeleteValidationProfileResponses, DeleteValidationRuleData, DeleteValidationRuleErrors, DeleteValidationRuleResponses, GetCellData, GetCellErrors, GetCellResponses, GetCleaningCountsData, GetCleaningCountsErrors, GetCleaningCountsResponses, GetCleaningProfileData, GetCleaningProfileErrors, GetCleaningProfileResponses, GetCleaningRunData, GetCleaningRunErrors, GetCleaningRunResponses, GetFileData, GetFileErrors, GetFileHistoryData, GetFileHistoryErrors, GetFileHistoryResponses, GetFileResponses, GetHealthData, GetHealthResponses, GetHistoryData, GetHistoryErrors, GetHistoryResponses, GetJobData, GetJobErrors, GetJobResponses, GetManifestData, GetManifestErrors, GetManifestResponses, GetOperationData, GetOperationErrors, GetOperationResponses, GetRiskData, GetRiskErrors, GetRiskResponses, GetRowsData, GetRowsErrors, GetRowsResponses, GetSaveData, GetSaveErrors, GetSaveResponses, GetSystemInfoData, GetSystemInfoResponses, GetValidationCountsData, GetValidationCountsErrors, GetValidationCountsResponses, GetValidationProfileData, GetValidationProfileErrors, GetValidationProfileResponses, GetValidationRunData, GetValidationRunErrors, GetValidationRunResponses, GetViewRowsData, GetViewRowsErrors, GetViewRowsResponses, GetWorksheetData, GetWorksheetErrors, GetWorksheetResponses, GetWorkspaceData, GetWorkspaceErrors, GetWorkspaceResponses, ListAuditData, ListAuditErrors, ListAuditResponses, ListCanonicalFieldsData, ListCanonicalFieldsErrors, ListCanonicalFieldsResponses, ListCleaningProfilesData, ListCleaningProfilesErrors, ListCleaningProfilesResponses, ListCleaningProposalsData, ListCleaningProposalsErrors, ListCleaningProposalsResponses, ListCleaningRunsData, ListCleaningRunsErrors, ListCleaningRunsResponses, ListColumnMappingsData, ListColumnMappingsErrors, ListColumnMappingsResponses, ListFilesData, ListFilesErrors, ListFilesResponses, ListValidationIssuesData, ListValidationIssuesErrors, ListValidationIssuesResponses, ListValidationProfilesData, ListValidationProfilesErrors, ListValidationProfilesResponses, ListValidationRunsData, ListValidationRunsErrors, ListValidationRunsResponses, ListWorksheetsData, ListWorksheetsErrors, ListWorksheetsResponses, ListWorkspacesData, ListWorkspacesErrors, ListWorkspacesResponses, LocateCellData, LocateCellErrors, LocateCellResponses, OpenWorkspaceData, OpenWorkspaceErrors, OpenWorkspaceResponses, PreviewCleaningData, PreviewCleaningErrors, PreviewCleaningResponses, PreviewRestoreOriginalData, PreviewRestoreOriginalErrors, PreviewRestoreOriginalResponses, PutColumnMappingsData, PutColumnMappingsErrors, PutColumnMappingsResponses, RedoData, RedoErrors, RedoResponses, RemoveFileData, RemoveFileErrors, RemoveFileResponses, RestoreOriginalData, RestoreOriginalErrors, RestoreOriginalResponses, SaveFileData, SaveFileErrors, SaveFileResponses, SearchWorksheetData, SearchWorksheetErrors, SearchWorksheetResponses, SetWorksheetHeaderData, SetWorksheetHeaderErrors, SetWorksheetHeaderResponses, ShutdownServerData, ShutdownServerErrors, ShutdownServerResponses, StartCleaningRunData, StartCleaningRunErrors, StartCleaningRunResponses, StartIntegrityCheckData, StartIntegrityCheckErrors, StartIntegrityCheckResponses, StartValidationRunData, StartValidationRunErrors, StartValidationRunResponses, UndoData, UndoErrors, UndoResponses, UpdateCleaningProfileData, UpdateCleaningProfileErrors, UpdateCleaningProfileResponses, UpdateValidationIssueData, UpdateValidationIssueErrors, UpdateValidationIssueResponses, UpdateValidationProfileData, UpdateValidationProfileErrors, UpdateValidationProfileResponses, UpdateValidationRuleData, UpdateValidationRuleErrors, UpdateValidationRuleResponses, UpdateWorkspaceData, UpdateWorkspaceErrors, UpdateWorkspaceResponses, UploadFilesData, UploadFilesErrors, UploadFilesResponses, VerifyAuditData, VerifyAuditErrors, VerifyAuditResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -34,6 +34,84 @@ export const verifyAudit = <ThrowOnError extends boolean = false>(options: Optio
         ...options.headers
     }
 });
+
+/**
+ * Delete Field
+ */
+export const deleteCanonicalField = <ThrowOnError extends boolean = false>(options: Options<DeleteCanonicalFieldData, ThrowOnError>): RequestResult<DeleteCanonicalFieldResponses, DeleteCanonicalFieldErrors, ThrowOnError> => (options.client ?? client).delete<DeleteCanonicalFieldResponses, DeleteCanonicalFieldErrors, ThrowOnError>({ url: '/api/v1/canonical-fields/{field_id}', ...options });
+
+/**
+ * Preview Cleaning
+ */
+export const previewCleaning = <ThrowOnError extends boolean = false>(options: Options<PreviewCleaningData, ThrowOnError>): RequestResult<PreviewCleaningResponses, PreviewCleaningErrors, ThrowOnError> => (options.client ?? client).post<PreviewCleaningResponses, PreviewCleaningErrors, ThrowOnError>({
+    url: '/api/v1/cleaning/preview',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete Cleaning Profile
+ */
+export const deleteCleaningProfile = <ThrowOnError extends boolean = false>(options: Options<DeleteCleaningProfileData, ThrowOnError>): RequestResult<DeleteCleaningProfileResponses, DeleteCleaningProfileErrors, ThrowOnError> => (options.client ?? client).delete<DeleteCleaningProfileResponses, DeleteCleaningProfileErrors, ThrowOnError>({ url: '/api/v1/cleaning/profiles/{profile_id}', ...options });
+
+/**
+ * Get Cleaning Profile
+ */
+export const getCleaningProfile = <ThrowOnError extends boolean = false>(options: Options<GetCleaningProfileData, ThrowOnError>): RequestResult<GetCleaningProfileResponses, GetCleaningProfileErrors, ThrowOnError> => (options.client ?? client).get<GetCleaningProfileResponses, GetCleaningProfileErrors, ThrowOnError>({ url: '/api/v1/cleaning/profiles/{profile_id}', ...options });
+
+/**
+ * Update Cleaning Profile
+ */
+export const updateCleaningProfile = <ThrowOnError extends boolean = false>(options: Options<UpdateCleaningProfileData, ThrowOnError>): RequestResult<UpdateCleaningProfileResponses, UpdateCleaningProfileErrors, ThrowOnError> => (options.client ?? client).put<UpdateCleaningProfileResponses, UpdateCleaningProfileErrors, ThrowOnError>({
+    url: '/api/v1/cleaning/profiles/{profile_id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Get Cleaning Run
+ */
+export const getCleaningRun = <ThrowOnError extends boolean = false>(options: Options<GetCleaningRunData, ThrowOnError>): RequestResult<GetCleaningRunResponses, GetCleaningRunErrors, ThrowOnError> => (options.client ?? client).get<GetCleaningRunResponses, GetCleaningRunErrors, ThrowOnError>({ url: '/api/v1/cleaning/runs/{run_id}', ...options });
+
+/**
+ * Apply Proposals
+ */
+export const applyCleaningProposals = <ThrowOnError extends boolean = false>(options: Options<ApplyCleaningProposalsData, ThrowOnError>): RequestResult<ApplyCleaningProposalsResponses, ApplyCleaningProposalsErrors, ThrowOnError> => (options.client ?? client).post<ApplyCleaningProposalsResponses, ApplyCleaningProposalsErrors, ThrowOnError>({
+    url: '/api/v1/cleaning/runs/{run_id}/apply',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Proposal Counts
+ */
+export const getCleaningCounts = <ThrowOnError extends boolean = false>(options: Options<GetCleaningCountsData, ThrowOnError>): RequestResult<GetCleaningCountsResponses, GetCleaningCountsErrors, ThrowOnError> => (options.client ?? client).get<GetCleaningCountsResponses, GetCleaningCountsErrors, ThrowOnError>({ url: '/api/v1/cleaning/runs/{run_id}/counts', ...options });
+
+/**
+ * Decide
+ */
+export const decideCleaningProposals = <ThrowOnError extends boolean = false>(options: Options<DecideCleaningProposalsData, ThrowOnError>): RequestResult<DecideCleaningProposalsResponses, DecideCleaningProposalsErrors, ThrowOnError> => (options.client ?? client).post<DecideCleaningProposalsResponses, DecideCleaningProposalsErrors, ThrowOnError>({
+    url: '/api/v1/cleaning/runs/{run_id}/decisions',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List Proposals
+ */
+export const listCleaningProposals = <ThrowOnError extends boolean = false>(options: Options<ListCleaningProposalsData, ThrowOnError>): RequestResult<ListCleaningProposalsResponses, ListCleaningProposalsErrors, ThrowOnError> => (options.client ?? client).get<ListCleaningProposalsResponses, ListCleaningProposalsErrors, ThrowOnError>({ url: '/api/v1/cleaning/runs/{run_id}/proposals', ...options });
 
 /**
  * Remove File
@@ -156,6 +234,96 @@ export const undo = <ThrowOnError extends boolean = false>(options: Options<Undo
 });
 
 /**
+ * Patch Issue
+ */
+export const updateValidationIssue = <ThrowOnError extends boolean = false>(options: Options<UpdateValidationIssueData, ThrowOnError>): RequestResult<UpdateValidationIssueResponses, UpdateValidationIssueErrors, ThrowOnError> => (options.client ?? client).patch<UpdateValidationIssueResponses, UpdateValidationIssueErrors, ThrowOnError>({
+    url: '/api/v1/validation/issues/{issue_id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Apply Suggestion
+ */
+export const applyIssueSuggestion = <ThrowOnError extends boolean = false>(options: Options<ApplyIssueSuggestionData, ThrowOnError>): RequestResult<ApplyIssueSuggestionResponses, ApplyIssueSuggestionErrors, ThrowOnError> => (options.client ?? client).post<ApplyIssueSuggestionResponses, ApplyIssueSuggestionErrors, ThrowOnError>({
+    url: '/api/v1/validation/issues/{issue_id}/apply-suggestion',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete Validation Profile
+ */
+export const deleteValidationProfile = <ThrowOnError extends boolean = false>(options: Options<DeleteValidationProfileData, ThrowOnError>): RequestResult<DeleteValidationProfileResponses, DeleteValidationProfileErrors, ThrowOnError> => (options.client ?? client).delete<DeleteValidationProfileResponses, DeleteValidationProfileErrors, ThrowOnError>({ url: '/api/v1/validation/profiles/{profile_id}', ...options });
+
+/**
+ * Get Validation Profile
+ */
+export const getValidationProfile = <ThrowOnError extends boolean = false>(options: Options<GetValidationProfileData, ThrowOnError>): RequestResult<GetValidationProfileResponses, GetValidationProfileErrors, ThrowOnError> => (options.client ?? client).get<GetValidationProfileResponses, GetValidationProfileErrors, ThrowOnError>({ url: '/api/v1/validation/profiles/{profile_id}', ...options });
+
+/**
+ * Update Validation Profile
+ */
+export const updateValidationProfile = <ThrowOnError extends boolean = false>(options: Options<UpdateValidationProfileData, ThrowOnError>): RequestResult<UpdateValidationProfileResponses, UpdateValidationProfileErrors, ThrowOnError> => (options.client ?? client).put<UpdateValidationProfileResponses, UpdateValidationProfileErrors, ThrowOnError>({
+    url: '/api/v1/validation/profiles/{profile_id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Add Validation Rule
+ */
+export const addValidationRule = <ThrowOnError extends boolean = false>(options: Options<AddValidationRuleData, ThrowOnError>): RequestResult<AddValidationRuleResponses, AddValidationRuleErrors, ThrowOnError> => (options.client ?? client).post<AddValidationRuleResponses, AddValidationRuleErrors, ThrowOnError>({
+    url: '/api/v1/validation/profiles/{profile_id}/rules',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete Validation Rule
+ */
+export const deleteValidationRule = <ThrowOnError extends boolean = false>(options: Options<DeleteValidationRuleData, ThrowOnError>): RequestResult<DeleteValidationRuleResponses, DeleteValidationRuleErrors, ThrowOnError> => (options.client ?? client).delete<DeleteValidationRuleResponses, DeleteValidationRuleErrors, ThrowOnError>({ url: '/api/v1/validation/rules/{rule_id}', ...options });
+
+/**
+ * Update Validation Rule
+ */
+export const updateValidationRule = <ThrowOnError extends boolean = false>(options: Options<UpdateValidationRuleData, ThrowOnError>): RequestResult<UpdateValidationRuleResponses, UpdateValidationRuleErrors, ThrowOnError> => (options.client ?? client).put<UpdateValidationRuleResponses, UpdateValidationRuleErrors, ThrowOnError>({
+    url: '/api/v1/validation/rules/{rule_id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Get Validation Run
+ */
+export const getValidationRun = <ThrowOnError extends boolean = false>(options: Options<GetValidationRunData, ThrowOnError>): RequestResult<GetValidationRunResponses, GetValidationRunErrors, ThrowOnError> => (options.client ?? client).get<GetValidationRunResponses, GetValidationRunErrors, ThrowOnError>({ url: '/api/v1/validation/runs/{run_id}', ...options });
+
+/**
+ * Issue Counts
+ */
+export const getValidationCounts = <ThrowOnError extends boolean = false>(options: Options<GetValidationCountsData, ThrowOnError>): RequestResult<GetValidationCountsResponses, GetValidationCountsErrors, ThrowOnError> => (options.client ?? client).get<GetValidationCountsResponses, GetValidationCountsErrors, ThrowOnError>({ url: '/api/v1/validation/runs/{run_id}/counts', ...options });
+
+/**
+ * List Issues
+ */
+export const listValidationIssues = <ThrowOnError extends boolean = false>(options: Options<ListValidationIssuesData, ThrowOnError>): RequestResult<ListValidationIssuesResponses, ListValidationIssuesErrors, ThrowOnError> => (options.client ?? client).get<ListValidationIssuesResponses, ListValidationIssuesErrors, ThrowOnError>({ url: '/api/v1/validation/runs/{run_id}/issues', ...options });
+
+/**
  * Get Manifest
  */
 export const getManifest = <ThrowOnError extends boolean = false>(options: Options<GetManifestData, ThrowOnError>): RequestResult<GetManifestResponses, GetManifestErrors, ThrowOnError> => (options.client ?? client).get<GetManifestResponses, GetManifestErrors, ThrowOnError>({ url: '/api/v1/workbooks/{file_id}/manifest', ...options });
@@ -266,6 +434,74 @@ export const updateWorkspace = <ThrowOnError extends boolean = false>(options: O
 });
 
 /**
+ * List Fields
+ */
+export const listCanonicalFields = <ThrowOnError extends boolean = false>(options: Options<ListCanonicalFieldsData, ThrowOnError>): RequestResult<ListCanonicalFieldsResponses, ListCanonicalFieldsErrors, ThrowOnError> => (options.client ?? client).get<ListCanonicalFieldsResponses, ListCanonicalFieldsErrors, ThrowOnError>({ url: '/api/v1/workspaces/{workspace_id}/canonical-fields', ...options });
+
+/**
+ * Create Field
+ */
+export const createCanonicalField = <ThrowOnError extends boolean = false>(options: Options<CreateCanonicalFieldData, ThrowOnError>): RequestResult<CreateCanonicalFieldResponses, CreateCanonicalFieldErrors, ThrowOnError> => (options.client ?? client).post<CreateCanonicalFieldResponses, CreateCanonicalFieldErrors, ThrowOnError>({
+    url: '/api/v1/workspaces/{workspace_id}/canonical-fields',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List Cleaning Profiles
+ */
+export const listCleaningProfiles = <ThrowOnError extends boolean = false>(options: Options<ListCleaningProfilesData, ThrowOnError>): RequestResult<ListCleaningProfilesResponses, ListCleaningProfilesErrors, ThrowOnError> => (options.client ?? client).get<ListCleaningProfilesResponses, ListCleaningProfilesErrors, ThrowOnError>({ url: '/api/v1/workspaces/{workspace_id}/cleaning/profiles', ...options });
+
+/**
+ * Create Cleaning Profile
+ */
+export const createCleaningProfile = <ThrowOnError extends boolean = false>(options: Options<CreateCleaningProfileData, ThrowOnError>): RequestResult<CreateCleaningProfileResponses, CreateCleaningProfileErrors, ThrowOnError> => (options.client ?? client).post<CreateCleaningProfileResponses, CreateCleaningProfileErrors, ThrowOnError>({
+    url: '/api/v1/workspaces/{workspace_id}/cleaning/profiles',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List Cleaning Runs
+ */
+export const listCleaningRuns = <ThrowOnError extends boolean = false>(options: Options<ListCleaningRunsData, ThrowOnError>): RequestResult<ListCleaningRunsResponses, ListCleaningRunsErrors, ThrowOnError> => (options.client ?? client).get<ListCleaningRunsResponses, ListCleaningRunsErrors, ThrowOnError>({ url: '/api/v1/workspaces/{workspace_id}/cleaning/runs', ...options });
+
+/**
+ * Start Cleaning Run
+ */
+export const startCleaningRun = <ThrowOnError extends boolean = false>(options: Options<StartCleaningRunData, ThrowOnError>): RequestResult<StartCleaningRunResponses, StartCleaningRunErrors, ThrowOnError> => (options.client ?? client).post<StartCleaningRunResponses, StartCleaningRunErrors, ThrowOnError>({
+    url: '/api/v1/workspaces/{workspace_id}/cleaning/runs',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List Mappings
+ */
+export const listColumnMappings = <ThrowOnError extends boolean = false>(options: Options<ListColumnMappingsData, ThrowOnError>): RequestResult<ListColumnMappingsResponses, ListColumnMappingsErrors, ThrowOnError> => (options.client ?? client).get<ListColumnMappingsResponses, ListColumnMappingsErrors, ThrowOnError>({ url: '/api/v1/workspaces/{workspace_id}/column-mappings', ...options });
+
+/**
+ * Put Mappings
+ */
+export const putColumnMappings = <ThrowOnError extends boolean = false>(options: Options<PutColumnMappingsData, ThrowOnError>): RequestResult<PutColumnMappingsResponses, PutColumnMappingsErrors, ThrowOnError> => (options.client ?? client).put<PutColumnMappingsResponses, PutColumnMappingsErrors, ThrowOnError>({
+    url: '/api/v1/workspaces/{workspace_id}/column-mappings',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * List Files
  */
 export const listFiles = <ThrowOnError extends boolean = false>(options: Options<ListFilesData, ThrowOnError>): RequestResult<ListFilesResponses, ListFilesErrors, ThrowOnError> => (options.client ?? client).get<ListFilesResponses, ListFilesErrors, ThrowOnError>({ url: '/api/v1/workspaces/{workspace_id}/files', ...options });
@@ -297,6 +533,40 @@ export const startIntegrityCheck = <ThrowOnError extends boolean = false>(option
  * Open Workspace
  */
 export const openWorkspace = <ThrowOnError extends boolean = false>(options: Options<OpenWorkspaceData, ThrowOnError>): RequestResult<OpenWorkspaceResponses, OpenWorkspaceErrors, ThrowOnError> => (options.client ?? client).post<OpenWorkspaceResponses, OpenWorkspaceErrors, ThrowOnError>({ url: '/api/v1/workspaces/{workspace_id}/open', ...options });
+
+/**
+ * List Validation Profiles
+ */
+export const listValidationProfiles = <ThrowOnError extends boolean = false>(options: Options<ListValidationProfilesData, ThrowOnError>): RequestResult<ListValidationProfilesResponses, ListValidationProfilesErrors, ThrowOnError> => (options.client ?? client).get<ListValidationProfilesResponses, ListValidationProfilesErrors, ThrowOnError>({ url: '/api/v1/workspaces/{workspace_id}/validation/profiles', ...options });
+
+/**
+ * Create Validation Profile
+ */
+export const createValidationProfile = <ThrowOnError extends boolean = false>(options: Options<CreateValidationProfileData, ThrowOnError>): RequestResult<CreateValidationProfileResponses, CreateValidationProfileErrors, ThrowOnError> => (options.client ?? client).post<CreateValidationProfileResponses, CreateValidationProfileErrors, ThrowOnError>({
+    url: '/api/v1/workspaces/{workspace_id}/validation/profiles',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List Validation Runs
+ */
+export const listValidationRuns = <ThrowOnError extends boolean = false>(options: Options<ListValidationRunsData, ThrowOnError>): RequestResult<ListValidationRunsResponses, ListValidationRunsErrors, ThrowOnError> => (options.client ?? client).get<ListValidationRunsResponses, ListValidationRunsErrors, ThrowOnError>({ url: '/api/v1/workspaces/{workspace_id}/validation/runs', ...options });
+
+/**
+ * Start Validation Run
+ */
+export const startValidationRun = <ThrowOnError extends boolean = false>(options: Options<StartValidationRunData, ThrowOnError>): RequestResult<StartValidationRunResponses, StartValidationRunErrors, ThrowOnError> => (options.client ?? client).post<StartValidationRunResponses, StartValidationRunErrors, ThrowOnError>({
+    url: '/api/v1/workspaces/{workspace_id}/validation/runs',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * Bootstrap

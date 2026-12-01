@@ -342,6 +342,17 @@ Trigger: `current_version_id` يجب أن ينتمي لنفس `source_file_id`.
 
 `UNIQUE(run_id, record_uid, col_index)`؛ `INDEX(run_id, status)`.
 
+#### انحرافات موثّقة (Phase 5 — الترحيل `w0004`)
+- **مرجع العمود:** الجداول `column_mappings` و`validation_rules` تشير إلى العمود بالزوج `(worksheet_id, col_index)` بدلاً من `worksheet_column_id`، لأن صفوف `worksheet_columns` يُعاد بناؤها عند تغيير صف الرأس بينما موضع العمود ثابت (لا عمليات هيكلية — ADR-036). منع ربط عمودين من نفس الورقة بحقل واحد صار `UNIQUE(worksheet_id, canonical_field_id)` بدلاً من Trigger، و`UNIQUE(worksheet_id, col_index)` يضمن حقلاً واحداً لكل عمود.
+- **`archived`:** لملفات التحقق والتنظيف عمود `archived` (0/1). حذف ملف له تشغيلات يؤرشفه ويُعاد تسميته `~<آخر 6 أحرف من المعرف>` لتحرير الاسم الفريد؛ `runs.profile_id` يصبح `ON DELETE SET NULL`.
+- **`validation_issues.rule_id` بلا FK:** التشغيل يحفظ نسخة القواعد في `profile_snapshot_json`، فتبقى القضية قابلة للتفسير بعد تعديل القاعدة أو حذفها. أُضيف `rule_type` و`status_reason` (سبب التجاهل) للقضايا.
+- **`seq`:** للقضايا والاقتراحات عمود `seq` تسلسلي داخل التشغيل مع فهرس `(run_id, seq)` لترقيم الصفحات بمؤشر (keyset) بدلاً من OFFSET.
+- **`cleaning_proposals`:** أُضيف `source_file_id` و`row_num` و`decided_at`؛ و`operation_id` (FK→operations) بدلاً من `operation_item_id` لأن الاقتراح يُطبَّق ضمن عملية `cleaning_apply` واحدة لكل ملف (≤ 10,000 خلية لكل عملية).
+- **التسلسل (CASCADE):** كل ما يشير إلى ورقة أو سجل يُحذف تتابعياً، فإعادة تحليل الملف (تغيير صف الرأس) تحذف نتائجه القديمة مع سجلاته القديمة.
+- **سقف التخزين:** يُخزَّن حتى 200,000 قضية/اقتراح لكل تشغيل؛ ما زاد يُعدّ في `stats_json` (`truncated=true`) ولا يُخزن.
+- **التراجع والاستعادة:** التراجع عن عملية `cleaning_apply` أو استعادة الأصل يعيد اقتراحاتها إلى `reverted`، ويعيد فتح القضايا التي حلّتها (`resolved` → `open`). تغيّر قيمة الخلية بعد التشغيل يجعل الاقتراح `stale` عند القرار/التطبيق (مقارنة `base_value_hash`). عند بدء التشغيل بعد عطل، تُعلَّم تشغيلات التحقق/التنظيف العالقة (`queued`/`running`) بأنها `failed` (`{"error":"interrupted"}`) وتبقى نتائجها الجزئية معروضة.
+- **القواعد:** أُضيف نوع التنظيف `hamza_carriers` (اختياري، معطل افتراضياً).
+
 ### 4.5 المطابقة والتكرار
 
 #### `matching_profiles` (MatchingProfiles)

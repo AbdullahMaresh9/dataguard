@@ -1,4 +1,4 @@
-"""Cell edits as operations (FR-04, API_CONTRACTS.md §10 — ``cell_set`` only in Phase 3).
+"""Cell edits as operations (API_CONTRACTS.md §10): ``cell_set`` and ``cleaning_apply`` (Phase 5).
 
 Server-side preflight for every target cell: ``BLOCK`` risks refuse the operation
 (PRESERVATION_RISK_BLOCKED); ``WARN`` risks must be acknowledged by code in the request
@@ -20,11 +20,13 @@ from app.domain.errors import (
     NotFoundError,
     PreconditionRequiredError,
     PreservationRiskBlockedError,
+    StaleProposalError,
     ValidationFailedError,
 )
 from app.domain.interfaces.files import FileRepository
 from app.domain.interfaces.ports import WorkspaceRepository
 from app.domain.rules.cell_edit import MAX_COL, normalize_new_value
+from app.domain.rules.cleaning import value_hash
 from app.domain.rules.preservation import assess_cell_edit
 from app.domain.value_objects.cell import CellValue
 
@@ -37,6 +39,7 @@ class CellSetItem:
     record_uid: str
     col: int
     new_value: CellValue
+    base_hash: str | None = None  # the cell must still hold this value (cleaning/suggestions)
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,6 +47,9 @@ class CellSetRequest:
     items: tuple[CellSetItem, ...]
     reason: str | None = None
     acknowledged: tuple[str, ...] = ()
+    op_type: str = "cell_set"
+    proposal_ids: tuple[str, ...] = ()  # cleaning_apply: proposals this operation applies
+    issue_ids: tuple[str, ...] = ()  # validation issues fixed by this edit
 
 
 def sheet_info(ws: Worksheet) -> SheetInfo:
@@ -111,11 +117,15 @@ class OperationService:
         infos = {wid: sheet_info(ws) for wid, ws in sheets.items()}
         items: list[NewOperationItem] = []
         risks: list[RiskFlag] = []
+        stale: list[CellSetItem] = []
         for it in req.items:
             rec = records[it.record_uid]
             info = infos[rec.worksheet_id]
             new = normalize_new_value(it.new_value, date1904)
             old = rec.current[it.col - 1] if it.col - 1 < len(rec.current) else None
+            if it.base_hash is not None and value_hash(old) != it.base_hash:
+                stale.append(it)
+                continue
             for flag in assess_cell_edit(file.format, info, rec.row, it.col, old, new, date_styles):
                 risks.append(
                     RiskFlag(
@@ -138,6 +148,14 @@ class OperationService:
                     new=new,
                 )
             )
+        if stale:
+            raise StaleProposalError(
+                "cell changed after the suggestion was made",
+                {
+                    "cells": [{"recordUid": i.record_uid, "col": i.col} for i in stale[:50]],
+                    "count": len(stale),
+                },
+            )
         blocked = [r for r in risks if r.level is RiskLevel.BLOCK]
         if blocked:
             raise PreservationRiskBlockedError(
@@ -150,7 +168,12 @@ class OperationService:
                 "risks must be acknowledged", {"risks": _risk_params(unacknowledged)}
             )
         op = NewOperation(
-            op_type="cell_set", reason=req.reason, items=tuple(items), acknowledged=_unique(warned)
+            op_type=req.op_type,
+            reason=req.reason,
+            items=tuple(items),
+            acknowledged=_unique(warned),
+            proposal_ids=req.proposal_ids,
+            issue_ids=req.issue_ids,
         )
         return self._repo.record_operation(workspace_id, op, expected_revision)
 

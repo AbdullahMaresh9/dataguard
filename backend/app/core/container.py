@@ -9,10 +9,13 @@ import os
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from app.application.use_cases.cleaning import CleaningService
 from app.application.use_cases.editing import GridService, HistoryService
 from app.application.use_cases.files import FileService
 from app.application.use_cases.operations import OperationService
+from app.application.use_cases.quality_common import FieldService
 from app.application.use_cases.save import FAULT_POINTS, SaveService
+from app.application.use_cases.validation import ValidationService
 from app.application.use_cases.workspaces import WorkspaceService
 from app.core.config import Settings
 from app.infrastructure.clock_ids import new_id
@@ -20,6 +23,7 @@ from app.infrastructure.database.audit_store import SqliteAuditReader
 from app.infrastructure.database.edit_store import SqliteEditRepository
 from app.infrastructure.database.file_store import SqliteFileRepository
 from app.infrastructure.database.integrity import SqliteIntegrityChecker
+from app.infrastructure.database.quality_store import SqliteQualityRepository
 from app.infrastructure.database.workspace_store import SqliteWorkspaceRepository
 from app.infrastructure.excel.engine import ExcelEngine
 from app.infrastructure.filesystem.workspace_files import LocalWorkspaceFiles
@@ -39,6 +43,9 @@ class Container:
     saves: SaveService
     grid: GridService
     history: HistoryService
+    fields: FieldService
+    validation: ValidationService
+    cleaning: CleaningService
     _repo: SqliteWorkspaceRepository
     _jobs: ThreadJobRunner
     shutdown_requested: bool = field(default=False)
@@ -104,6 +111,8 @@ def build_container(
         fault_hook=fault_hook or _env_fault_hook(settings),
         edits=edit_repo,
     )
+    operations = OperationService(repo, file_repo)
+    quality = SqliteQualityRepository(repo.workspace_db)
     extra = (settings.dev_origin,) if settings.dev_origin else ()
     return Container(
         settings=settings,
@@ -111,10 +120,13 @@ def build_container(
         policy=OriginPolicy.for_port(settings.port, extra),
         workspaces=service,
         files=files,
-        operations=OperationService(repo, file_repo),
+        operations=operations,
         saves=saves,
         grid=GridService(file_repo, edit_repo),
         history=HistoryService(edit_repo),
+        fields=FieldService(file_repo, quality),
+        validation=ValidationService(file_repo, quality, jobs, operations),
+        cleaning=CleaningService(file_repo, quality, jobs, operations),
         _repo=repo,
         _jobs=jobs,
     )

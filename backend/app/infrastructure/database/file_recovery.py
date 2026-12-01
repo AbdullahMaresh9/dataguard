@@ -16,7 +16,7 @@ import contextlib
 from pathlib import Path
 
 import structlog
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 
 from app.domain.entities.audit import AuditEvent, AuditResult
 from app.infrastructure.clock_ids import utc_now_iso
@@ -36,6 +36,7 @@ from app.infrastructure.database.models.files import (
     WorksheetColumnRow,
     WorksheetRow,
 )
+from app.infrastructure.database.models.quality import CleaningRunRow, ValidationRunRow
 
 log = structlog.get_logger(__name__)
 
@@ -57,6 +58,13 @@ def recover_files(db: SqliteDatabase, root: Path) -> tuple[tuple[str, ...], tupl
         # Grid views are snapshots of one session; positions are rebuilt on demand.
         s.execute(delete(ViewRowRow))
         s.execute(delete(ViewSnapshotRow))
+        # Quality runs die with the process that ran them (their partial results stay listed).
+        for model in (ValidationRunRow, CleaningRunRow):
+            s.execute(
+                update(model)
+                .where(model.status.in_(("queued", "running")))
+                .values(status="failed", stats_json='{"error":"interrupted"}', finished_at=utc_now_iso())
+            )
         referenced = set(s.execute(select(WorkbookVersionRow.relpath)).scalars())
         for j in s.execute(
             select(SaveJournalRow).where(SaveJournalRow.state.in_(("writing", "verified")))

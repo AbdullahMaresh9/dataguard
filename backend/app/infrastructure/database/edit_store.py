@@ -72,6 +72,7 @@ from app.infrastructure.database.models.files import (
     WorksheetRow,
 )
 from app.infrastructure.database.models.workspace import WorkspaceRow
+from app.infrastructure.database.quality_links import on_history_step, on_restore
 
 VIEWS_KEPT_PER_SHEET = 4
 HISTORY_LIMIT = 20
@@ -477,6 +478,7 @@ class SqliteEditRepository:
             else:  # pragma: no cover - states are kept consistent by this class
                 raise ConcurrencyConflictError(s.execute(select(WorkspaceRow.revision)).scalar_one())
             target.history_state = "undone" if direction == "undo" else "done"
+            on_history_step(s, target.id, direction)
             revision = _bump(s)
             return HistoryStepResult(
                 operation=Operation(
@@ -732,6 +734,7 @@ class SqliteEditRepository:
                     .where(OperationRow.id.in_(op_ids), OperationRow.status == "applied")
                     .values(status="reverted")
                 )
+                on_restore(s, op_ids)
                 # The history of this file ends here: undoing past a restore is not offered.
                 s.execute(
                     update(OperationRow)

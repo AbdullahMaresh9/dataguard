@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronUp, Copy, Eraser, Hash, Pencil, Redo2, Search, Undo2 } from 'lucide-react';
-import { useCallback, useMemo, useRef, useState, type SyntheticEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { isProblem, type SearchHitDto, type SourceFileDto, type WorksheetDto } from '@/api/client';
@@ -59,6 +59,7 @@ export function SheetEditor({
   revision,
   onChanged,
   onHistoryStep,
+  initialRef,
 }: {
   sheet: WorksheetDto;
   file: SourceFileDto;
@@ -66,6 +67,8 @@ export function SheetEditor({
   revision: number;
   onChanged: () => void;
   onHistoryStep: (direction: 'undo' | 'redo') => void;
+  /** Cell to move to once the first rows are loaded (e.g. "C5" from an issue). */
+  initialRef?: string;
 }) {
   const { t } = useTranslation();
   const labels = useGridLabels();
@@ -244,6 +247,14 @@ export function SheetEditor({
     },
     [sheet.id, view, t],
   );
+
+  // Issue / proposal navigation: go to the cell once the grid has its first block (and a view).
+  const initialDone = useRef(false);
+  useEffect(() => {
+    if (!initialRef || initialDone.current || view === null) return;
+    initialDone.current = true;
+    void goToRef(initialRef, true);
+  }, [initialRef, view, goToRef]);
 
   const onGoto = (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();

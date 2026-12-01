@@ -553,6 +553,14 @@ class FileService:
     def locate(self, kind: str, entity_id: str) -> str:
         return self._repo.locate(kind, entity_id)
 
+    def open_workspace(self, workspace_id: str, *, write: bool = False) -> None:
+        """Make sure the workspace exists and is migrated; ``write`` also refuses archived ones."""
+        if write:
+            self._writable(workspace_id)
+        else:
+            self._workspaces.get(workspace_id)
+            self._workspaces.open(workspace_id)
+
     def formulas_stale(self, workspace_id: str, file_id: str) -> bool:
         """Cached formula values are stale once the file has edits (``fullCalcOnLoad`` is set)."""
         f = self._repo.get_file(workspace_id, file_id)

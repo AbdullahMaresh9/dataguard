@@ -110,3 +110,10 @@
   vertical-align: middle;
   border-radius: 2px;
 }
+
+/* The active cell stays visibly outlined even when the browser focus is elsewhere (e.g. right after
+   jumping to an issue / proposal, or a "go to cell"), so the user sees where they landed. */
+.ag-cell.ag-cell-focus {
+  outline: 2px solid var(--color-ring, #2563eb);
+  outline-offset: -2px;
+}

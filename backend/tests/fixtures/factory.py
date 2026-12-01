@@ -65,6 +65,36 @@ def normal_students(path: Path, rows: int | None = None) -> Path:
     return path
 
 
+# Phase 5 (cleaning/validation acceptance data). Row numbers in the comments are Excel rows.
+QUALITY_HEADERS = ["الرقم", "الاسم", "البريد", "الهاتف", "العمر", "القسم"]
+QUALITY_ROWS: list[tuple[str, str, str, str, object, str]] = [
+    ("1001", "أحمد محمد علي حسن", "a@x.com", "0771234567", 20, "الحاسوب"),  # 2: clean
+    ("1002", "  فاطمة   عبد الله صالح ناصر ", "f@x.com", "0772345678", 21, "الطب"),  # 3: spaces (AC-05)
+    ("1003", "خالد\u200b أحمد", "bad-email", "12", 22, ""),  # 4: ZWSP, short name, email, phone, empty
+    ("1004", "إبراهيم سعيد ناصر علي", "i@x.com ", "0774567890", 230, "الحاسوب"),  # 5: email spaces, age
+    ("1005", "عبد الرحمن يحيى", "", "0775678901", "19", "التجارة"),  # 6: short (2 parts), empty, text age
+    ("1001", "مـحـمـد صالح علي حسن", "m@x.com", "0776789012", 25, "الطب"),  # 7: tatweel, duplicate id
+]
+
+
+def dirty_quality(path: Path) -> Path:
+    wb = _wb(path)
+    ws = wb.add_worksheet("البيانات")
+    ws.right_to_left()
+    text = wb.add_format({"num_format": "@"})
+    ws.write_row(0, 0, QUALITY_HEADERS)
+    for r, row in enumerate(QUALITY_ROWS, start=1):
+        for c, value in enumerate(row):
+            if value == "":
+                continue  # a really empty cell
+            if isinstance(value, int):
+                ws.write_number(r, c, value)
+            else:
+                ws.write_string(r, c, str(value), text if c in (0, 3) else None)
+    wb.close()
+    return path
+
+
 def formulas(path: Path) -> Path:
     wb = _wb(path)
     ws = wb.add_worksheet("Data")
@@ -322,6 +352,7 @@ def csv_file(
 
 BUILDERS: dict[str, Callable[[Path], Path]] = {
     "normal_students.xlsx": normal_students,
+    "dirty_quality.xlsx": dirty_quality,
     "formulas.xlsx": formulas,
     "merged_hidden.xlsx": merged_hidden,
     "tables_filters.xlsx": tables_filters,

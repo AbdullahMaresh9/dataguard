@@ -1,6 +1,121 @@
 {
   "components": {
     "schemas": {
+      "AppliedRuleDto": {
+        "properties": {
+          "descriptionKey": {
+            "title": "Descriptionkey",
+            "type": "string"
+          },
+          "ruleType": {
+            "enum": [
+              "trim",
+              "collapse_spaces",
+              "nbsp",
+              "invisible_chars",
+              "bidi_marks",
+              "alef_normalize",
+              "alef_maqsura",
+              "taa_marbuta",
+              "hamza_carriers",
+              "tatweel",
+              "diacritics",
+              "arabic_digits",
+              "persian_letters",
+              "presentation_forms",
+              "numeric_text",
+              "date_format",
+              "custom_regex_replace"
+            ],
+            "title": "Ruletype",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ruleType",
+          "descriptionKey"
+        ],
+        "title": "AppliedRuleDto",
+        "type": "object"
+      },
+      "ApplyDto": {
+        "properties": {
+          "applied": {
+            "title": "Applied",
+            "type": "integer"
+          },
+          "operation": {
+            "$ref": "#/components/schemas/OperationDto"
+          },
+          "remaining": {
+            "title": "Remaining",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "operation",
+          "applied",
+          "remaining"
+        ],
+        "title": "ApplyDto",
+        "type": "object"
+      },
+      "ApplyRequest": {
+        "properties": {
+          "acknowledgedRisks": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Acknowledgedrisks",
+            "type": "array"
+          },
+          "fileId": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fileid"
+          },
+          "proposalIds": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 10000,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposalids"
+          }
+        },
+        "title": "ApplyRequest",
+        "type": "object"
+      },
+      "ApplySuggestionRequest": {
+        "properties": {
+          "acknowledgedRisks": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Acknowledgedrisks",
+            "type": "array"
+          }
+        },
+        "title": "ApplySuggestionRequest",
+        "type": "object"
+      },
       "AuditEntryDto": {
         "properties": {
           "actor": {
@@ -288,6 +403,65 @@
         "title": "CellDetailDto",
         "type": "object"
       },
+      "CellLocationDto": {
+        "properties": {
+          "col": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Col"
+          },
+          "fileId": {
+            "title": "Fileid",
+            "type": "string"
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref"
+          },
+          "row": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row"
+          },
+          "sheet": {
+            "title": "Sheet",
+            "type": "string"
+          },
+          "worksheetId": {
+            "title": "Worksheetid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fileId",
+          "worksheetId",
+          "sheet",
+          "row",
+          "col",
+          "ref"
+        ],
+        "title": "CellLocationDto",
+        "type": "object"
+      },
       "CellSetItemDto": {
         "properties": {
           "col": {
@@ -544,6 +718,233 @@
         "title": "CellValueDto",
         "type": "object"
       },
+      "CleaningProfileDto": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "isDefault": {
+            "title": "Isdefault",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/CleaningRuleDto"
+            },
+            "title": "Rules",
+            "type": "array"
+          },
+          "updatedAt": {
+            "title": "Updatedat",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "isDefault",
+          "version",
+          "updatedAt",
+          "rules"
+        ],
+        "title": "CleaningProfileDto",
+        "type": "object"
+      },
+      "CleaningProfileListDto": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CleaningProfileDto"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "CleaningProfileListDto",
+        "type": "object"
+      },
+      "CleaningProfileWrite": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "isDefault": {
+            "default": false,
+            "title": "Isdefault",
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "rules": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/CleaningRuleWrite"
+                },
+                "maxItems": 100,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rules"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "CleaningProfileWrite",
+        "type": "object"
+      },
+      "CleaningRuleDto": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "order": {
+            "title": "Order",
+            "type": "integer"
+          },
+          "params": {
+            "additionalProperties": true,
+            "title": "Params",
+            "type": "object"
+          },
+          "ruleType": {
+            "enum": [
+              "trim",
+              "collapse_spaces",
+              "nbsp",
+              "invisible_chars",
+              "bidi_marks",
+              "alef_normalize",
+              "alef_maqsura",
+              "taa_marbuta",
+              "hamza_carriers",
+              "tatweel",
+              "diacritics",
+              "arabic_digits",
+              "persian_letters",
+              "presentation_forms",
+              "numeric_text",
+              "date_format",
+              "custom_regex_replace"
+            ],
+            "title": "Ruletype",
+            "type": "string"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/TargetDto"
+            },
+            "title": "Targets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "ruleType",
+          "targets",
+          "params",
+          "enabled",
+          "order"
+        ],
+        "title": "CleaningRuleDto",
+        "type": "object"
+      },
+      "CleaningRuleWrite": {
+        "properties": {
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "params": {
+            "additionalProperties": true,
+            "title": "Params",
+            "type": "object"
+          },
+          "ruleType": {
+            "enum": [
+              "trim",
+              "collapse_spaces",
+              "nbsp",
+              "invisible_chars",
+              "bidi_marks",
+              "alef_normalize",
+              "alef_maqsura",
+              "taa_marbuta",
+              "hamza_carriers",
+              "tatweel",
+              "diacritics",
+              "arabic_digits",
+              "persian_letters",
+              "presentation_forms",
+              "numeric_text",
+              "date_format",
+              "custom_regex_replace"
+            ],
+            "title": "Ruletype",
+            "type": "string"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/TargetDto"
+            },
+            "maxItems": 200,
+            "title": "Targets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ruleType"
+        ],
+        "title": "CleaningRuleWrite",
+        "type": "object"
+      },
       "ColumnFilterDto": {
         "properties": {
           "col": {
@@ -597,6 +998,215 @@
           "name"
         ],
         "title": "CreateWorkspaceRequest",
+        "type": "object"
+      },
+      "DecisionsDto": {
+        "properties": {
+          "changed": {
+            "title": "Changed",
+            "type": "integer"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "stale": {
+            "title": "Stale",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "changed",
+          "stale",
+          "counts"
+        ],
+        "title": "DecisionsDto",
+        "type": "object"
+      },
+      "DecisionsRequest": {
+        "properties": {
+          "approve": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10000,
+            "title": "Approve",
+            "type": "array"
+          },
+          "approveAll": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProposalFilterDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reject": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10000,
+            "title": "Reject",
+            "type": "array"
+          },
+          "rejectAll": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProposalFilterDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reset": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10000,
+            "title": "Reset",
+            "type": "array"
+          }
+        },
+        "title": "DecisionsRequest",
+        "type": "object"
+      },
+      "DeletedDto": {
+        "properties": {
+          "archived": {
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "deleted": {
+            "title": "Deleted",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "deleted",
+          "archived"
+        ],
+        "title": "DeletedDto",
+        "type": "object"
+      },
+      "FieldCreate": {
+        "properties": {
+          "key": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Key",
+            "type": "string"
+          },
+          "labelAr": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Labelar",
+            "type": "string"
+          },
+          "labelEn": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Labelen"
+          },
+          "semanticType": {
+            "enum": [
+              "identifier",
+              "name",
+              "phone",
+              "email",
+              "date",
+              "number",
+              "text",
+              "category"
+            ],
+            "title": "Semantictype",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "labelAr",
+          "semanticType"
+        ],
+        "title": "FieldCreate",
+        "type": "object"
+      },
+      "FieldDto": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "labelAr": {
+            "title": "Labelar",
+            "type": "string"
+          },
+          "labelEn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Labelen"
+          },
+          "semanticType": {
+            "enum": [
+              "identifier",
+              "name",
+              "phone",
+              "email",
+              "date",
+              "number",
+              "text",
+              "category"
+            ],
+            "title": "Semantictype",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "labelAr",
+          "labelEn",
+          "semanticType"
+        ],
+        "title": "FieldDto",
+        "type": "object"
+      },
+      "FieldListDto": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FieldDto"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "FieldListDto",
         "type": "object"
       },
       "FileErrorDto": {
@@ -894,6 +1504,233 @@
         "title": "ImportHistoryEntryDto",
         "type": "object"
       },
+      "InvisibleCharDto": {
+        "properties": {
+          "codepoint": {
+            "title": "Codepoint",
+            "type": "string"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "codepoint",
+          "name",
+          "index"
+        ],
+        "title": "InvisibleCharDto",
+        "type": "object"
+      },
+      "IssueCountsDto": {
+        "properties": {
+          "byRule": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Byrule",
+            "type": "object"
+          },
+          "bySeverity": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Byseverity",
+            "type": "object"
+          },
+          "byStatus": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Bystatus",
+            "type": "object"
+          }
+        },
+        "required": [
+          "bySeverity",
+          "byStatus",
+          "byRule"
+        ],
+        "title": "IssueCountsDto",
+        "type": "object"
+      },
+      "IssueDto": {
+        "properties": {
+          "changedSinceRun": {
+            "title": "Changedsincerun",
+            "type": "boolean"
+          },
+          "explanationKey": {
+            "title": "Explanationkey",
+            "type": "string"
+          },
+          "explanationParams": {
+            "additionalProperties": true,
+            "title": "Explanationparams",
+            "type": "object"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "location": {
+            "$ref": "#/components/schemas/CellLocationDto"
+          },
+          "originalValue": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CellValueDto-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recordUid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recorduid"
+          },
+          "ruleId": {
+            "title": "Ruleid",
+            "type": "string"
+          },
+          "ruleType": {
+            "title": "Ruletype",
+            "type": "string"
+          },
+          "runId": {
+            "title": "Runid",
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "critical",
+              "warning",
+              "info"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "resolved",
+              "ignored",
+              "superseded"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "statusReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statusreason"
+          },
+          "suggestedValue": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CellValueDto-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "runId",
+          "ruleId",
+          "ruleType",
+          "severity",
+          "location",
+          "recordUid",
+          "originalValue",
+          "explanationKey",
+          "explanationParams",
+          "suggestedValue",
+          "status",
+          "statusReason",
+          "changedSinceRun"
+        ],
+        "title": "IssueDto",
+        "type": "object"
+      },
+      "IssuePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/IssueDto"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextcursor"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "title": "IssuePage",
+        "type": "object"
+      },
+      "IssuePatch": {
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "status": {
+            "enum": [
+              "ignored",
+              "open"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "IssuePatch",
+        "type": "object"
+      },
       "JobAccepted": {
         "properties": {
           "jobId": {
@@ -1144,6 +1981,105 @@
         "title": "ManifestSummaryDto",
         "type": "object"
       },
+      "MappingDto": {
+        "properties": {
+          "canonicalFieldId": {
+            "title": "Canonicalfieldid",
+            "type": "string"
+          },
+          "col": {
+            "title": "Col",
+            "type": "integer"
+          },
+          "fieldKey": {
+            "title": "Fieldkey",
+            "type": "string"
+          },
+          "worksheetId": {
+            "title": "Worksheetid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "worksheetId",
+          "col",
+          "canonicalFieldId",
+          "fieldKey"
+        ],
+        "title": "MappingDto",
+        "type": "object"
+      },
+      "MappingItem": {
+        "properties": {
+          "canonicalFieldId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Canonicalfieldid",
+            "type": "string"
+          },
+          "col": {
+            "maximum": 16384.0,
+            "minimum": 1.0,
+            "title": "Col",
+            "type": "integer"
+          },
+          "method": {
+            "default": "manual",
+            "enum": [
+              "manual",
+              "suggested_accepted"
+            ],
+            "title": "Method",
+            "type": "string"
+          }
+        },
+        "required": [
+          "col",
+          "canonicalFieldId"
+        ],
+        "title": "MappingItem",
+        "type": "object"
+      },
+      "MappingListDto": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MappingDto"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "MappingListDto",
+        "type": "object"
+      },
+      "MappingsPut": {
+        "properties": {
+          "mappings": {
+            "items": {
+              "$ref": "#/components/schemas/MappingItem"
+            },
+            "maxItems": 500,
+            "title": "Mappings",
+            "type": "array"
+          },
+          "worksheetId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Worksheetid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "worksheetId",
+          "mappings"
+        ],
+        "title": "MappingsPut",
+        "type": "object"
+      },
       "OpenWorkspaceResponse": {
         "properties": {
           "recovery": {
@@ -1309,6 +2245,303 @@
           "value"
         ],
         "title": "OriginalCellDto",
+        "type": "object"
+      },
+      "PreviewDto": {
+        "properties": {
+          "appliedRules": {
+            "items": {
+              "$ref": "#/components/schemas/AppliedRuleDto"
+            },
+            "title": "Appliedrules",
+            "type": "array"
+          },
+          "changed": {
+            "title": "Changed",
+            "type": "boolean"
+          },
+          "invisibleChars": {
+            "items": {
+              "$ref": "#/components/schemas/InvisibleCharDto"
+            },
+            "title": "Invisiblechars",
+            "type": "array"
+          },
+          "proposed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CellValueDto-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "changed",
+          "proposed",
+          "appliedRules",
+          "invisibleChars"
+        ],
+        "title": "PreviewDto",
+        "type": "object"
+      },
+      "PreviewRequest": {
+        "properties": {
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/CleaningRuleWrite"
+            },
+            "maxItems": 100,
+            "title": "Rules",
+            "type": "array"
+          },
+          "value": {
+            "$ref": "#/components/schemas/CellValueDto-Input"
+          }
+        },
+        "required": [
+          "value",
+          "rules"
+        ],
+        "title": "PreviewRequest",
+        "type": "object"
+      },
+      "ProfileWrite": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "isDefault": {
+            "default": false,
+            "title": "Isdefault",
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "ProfileWrite",
+        "type": "object"
+      },
+      "ProposalCountsDto": {
+        "properties": {
+          "byRule": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Byrule",
+            "type": "object"
+          },
+          "byStatus": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Bystatus",
+            "type": "object"
+          }
+        },
+        "required": [
+          "byStatus",
+          "byRule"
+        ],
+        "title": "ProposalCountsDto",
+        "type": "object"
+      },
+      "ProposalDto": {
+        "properties": {
+          "appliedRules": {
+            "items": {
+              "$ref": "#/components/schemas/AppliedRuleDto"
+            },
+            "title": "Appliedrules",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "invisibleChars": {
+            "items": {
+              "$ref": "#/components/schemas/InvisibleCharDto"
+            },
+            "title": "Invisiblechars",
+            "type": "array"
+          },
+          "location": {
+            "$ref": "#/components/schemas/CellLocationDto"
+          },
+          "operationId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operationid"
+          },
+          "originalValue": {
+            "$ref": "#/components/schemas/CellValueDto-Output"
+          },
+          "proposedValue": {
+            "$ref": "#/components/schemas/CellValueDto-Output"
+          },
+          "recordUid": {
+            "title": "Recorduid",
+            "type": "string"
+          },
+          "runId": {
+            "title": "Runid",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "proposed",
+              "approved",
+              "rejected",
+              "applied",
+              "reverted",
+              "stale"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "runId",
+          "location",
+          "recordUid",
+          "originalValue",
+          "proposedValue",
+          "appliedRules",
+          "invisibleChars",
+          "status",
+          "operationId"
+        ],
+        "title": "ProposalDto",
+        "type": "object"
+      },
+      "ProposalFilterDto": {
+        "properties": {
+          "fileId": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fileid"
+          },
+          "ruleType": {
+            "anyOf": [
+              {
+                "enum": [
+                  "trim",
+                  "collapse_spaces",
+                  "nbsp",
+                  "invisible_chars",
+                  "bidi_marks",
+                  "alef_normalize",
+                  "alef_maqsura",
+                  "taa_marbuta",
+                  "hamza_carriers",
+                  "tatweel",
+                  "diacritics",
+                  "arabic_digits",
+                  "persian_letters",
+                  "presentation_forms",
+                  "numeric_text",
+                  "date_format",
+                  "custom_regex_replace"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ruletype"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "proposed",
+                  "approved",
+                  "rejected"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "worksheetId": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worksheetid"
+          }
+        },
+        "title": "ProposalFilterDto",
+        "type": "object"
+      },
+      "ProposalPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProposalDto"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextcursor"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "title": "ProposalPage",
         "type": "object"
       },
       "RecoveryReportDto": {
@@ -1624,6 +2857,149 @@
         "title": "RowDto",
         "type": "object"
       },
+      "RunAccepted": {
+        "properties": {
+          "jobId": {
+            "title": "Jobid",
+            "type": "string"
+          },
+          "runId": {
+            "title": "Runid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "runId",
+          "jobId"
+        ],
+        "title": "RunAccepted",
+        "type": "object"
+      },
+      "RunDto": {
+        "properties": {
+          "finishedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finishedat"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "jobId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jobid"
+          },
+          "kind": {
+            "enum": [
+              "validation",
+              "cleaning"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "profileId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profileid"
+          },
+          "profileName": {
+            "title": "Profilename",
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/ScopeDto"
+          },
+          "startedAt": {
+            "title": "Startedat",
+            "type": "string"
+          },
+          "stats": {
+            "additionalProperties": true,
+            "title": "Stats",
+            "type": "object"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "completed",
+              "failed",
+              "cancelled",
+              "superseded"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "profileId",
+          "profileName",
+          "status",
+          "jobId",
+          "scope",
+          "stats",
+          "startedAt",
+          "finishedAt"
+        ],
+        "title": "RunDto",
+        "type": "object"
+      },
+      "RunListDto": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RunDto"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "RunListDto",
+        "type": "object"
+      },
+      "RunRequest": {
+        "properties": {
+          "profileId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Profileid",
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/ScopeDto"
+          }
+        },
+        "required": [
+          "profileId"
+        ],
+        "title": "RunRequest",
+        "type": "object"
+      },
       "SaveAccepted": {
         "properties": {
           "jobId": {
@@ -1730,6 +3106,28 @@
           "updatedAt"
         ],
         "title": "SaveStatusDto",
+        "type": "object"
+      },
+      "ScopeDto": {
+        "properties": {
+          "fileIds": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Fileids",
+            "type": "array"
+          },
+          "worksheetIds": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 1000,
+            "title": "Worksheetids",
+            "type": "array"
+          }
+        },
+        "title": "ScopeDto",
         "type": "object"
       },
       "SearchHitDto": {
@@ -2086,6 +3484,50 @@
         "title": "SystemInfoResponse",
         "type": "object"
       },
+      "TargetDto": {
+        "description": "A canonical field, or one column (``worksheetId`` + 1-based ``col``).",
+        "properties": {
+          "canonicalFieldId": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Canonicalfieldid"
+          },
+          "col": {
+            "anyOf": [
+              {
+                "maximum": 16384.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Col"
+          },
+          "worksheetId": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worksheetid"
+          }
+        },
+        "title": "TargetDto",
+        "type": "object"
+      },
       "TextValue": {
         "description": "``CellValue`` of kind text (API_CONTRACTS §3). P2 audit events only carry text values.",
         "properties": {
@@ -2210,6 +3652,259 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "ValidationProfileCreate": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "isDefault": {
+            "default": false,
+            "title": "Isdefault",
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationRuleWrite"
+            },
+            "maxItems": 200,
+            "title": "Rules",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "ValidationProfileCreate",
+        "type": "object"
+      },
+      "ValidationProfileDto": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "isDefault": {
+            "title": "Isdefault",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationRuleDto"
+            },
+            "title": "Rules",
+            "type": "array"
+          },
+          "updatedAt": {
+            "title": "Updatedat",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "isDefault",
+          "version",
+          "updatedAt",
+          "rules"
+        ],
+        "title": "ValidationProfileDto",
+        "type": "object"
+      },
+      "ValidationProfileListDto": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationProfileDto"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ValidationProfileListDto",
+        "type": "object"
+      },
+      "ValidationRuleDto": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "order": {
+            "title": "Order",
+            "type": "integer"
+          },
+          "params": {
+            "additionalProperties": true,
+            "title": "Params",
+            "type": "object"
+          },
+          "ruleType": {
+            "enum": [
+              "required",
+              "empty_cell",
+              "text_length",
+              "word_count",
+              "name_completeness",
+              "numeric_range",
+              "date_valid",
+              "email",
+              "phone",
+              "unique",
+              "allowed_values",
+              "regex",
+              "custom_column",
+              "cross_field",
+              "numeric_precision",
+              "invisible_chars"
+            ],
+            "title": "Ruletype",
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "file",
+              "sheet",
+              "column",
+              "row",
+              "cell"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "critical",
+              "warning",
+              "info"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "target": {
+            "$ref": "#/components/schemas/TargetDto"
+          }
+        },
+        "required": [
+          "id",
+          "ruleType",
+          "scope",
+          "target",
+          "params",
+          "severity",
+          "enabled",
+          "order"
+        ],
+        "title": "ValidationRuleDto",
+        "type": "object"
+      },
+      "ValidationRuleWrite": {
+        "properties": {
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "params": {
+            "additionalProperties": true,
+            "title": "Params",
+            "type": "object"
+          },
+          "ruleType": {
+            "enum": [
+              "required",
+              "empty_cell",
+              "text_length",
+              "word_count",
+              "name_completeness",
+              "numeric_range",
+              "date_valid",
+              "email",
+              "phone",
+              "unique",
+              "allowed_values",
+              "regex",
+              "custom_column",
+              "cross_field",
+              "numeric_precision",
+              "invisible_chars"
+            ],
+            "title": "Ruletype",
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "file",
+              "sheet",
+              "column",
+              "row",
+              "cell"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
+          "severity": {
+            "default": "warning",
+            "enum": [
+              "critical",
+              "warning",
+              "info"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "target": {
+            "$ref": "#/components/schemas/TargetDto"
+          }
+        },
+        "required": [
+          "ruleType",
+          "scope"
+        ],
+        "title": "ValidationRuleWrite",
         "type": "object"
       },
       "VersionDto": {
@@ -2811,6 +4506,566 @@
         "tags": [
           "workspaces",
           "audit"
+        ]
+      }
+    },
+    "/api/v1/canonical-fields/{field_id}": {
+      "delete": {
+        "operationId": "deleteCanonicalField",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "field_id",
+            "required": true,
+            "schema": {
+              "title": "Field Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Field",
+        "tags": [
+          "fields"
+        ]
+      }
+    },
+    "/api/v1/cleaning/preview": {
+      "post": {
+        "operationId": "previewCleaning",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview Cleaning",
+        "tags": [
+          "cleaning"
+        ]
+      }
+    },
+    "/api/v1/cleaning/profiles/{profile_id}": {
+      "delete": {
+        "operationId": "deleteCleaningProfile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletedDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Cleaning Profile",
+        "tags": [
+          "cleaning"
+        ]
+      },
+      "get": {
+        "operationId": "getCleaningProfile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CleaningProfileDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Cleaning Profile",
+        "tags": [
+          "cleaning"
+        ]
+      },
+      "put": {
+        "operationId": "updateCleaningProfile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CleaningProfileWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CleaningProfileDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Cleaning Profile",
+        "tags": [
+          "cleaning"
+        ]
+      }
+    },
+    "/api/v1/cleaning/runs/{run_id}": {
+      "get": {
+        "operationId": "getCleaningRun",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Cleaning Run",
+        "tags": [
+          "cleaning"
+        ]
+      }
+    },
+    "/api/v1/cleaning/runs/{run_id}/apply": {
+      "post": {
+        "operationId": "applyCleaningProposals",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplyDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Stale proposals, blocked by a preservation risk, or risks need acknowledgement"
+          },
+          "412": {
+            "description": "If-Match does not match"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "428": {
+            "description": "If-Match missing"
+          }
+        },
+        "summary": "Apply Proposals",
+        "tags": [
+          "cleaning"
+        ]
+      }
+    },
+    "/api/v1/cleaning/runs/{run_id}/counts": {
+      "get": {
+        "operationId": "getCleaningCounts",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalCountsDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Proposal Counts",
+        "tags": [
+          "cleaning"
+        ]
+      }
+    },
+    "/api/v1/cleaning/runs/{run_id}/decisions": {
+      "post": {
+        "operationId": "decideCleaningProposals",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionsDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Decide",
+        "tags": [
+          "cleaning"
+        ]
+      }
+    },
+    "/api/v1/cleaning/runs/{run_id}/proposals": {
+      "get": {
+        "operationId": "listCleaningProposals",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(proposed|approved|rejected|applied|reverted|stale)$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "rule_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-z_]{1,40}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rule Type"
+            }
+          },
+          {
+            "in": "query",
+            "name": "worksheet_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Worksheet Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "file_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "File Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Proposals",
+        "tags": [
+          "cleaning"
         ]
       }
     },
@@ -3578,6 +5833,651 @@
         "tags": [
           "grid",
           "history"
+        ]
+      }
+    },
+    "/api/v1/validation/issues/{issue_id}": {
+      "patch": {
+        "operationId": "updateValidationIssue",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issue_id",
+            "required": true,
+            "schema": {
+              "title": "Issue Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssuePatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Patch Issue",
+        "tags": [
+          "validation"
+        ]
+      }
+    },
+    "/api/v1/validation/issues/{issue_id}/apply-suggestion": {
+      "post": {
+        "operationId": "applyIssueSuggestion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issue_id",
+            "required": true,
+            "schema": {
+              "title": "Issue Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplySuggestionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Stale value, blocked by a preservation risk, or risks need acknowledgement"
+          },
+          "412": {
+            "description": "If-Match does not match"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "428": {
+            "description": "If-Match missing"
+          }
+        },
+        "summary": "Apply Suggestion",
+        "tags": [
+          "validation"
+        ]
+      }
+    },
+    "/api/v1/validation/profiles/{profile_id}": {
+      "delete": {
+        "operationId": "deleteValidationProfile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletedDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Validation Profile",
+        "tags": [
+          "validation"
+        ]
+      },
+      "get": {
+        "operationId": "getValidationProfile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProfileDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Validation Profile",
+        "tags": [
+          "validation"
+        ]
+      },
+      "put": {
+        "operationId": "updateValidationProfile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProfileDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Validation Profile",
+        "tags": [
+          "validation"
+        ]
+      }
+    },
+    "/api/v1/validation/profiles/{profile_id}/rules": {
+      "post": {
+        "operationId": "addValidationRule",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidationRuleWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProfileDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Validation Rule",
+        "tags": [
+          "validation"
+        ]
+      }
+    },
+    "/api/v1/validation/rules/{rule_id}": {
+      "delete": {
+        "operationId": "deleteValidationRule",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "title": "Rule Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProfileDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Validation Rule",
+        "tags": [
+          "validation"
+        ]
+      },
+      "put": {
+        "operationId": "updateValidationRule",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "title": "Rule Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidationRuleWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProfileDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Validation Rule",
+        "tags": [
+          "validation"
+        ]
+      }
+    },
+    "/api/v1/validation/runs/{run_id}": {
+      "get": {
+        "operationId": "getValidationRun",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Validation Run",
+        "tags": [
+          "validation"
+        ]
+      }
+    },
+    "/api/v1/validation/runs/{run_id}/counts": {
+      "get": {
+        "operationId": "getValidationCounts",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "worksheet_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Worksheet Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueCountsDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Issue Counts",
+        "tags": [
+          "validation"
+        ]
+      }
+    },
+    "/api/v1/validation/runs/{run_id}/issues": {
+      "get": {
+        "operationId": "listValidationIssues",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "severity",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(critical|warning|info)$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Severity"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(open|resolved|ignored|superseded)$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "worksheet_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Worksheet Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "rule_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rule Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssuePage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Issues",
+        "tags": [
+          "validation"
         ]
       }
     },
@@ -4429,6 +7329,403 @@
         ]
       }
     },
+    "/api/v1/workspaces/{workspace_id}/canonical-fields": {
+      "get": {
+        "operationId": "listCanonicalFields",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldListDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Fields",
+        "tags": [
+          "fields"
+        ]
+      },
+      "post": {
+        "operationId": "createCanonicalField",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FieldCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Field",
+        "tags": [
+          "fields"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/cleaning/profiles": {
+      "get": {
+        "operationId": "listCleaningProfiles",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CleaningProfileListDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Cleaning Profiles",
+        "tags": [
+          "cleaning"
+        ]
+      },
+      "post": {
+        "operationId": "createCleaningProfile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CleaningProfileWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CleaningProfileDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Cleaning Profile",
+        "tags": [
+          "cleaning"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/cleaning/runs": {
+      "get": {
+        "operationId": "listCleaningRuns",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunListDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Cleaning Runs",
+        "tags": [
+          "cleaning"
+        ]
+      },
+      "post": {
+        "operationId": "startCleaningRun",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunAccepted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Cleaning Run",
+        "tags": [
+          "cleaning"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/column-mappings": {
+      "get": {
+        "operationId": "listColumnMappings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "worksheet_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Worksheet Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MappingListDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Mappings",
+        "tags": [
+          "fields"
+        ]
+      },
+      "put": {
+        "operationId": "putColumnMappings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MappingsPut"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MappingListDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Mappings",
+        "tags": [
+          "fields"
+        ]
+      }
+    },
     "/api/v1/workspaces/{workspace_id}/files": {
       "get": {
         "operationId": "listFiles",
@@ -4705,6 +8002,202 @@
         "summary": "Open Workspace",
         "tags": [
           "workspaces"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/validation/profiles": {
+      "get": {
+        "operationId": "listValidationProfiles",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProfileListDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Validation Profiles",
+        "tags": [
+          "validation"
+        ]
+      },
+      "post": {
+        "operationId": "createValidationProfile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidationProfileCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProfileDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Validation Profile",
+        "tags": [
+          "validation"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/validation/runs": {
+      "get": {
+        "operationId": "listValidationRuns",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunListDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Validation Runs",
+        "tags": [
+          "validation"
+        ]
+      },
+      "post": {
+        "operationId": "startValidationRun",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunAccepted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Validation Run",
+        "tags": [
+          "validation"
         ]
       }
     },
