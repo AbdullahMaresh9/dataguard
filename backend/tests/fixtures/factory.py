@@ -276,7 +276,9 @@ def encrypted(path: Path) -> Path:
 
 
 def truncated(path: Path) -> Path:
-    full = handmade(path.with_suffix(".full.xlsx")).read_bytes()
+    full_path = handmade(path.with_suffix(".full.xlsx"))
+    full = full_path.read_bytes()
+    full_path.unlink()
     path.write_bytes(full[: len(full) // 2])
     return path
 

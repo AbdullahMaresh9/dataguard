@@ -146,7 +146,7 @@ type Page<T> = { items: T[]; nextCursor?: string; total?: number };
 | POST | `/workspaces/{wsId}/open` | فتح (ترحيل + فحص + Recovery) | — | `{workspace, recovery: RecoveryReport}` |
 | GET | `/workspaces/{wsId}/session` | حالة الجلسة المحفوظة | — | `UiState` |
 | PUT | `/workspaces/{wsId}/session` | حفظ حالة الجلسة | `UiState` | `204` |
-| POST | `/workspaces/{wsId}/files` | رفع ملف/ملفات — multipart `files[]` (الطريقة الوحيدة للاستيراد؛ لا استيراد بالمسارات — ADR-035) | multipart | `202 {files: SourceFile[], jobId}` |
+| POST | `/workspaces/{wsId}/files` | رفع ملف/ملفات — multipart، الحقل `files` مكرراً (حتى 20 ملفاً؛ الطريقة الوحيدة للاستيراد؛ لا استيراد بالمسارات — ADR-035). الملف المرفوض عند الفحص لا يُفشل الدفعة بل يظهر في `rejected`؛ الملف المكرر (نفس sha256) يُعاد بـ `duplicateOf` ولا يُحلَّل ثانية إلا إن كان تحليله السابق فاشلاً | multipart | `202 {files: SourceFile[], rejected: [{filename, code, messageKey, params}], jobId \| null}` |
 | GET | `/workspaces/{wsId}/files` | قائمة الملفات | `?status=` | `Page<SourceFile>` |
 | GET | `/files/{fileId}` | تفاصيل الملف | — | `SourceFile` |
 | DELETE | `/files/{fileId}` | إزالة من المساحة (الأصل لا يُحذف) — **يتطلب تأكيداً** | `{confirm:true}` + If-Match | `200 SourceFile(status=removed)` |

@@ -240,7 +240,8 @@ Trigger: `current_version_id` يجب أن ينتمي لنفس `source_file_id`.
 #### `records` — مخزن السجلات
 | العمود | النوع | القيود |
 |---|---|---|
-| uid | TEXT | PK (ULID — Stable Record Identifier) |
+| rid | INTEGER | PK (rowid) — مفتاح داخلي فقط لربط `records_fts` (content_rowid)؛ لا يظهر في الـ API |
+| uid | TEXT | UNIQUE NOT NULL (ULID — Stable Record Identifier؛ هو المعرّف الوحيد في الـ API والعمليات) |
 | worksheet_id | TEXT | NN FK→worksheets |
 | origin_row | INTEGER | NN (رقم الصف في الأصل) |
 | current_row | INTEGER | NN (= `origin_row` دائماً في V1 — لا عمليات هيكلية، ADR-036؛ يُبقى العمود لتوافق مستقبلي) |
@@ -253,7 +254,7 @@ Trigger: `current_version_id` يجب أن ينتمي لنفس `source_file_id`.
 - `UNIQUE(worksheet_id, origin_row)`
 - `CHECK(current_row = origin_row)` (يُزال فقط إن أُضيفت عمليات هيكلية في إصدار لاحق بقرار موثق)
 - عدد صفوف `records` لكل ورقة لا يتغير بعد الاستيراد (اختبار D′)
-- جدول FTS5 خارجي المحتوى `records_fts(search_text, content='records', content_rowid=...)` [يتطلب التحقق من توفر FTS5 في Python الخاص بـ Windows — Phase 2].
+- جدول FTS5 خارجي المحتوى `records_fts(search_text, content='records', content_rowid='rid')`. **انحراف موثّق (Phase 3):** كان التصميم `uid` مفتاحاً أساسياً، لكن FTS5 يحتاج rowid عددياً، فأُضيف `rid INTEGER PRIMARY KEY` وبقي `uid` فريداً. [يتطلب التحقق من توفر FTS5 في Python الخاص بـ Windows — Phase 2].
 
 > **القيم:** كل خلية مُرمّزة `{"t":"s|n|b|d|e|f|z","raw":"...","f":"=...","s":3}` (`z` = فارغة؛ `raw` نص حرفي كما في XML لمنع فقدان الدقة). انظر `API_CONTRACTS.md §3`.
 > **تقدير الحجم [ASSUMED]:** ~200–400 بايت لكل سجل من 10 أعمدة لكل نسخة قيم ⇒ 500 ألف سجل ≈ 200–400MB. يُقاس في Phase 3.
