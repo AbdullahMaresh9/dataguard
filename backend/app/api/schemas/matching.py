@@ -454,10 +454,17 @@ class RecordValuesDto(ApiModel):
         )
 
 
+class GroupFieldDto(ApiModel):
+    left_col: int  # column in the run's source sheet
+    right_col: int  # column in the target sheet (the same sheet when looking for duplicates)
+    header: str | None
+
+
 class GroupDetailDto(ApiModel):
     group: MatchGroupDto
     candidates: list[CandidateDto]
     records: list[RecordValuesDto]
+    fields: list[GroupFieldDto]
 
     @classmethod
     def of(cls, d: GroupDetail) -> GroupDetailDto:
@@ -465,6 +472,9 @@ class GroupDetailDto(ApiModel):
             group=MatchGroupDto.of(d.group),
             candidates=[CandidateDto.of(c) for c in d.candidates],
             records=[RecordValuesDto.of(r) for r in d.records],
+            fields=[
+                GroupFieldDto(left_col=f.left_col, right_col=f.right_col, header=f.header) for f in d.fields
+            ],
         )
 
 

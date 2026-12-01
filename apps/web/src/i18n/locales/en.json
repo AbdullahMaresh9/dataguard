@@ -179,6 +179,12 @@
     "matching": {
       "blockingRequired": "Too many records for an all-to-all comparison: add a blocking key or a primary field.",
       "tooManyPairs": "Too many pairs: use more specific blocking keys."
+    },
+    "merge": {
+      "unresolved": "Choose a source for every field whose values differ before merging."
+    },
+    "operations": {
+      "confirmationMismatch": "The data changed since the preview, or the confirmation is not valid. Preview again, then approve."
     }
   },
   "files": {
@@ -1129,7 +1135,9 @@
     },
     "groupStatus": {
       "open": "Open",
-      "ignored": "Ignored"
+      "ignored": "Ignored",
+      "kept_both": "Both kept",
+      "resolved": "Merged"
     },
     "candidateStatus": {
       "candidate": "Candidate",
@@ -1197,7 +1205,123 @@
       "reset": "Clear decision",
       "ignore": "Ignore group",
       "reopen": "Reopen",
-      "note": "Decisions are review labels only and change no data."
+      "note": "Confirm, reject, ignore and keep both are review marks that change no cell. Only a merge changes cells of the primary record, after a preview and your approval.",
+      "merge": "Merge fields…",
+      "keepBoth": "Keep both",
+      "merged": "This group was merged. Use Undo in the file editor to revert it.",
+      "primary": "Primary",
+      "primaryCol": "Primary record",
+      "choosePrimary": "Choose as primary",
+      "choosePrimaryRow": "Choose row {{row}} as the primary record"
+    },
+    "duplicateKind": {
+      "exact": "Exact duplicate",
+      "by_id": "Duplicate by ID",
+      "partial": "Partial duplicate",
+      "fuzzy": "Fuzzy match"
+    },
+    "cohesion": {
+      "low": "Low cohesion (weakest pair {{score}})",
+      "lowHint": "Some records in this group are not directly similar; an intermediate record links them. Review each record before merging."
     }
+  },
+  "merge": {
+    "title": "Merge two records field by field",
+    "hint": "Chosen fields are written into the primary record only. The other record and all other rows stay unchanged; no row is deleted.",
+    "primary": "Primary record (is changed)",
+    "secondary": "Secondary record (unchanged)",
+    "col": {
+      "field": "Field",
+      "primary": "Primary",
+      "secondary": "Secondary",
+      "state": "Comparison",
+      "source": "Value source",
+      "cell": "Cell",
+      "old": "Current value",
+      "new": "New value"
+    },
+    "state": {
+      "equal": "Equal",
+      "different": "Different",
+      "missing_left": "Missing in first",
+      "missing_right": "Missing in second",
+      "both_missing": "Empty in both"
+    },
+    "source": {
+      "primary": "Primary",
+      "secondary": "Secondary",
+      "custom": "Other value"
+    },
+    "sourceFor": "Value source for “{{field}}”",
+    "customLabel": "New value for “{{field}}”",
+    "noChoice": "No choice needed",
+    "choose": "Choose a source",
+    "unresolved_zero": "Every differing field has a source.",
+    "unresolved_one": "One differing field has no source.",
+    "unresolved_two": "{{count}} differing fields have no source.",
+    "unresolved_few": "{{count}} differing fields have no source.",
+    "unresolved_many": "{{count}} differing fields have no source.",
+    "unresolved_other": "{{count}} differing fields have no source.",
+    "keepAll": "Keep the primary's values for the rest",
+    "reason": "Reason (optional)",
+    "preview": "Preview the change",
+    "previewTitle": "Preview: nothing has changed yet",
+    "cellsChanged_zero": "No cell will change.",
+    "cellsChanged_one": "1 cell will change.",
+    "cellsChanged_two": "{{count}} cells will change.",
+    "cellsChanged_few": "{{count}} cells will change.",
+    "cellsChanged_many": "{{count}} cells will change.",
+    "cellsChanged_other": "{{count}} cells will change.",
+    "destructive": "Existing values will be replaced. You can undo this later.",
+    "risks": "Cell warnings",
+    "sampleMore": "Showing {{shown}} of {{total}}.",
+    "approve": "Approve and apply",
+    "cancel": "Cancel"
+  },
+  "reconcile": {
+    "title": "Comparison and reconciliation",
+    "intro": "Compare matched records cell by cell. Choose the reference record and the fields to copy from it; anything you do not choose stays as it is.",
+    "start": "Start comparison",
+    "starting": "Preparing…",
+    "byCategory": "By category",
+    "byStatus": "By status",
+    "none": "No items match these filters.",
+    "category": {
+      "only_source": "Only in source",
+      "only_target": "Only in target",
+      "identical": "Identical",
+      "partial": "Similar with differences",
+      "missing_fields": "Missing fields",
+      "conflict": "Conflict",
+      "duplicate": "Possible duplicate"
+    },
+    "status": {
+      "open": "Open",
+      "resolved": "No action needed",
+      "applied": "Applied",
+      "skipped": "Left unchanged"
+    },
+    "leftRow": "Source row {{row}}",
+    "rightRow": "Target row {{row}}",
+    "left": "Source (row {{row}})",
+    "right": "Target (row {{row}})",
+    "differing_zero": "No differences",
+    "differing_one": "1 differing field",
+    "differing_two": "{{count}} differing fields",
+    "differing_few": "{{count}} differing fields",
+    "differing_many": "{{count}} differing fields",
+    "differing_other": "{{count}} differing fields",
+    "show": "Compare",
+    "hide": "Hide",
+    "diff": "Cell comparison",
+    "copy": "Copy from reference",
+    "copyField": "Copy “{{field}}” from the reference record",
+    "reference": "Reference record",
+    "referenceLeft": "Source is the reference (target is changed)",
+    "referenceRight": "Target is the reference (source is changed)",
+    "singleSide": "The record exists in one sheet only; no row is added or deleted automatically.",
+    "skip": "Leave unchanged",
+    "reopen": "Reopen",
+    "appliedNote": "Applied. Use Undo in the file editor to revert it."
   }
 }

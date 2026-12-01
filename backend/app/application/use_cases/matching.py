@@ -20,6 +20,7 @@ from app.application.use_cases.quality_common import (
     check_name,
     scan_rows,
 )
+from app.application.use_cases.reconciliation import sheet_field_pairs
 from app.domain.entities.files import SourceFile, Worksheet, WorksheetColumn
 from app.domain.entities.job import Job
 from app.domain.entities.matching import (
@@ -528,7 +529,11 @@ class MatchingService:
         return self._matching.group_counts(workspace_id, run_id)
 
     def get_group(self, workspace_id: str, group_id: str) -> GroupDetail:
-        return self._matching.get_group(workspace_id, group_id)
+        detail = self._matching.get_group(workspace_id, group_id)
+        run = self._matching.get_run(workspace_id, detail.group.run_id)
+        right = run.target_worksheet_id or run.source_worksheet_id
+        fields = sheet_field_pairs(self._files, workspace_id, run.source_worksheet_id, right, run.field_map)
+        return replace(detail, fields=fields)
 
     def decide(
         self,

@@ -12,6 +12,7 @@ import { ProblemMessage } from '@/features/workspaces/ProblemMessage';
 import { useJob } from '@/features/workspaces/useWorkspaces';
 
 import { draftOf, emptyDraft, ProfileEditor } from './ProfileEditor';
+import { ReconcileSection } from './ReconcileSection';
 import { ResultsSection, SimilarityWarning } from './ResultsSection';
 import {
   isMatchRunDone,
@@ -176,6 +177,9 @@ export function MatchingPage({ onOpenCell }: { onOpenCell: OpenCell }) {
               profile={runProfile}
               onOpen={onOpenCell}
             />
+          )}
+          {run.data?.status === 'completed' && run.data.targetWorksheetId && (
+            <ReconcileSection key={`r-${run.data.id}`} workspaceId={wsId} run={run.data} />
           )}
         </CardContent>
       </Card>

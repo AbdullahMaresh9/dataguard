@@ -9,6 +9,8 @@ UI can render a side-by-side cell diff with colour *and* symbol (FR-08.04). Appl
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from app.domain.entities.files import Worksheet
 from app.domain.entities.quality import RunStatus
 from app.domain.entities.reconciliation import (
@@ -23,7 +25,25 @@ from app.domain.interfaces.files import FileRepository
 from app.domain.interfaces.matching import MatchingRepository
 from app.domain.interfaces.ports import Page, PageRequest
 from app.domain.interfaces.reconciliation import ReconciliationRepository
-from app.domain.rules.reconcile import diff, field_pairs
+from app.domain.rules.reconcile import FieldPair, diff, field_pairs
+
+
+def sheet_field_pairs(
+    files: FileRepository,
+    workspace_id: str,
+    left_ws: str,
+    right_ws: str,
+    mapped: Sequence[tuple[int, int]],
+) -> tuple[FieldPair, ...]:
+    """Columns compared between a record of ``left_ws`` and one of ``right_ws``: every column of
+    one sheet, or the profile's mapped columns plus equal headers across two sheets."""
+    left = {c.col_index: c.header for c in files.columns(workspace_id, left_ws)}
+    right = (
+        left
+        if left_ws == right_ws
+        else {c.col_index: c.header for c in files.columns(workspace_id, right_ws)}
+    )
+    return field_pairs(left, right, left_ws == right_ws, mapped)
 
 
 def _first_data_row(sheet: Worksheet) -> int:
@@ -57,9 +77,7 @@ class ReconciliationService:
             )
         source = self._files.worksheet(workspace_id, run.source_worksheet_id)
         target = self._files.worksheet(workspace_id, run.target_worksheet_id)
-        left = {c.col_index: c.header for c in self._files.columns(workspace_id, source.id)}
-        right = {c.col_index: c.header for c in self._files.columns(workspace_id, target.id)}
-        pairs = field_pairs(left, right, same_sheet=False, mapped=run.field_map)
+        pairs = sheet_field_pairs(self._files, workspace_id, source.id, target.id, run.field_map)
         return self._repo.create_session(
             workspace_id, run_id, pairs, (_first_data_row(source), _first_data_row(target))
         )

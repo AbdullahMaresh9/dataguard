@@ -1,4 +1,4 @@
-import { Check, Crosshair, EyeOff, RotateCcw, TriangleAlert, X } from 'lucide-react';
+import { Check, Copy, Crosshair, EyeOff, Merge, RotateCcw, Star, TriangleAlert, X } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -11,11 +11,12 @@ import { CountsBar, ValueText, type OpenCell } from '@/features/quality/common';
 import { ProblemMessage } from '@/features/workspaces/ProblemMessage';
 import { useWorksheetDetail } from '@/features/files/useFiles';
 
+import { MergeDialog } from './MergeDialog';
 import { useDecideGroup, useGroupCounts, useGroupDetail, useGroups, type GroupFilters } from './useMatching';
 
 const CLASSES = ['exact', 'high', 'medium', 'low', 'conflicting'] as const;
 const GROUP_TYPES = ['pair', 'one_to_many', 'many_to_one', 'many_to_many', 'duplicate_cluster'] as const;
-const STATUSES = ['open', 'ignored'] as const;
+const STATUSES = ['open', 'kept_both', 'resolved', 'ignored'] as const;
 type Variant = 'default' | 'secondary' | 'destructive' | 'outline';
 export const CLASS_VARIANT: Record<string, Variant> = {
   exact: 'default',
@@ -162,6 +163,7 @@ function CandidateCard({
         <span className="text-muted-foreground">
           {t('matching.group.coverage', { pct: pct(c.coverage) })}
         </span>
+        <Badge variant="outline">{t(`matching.duplicateKind.${c.duplicateKind}`)}</Badge>
         {c.status !== 'candidate' && (
           <Badge variant="secondary">{t(`matching.candidateStatus.${c.status}`)}</Badge>
         )}
@@ -304,11 +306,18 @@ function GroupDialog({
   const detail = useGroupDetail(workspaceId, groupId);
   const decide = useDecideGroup(workspaceId);
   const g = detail.data?.group;
+  const [merging, setMerging] = useState(false);
   const act = (
-    action: 'ignore' | 'reopen' | 'confirm_pair' | 'reject_pair' | 'reset_pair',
+    action:
+      'ignore' | 'reopen' | 'confirm_pair' | 'reject_pair' | 'reset_pair' | 'keep_both' | 'choose_primary',
     candidateId?: string,
+    recordUid?: string,
   ) => {
-    if (groupId) decide.mutate({ groupId, body: { action, candidateId: candidateId ?? null } });
+    if (groupId)
+      decide.mutate({
+        groupId,
+        body: { action, candidateId: candidateId ?? null, recordUid: recordUid ?? null },
+      });
   };
   return (
     <Dialog
@@ -330,20 +339,51 @@ function GroupDialog({
               </Badge>
               <Badge variant="outline">{t(`matching.groupType.${g.groupType}`)}</Badge>
               <span>{t(`matching.groupStatus.${g.status}`)}</span>
-              {!readOnly &&
-                (g.status === 'open' ? (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={decide.isPending}
-                    onClick={() => {
-                      act('ignore');
-                    }}
-                  >
-                    <EyeOff aria-hidden />
-                    {t('matching.decision.ignore')}
-                  </Button>
-                ) : (
+              {g.cohesion === 'low_cohesion' && (
+                <Badge variant="destructive">
+                  {t('matching.cohesion.low', { score: g.minPairScore.toFixed(1) })}
+                </Badge>
+              )}
+            </div>
+            {!readOnly && (
+              <div className="flex flex-wrap gap-2">
+                {g.status === 'open' && (
+                  <>
+                    <Button
+                      size="sm"
+                      disabled={decide.isPending}
+                      onClick={() => {
+                        setMerging(true);
+                      }}
+                    >
+                      <Merge aria-hidden />
+                      {t('matching.decision.merge')}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={decide.isPending}
+                      onClick={() => {
+                        act('keep_both');
+                      }}
+                    >
+                      <Copy aria-hidden />
+                      {t('matching.decision.keepBoth')}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={decide.isPending}
+                      onClick={() => {
+                        act('ignore');
+                      }}
+                    >
+                      <EyeOff aria-hidden />
+                      {t('matching.decision.ignore')}
+                    </Button>
+                  </>
+                )}
+                {(g.status === 'ignored' || g.status === 'kept_both') && (
                   <Button
                     size="sm"
                     variant="outline"
@@ -355,8 +395,13 @@ function GroupDialog({
                     <RotateCcw aria-hidden />
                     {t('matching.decision.reopen')}
                   </Button>
-                ))}
-            </div>
+                )}
+              </div>
+            )}
+            {g.status === 'resolved' && <p className="text-sm">{t('matching.decision.merged')}</p>}
+            {g.cohesion === 'low_cohesion' && (
+              <p className="text-sm text-destructive">{t('matching.cohesion.lowHint')}</p>
+            )}
             {g.groupType !== 'pair' && (
               <p className="text-sm text-destructive">{t('matching.group.ambiguous')}</p>
             )}
@@ -374,7 +419,24 @@ function GroupDialog({
                 }}
               />
             ))}
-            <RecordsTable records={detail.data.records} />
+            <RecordsTable
+              records={detail.data.records}
+              primaryUid={g.primaryRecordUid}
+              canChoose={!readOnly && g.status !== 'resolved' && !decide.isPending}
+              onChoose={(uid) => {
+                act('choose_primary', undefined, uid);
+              }}
+            />
+            {merging && (
+              <MergeDialog
+                workspaceId={workspaceId}
+                detail={detail.data}
+                open={merging}
+                onClose={() => {
+                  setMerging(false);
+                }}
+              />
+            )}
           </div>
         )}
       </DialogContent>
@@ -384,15 +446,21 @@ function GroupDialog({
 
 function RecordsTable({
   records,
+  primaryUid,
+  canChoose,
+  onChoose,
 }: {
   records: NonNullable<ReturnType<typeof useGroupDetail>['data']>['records'];
+  primaryUid: string | null;
+  canChoose: boolean;
+  onChoose: (recordUid: string) => void;
 }) {
   const { t } = useTranslation();
   const sheet = useWorksheetDetail(records[0]?.worksheetId ?? '');
   const width = Math.max(0, ...records.map((r) => r.values.length));
   if (records.length === 0) return null;
   return (
-    <details>
+    <details open>
       <summary className="cursor-pointer text-sm font-medium">{t('matching.group.records')}</summary>
       <div className="overflow-x-auto">
         <table className="mt-2 w-full text-sm">
@@ -407,6 +475,9 @@ function RecordsTable({
                   {sheet.data?.columns.find((c) => c.index === i + 1)?.letter ?? String(i + 1)}
                 </th>
               ))}
+              <th scope="col" className="py-1 text-start font-medium">
+                {t('matching.decision.primaryCol')}
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -420,6 +491,27 @@ function RecordsTable({
                     <ValueText cell={r.values[i]} />
                   </td>
                 ))}
+                <td className="py-1">
+                  {r.recordUid === primaryUid ? (
+                    <Badge>
+                      <Star aria-hidden />
+                      {t('matching.decision.primary')}
+                    </Badge>
+                  ) : (
+                    canChoose && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        aria-label={t('matching.decision.choosePrimaryRow', { row: String(r.row) })}
+                        onClick={() => {
+                          onChoose(r.recordUid);
+                        }}
+                      >
+                        {t('matching.decision.choosePrimary')}
+                      </Button>
+                    )
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>

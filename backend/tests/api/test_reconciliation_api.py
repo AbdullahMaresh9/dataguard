@@ -104,6 +104,9 @@ def test_duplicate_kind_is_reported(client: TestClient, dups: dict[str, Any]) ->
     assert g[(4, 5)]["best"]["duplicateKind"] == "by_id"
     assert g[(2, 3)]["groupType"] == "duplicate_cluster"
     assert g[(2, 3)]["cohesion"] is None  # two records: nothing to check
+    detail = _ok(client.get(f"{API}/matching/groups/{g[(2, 3)]['id']}"))
+    assert [f["leftCol"] for f in detail["fields"]] == [1, 2, 3, 4, 5]  # one sheet: every column
+    assert detail["fields"][1]["header"] == "الاسم"
     assert all(x["status"] == "open" and x["primaryRecordUid"] is None for x in g.values())
 
 
@@ -323,6 +326,7 @@ def test_cross_file_merge_writes_only_the_primary_file(client: TestClient, two_f
         if (g["best"]["left"]["row"], g["best"]["right"]["row"]) == (3, 3)
     )
     detail = _ok(client.get(f"{API}/matching/groups/{group['id']}"))
+    assert [(f["leftCol"], f["rightCol"]) for f in detail["fields"]] == [(1, 2), (2, 1), (3, 4), (4, 3)]
     left_uid = next(r["recordUid"] for r in detail["records"] if r["worksheetId"] == t["left"])
     right_uid = next(r["recordUid"] for r in detail["records"] if r["worksheetId"] == t["right"])
     left_before = _values(client, t["left"])

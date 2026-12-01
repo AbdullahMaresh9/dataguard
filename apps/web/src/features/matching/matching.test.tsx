@@ -162,6 +162,7 @@ const candidate = {
   ],
   flags: ['CONFLICT:1'],
   status: 'candidate',
+  duplicateKind: 'fuzzy',
 };
 const group = {
   id: '01G',
@@ -175,6 +176,9 @@ const group = {
   candidateCount: 1,
   status: 'open',
   best: candidate,
+  cohesion: null,
+  primaryRecordUid: null,
+  decisionOpId: null,
 };
 const sheet = (id: string, name: string) => ({
   worksheet: { id, fileId: '01F', name, index: 0, kind: 'worksheet' },
@@ -205,6 +209,8 @@ function common(url: URL): Response | undefined {
       candidatesByStatus: { candidate: 8 },
     });
   if (p === '/api/v1/matching/runs/01RUN/groups') return json({ items: [group], nextCursor: null });
+  if (p === '/api/v1/matching/runs/01RUN/reconciliation')
+    return json({ status: 404, code: 'NOT_FOUND', messageKey: 'errors.notFound', params: {} }, 404);
   return undefined;
 }
 
@@ -234,12 +240,13 @@ describe('MatchingPage', () => {
   it('explains a group field by field and records a decision without touching data', async () => {
     const calls = server((req, url) => {
       if (url.pathname === '/api/v1/matching/groups/01G')
-        return json({ group, candidates: [candidate], records: [] });
+        return json({ group, candidates: [candidate], records: [], fields: [] });
       if (url.pathname === '/api/v1/matching/groups/01G/decision' && req.method === 'POST')
         return json({
           group,
           candidates: [{ ...candidate, status: 'rejected' }],
           records: [],
+          fields: [],
         });
       return common(url);
     });
@@ -250,7 +257,8 @@ describe('MatchingPage', () => {
     expect(within(dialog).getByText('تعارض في A · الرقم الوطني')).toBeInTheDocument();
     expect(within(dialog).getByText('1005')).toBeInTheDocument();
     expect(within(dialog).getByText('2005')).toBeInTheDocument();
-    expect(within(dialog).getByText('القرارات علامات للمراجعة فقط ولا تغيّر أي بيانات.')).toBeInTheDocument();
+    expect(within(dialog).getByText(/علامات للمراجعة لا تغيّر أي خلية/)).toBeInTheDocument();
+    expect(within(dialog).getByText('تشابه تقريبي')).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: 'ليس نفس السجل' }));
     await waitFor(() => {
       expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/matching/groups/01G/decision'))).toBe(
@@ -258,7 +266,7 @@ describe('MatchingPage', () => {
       );
     });
     const post = calls.find((c) => c.method === 'POST' && c.url.endsWith('/decision'));
-    expect(await post?.json()).toEqual({ action: 'reject_pair', candidateId: '01C' });
+    expect(await post?.json()).toEqual({ action: 'reject_pair', candidateId: '01C', recordUid: null });
     expect(calls.some((c) => c.url.includes('/operations') || c.headers.has('If-Match'))).toBe(false);
     await userEvent.click(
       within(dialog).getAllByRole('button', { name: /الانتقال إلى الخلية/ })[0] as HTMLElement,

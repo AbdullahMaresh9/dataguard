@@ -14,6 +14,7 @@ import secrets
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from app.application.use_cases.reconciliation import sheet_field_pairs
 from app.domain.entities.files import FileFormat, FileStatus, RiskFlag, RiskLevel, Worksheet
 from app.domain.entities.inspection import SheetInfo
 from app.domain.entities.matching import GroupStatus
@@ -43,7 +44,6 @@ from app.domain.rules.reconcile import (
     FieldPair,
     FieldSource,
     SourceKind,
-    field_pairs,
     plan_transfer,
 )
 from app.domain.value_objects.cell import CellValue
@@ -317,11 +317,7 @@ class OperationService:
                     "this group was already merged", {"field": "matchGroupId", "reason": "merged"}
                 )
             flip = primary.worksheet_id != run.source_worksheet_id
-            for cand in detail.candidates[:1]:
-                for reason in cand.reasons:
-                    sc, tc = reason.get("sourceCol"), reason.get("targetCol")
-                    if isinstance(sc, int) and isinstance(tc, int):
-                        mapped.append((tc, sc) if flip else (sc, tc))
+            mapped = [(tc, sc) if flip else (sc, tc) for sc, tc in run.field_map]
         pairs = self._pairs(workspace_id, primary.worksheet_id, secondary.worksheet_id, mapped)
         try:
             plan = plan_transfer(pairs, primary.current, secondary.current, req.field_sources, strict=True)
@@ -361,13 +357,7 @@ class OperationService:
     def _pairs(
         self, workspace_id: str, left_ws: str, right_ws: str, mapped: Sequence[tuple[int, int]]
     ) -> tuple[FieldPair, ...]:
-        left = {c.col_index: c.header for c in self._repo.columns(workspace_id, left_ws)}
-        right = (
-            left
-            if left_ws == right_ws
-            else {c.col_index: c.header for c in self._repo.columns(workspace_id, right_ws)}
-        )
-        return field_pairs(left, right, left_ws == right_ws, mapped)
+        return sheet_field_pairs(self._repo, workspace_id, left_ws, right_ws, mapped)
 
     # ------------------------------------------------------------------ reconcile (FR-08.05)
     def reconcile_apply(

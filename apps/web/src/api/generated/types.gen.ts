@@ -928,11 +928,33 @@ export type GroupDetailDto = {
      * Candidates
      */
     candidates: Array<CandidateDto>;
+    /**
+     * Fields
+     */
+    fields: Array<GroupFieldDto>;
     group: MatchGroupDto;
     /**
      * Records
      */
     records: Array<RecordValuesDto>;
+};
+
+/**
+ * GroupFieldDto
+ */
+export type GroupFieldDto = {
+    /**
+     * Header
+     */
+    header: string | null;
+    /**
+     * Leftcol
+     */
+    leftCol: number;
+    /**
+     * Rightcol
+     */
+    rightCol: number;
 };
 
 /**

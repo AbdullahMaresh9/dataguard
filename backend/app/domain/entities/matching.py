@@ -15,6 +15,7 @@ from app.domain.rules.matching import (
     MissingPolicy,
     Thresholds,
 )
+from app.domain.rules.reconcile import FieldPair
 from app.domain.value_objects.cell import CellValue
 
 
@@ -181,3 +182,5 @@ class GroupDetail:
     group: MatchGroup
     candidates: tuple[Candidate, ...]
     records: tuple[RecordValues, ...]
+    # Compared columns (left = the run's source sheet), so the merge view and the server agree.
+    fields: tuple[FieldPair, ...] = ()

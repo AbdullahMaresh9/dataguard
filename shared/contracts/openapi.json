@@ -1793,6 +1793,13 @@
             "title": "Candidates",
             "type": "array"
           },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/GroupFieldDto"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
           "group": {
             "$ref": "#/components/schemas/MatchGroupDto"
           },
@@ -1807,9 +1814,40 @@
         "required": [
           "group",
           "candidates",
-          "records"
+          "records",
+          "fields"
         ],
         "title": "GroupDetailDto",
+        "type": "object"
+      },
+      "GroupFieldDto": {
+        "properties": {
+          "header": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Header"
+          },
+          "leftCol": {
+            "title": "Leftcol",
+            "type": "integer"
+          },
+          "rightCol": {
+            "title": "Rightcol",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "leftCol",
+          "rightCol",
+          "header"
+        ],
+        "title": "GroupFieldDto",
         "type": "object"
       },
       "HTTPValidationError": {
