@@ -9,6 +9,7 @@ import os
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from app.application.use_cases.editing import GridService, HistoryService
 from app.application.use_cases.files import FileService
 from app.application.use_cases.operations import OperationService
 from app.application.use_cases.save import FAULT_POINTS, SaveService
@@ -16,6 +17,7 @@ from app.application.use_cases.workspaces import WorkspaceService
 from app.core.config import Settings
 from app.infrastructure.clock_ids import new_id
 from app.infrastructure.database.audit_store import SqliteAuditReader
+from app.infrastructure.database.edit_store import SqliteEditRepository
 from app.infrastructure.database.file_store import SqliteFileRepository
 from app.infrastructure.database.integrity import SqliteIntegrityChecker
 from app.infrastructure.database.workspace_store import SqliteWorkspaceRepository
@@ -35,6 +37,8 @@ class Container:
     files: FileService
     operations: OperationService
     saves: SaveService
+    grid: GridService
+    history: HistoryService
     _repo: SqliteWorkspaceRepository
     _jobs: ThreadJobRunner
     shutdown_requested: bool = field(default=False)
@@ -79,6 +83,7 @@ def build_container(
     )
     file_repo = SqliteFileRepository(repo.workspace_db, repo.opened_ids)
     ws_files = LocalWorkspaceFiles(repo.workspace_root)
+    edit_repo = SqliteEditRepository(repo.workspace_db)
     engine = ExcelEngine()
     files = FileService(
         workspaces=repo,
@@ -97,6 +102,7 @@ def build_container(
         jobs=jobs,
         new_id=new_id,
         fault_hook=fault_hook or _env_fault_hook(settings),
+        edits=edit_repo,
     )
     extra = (settings.dev_origin,) if settings.dev_origin else ()
     return Container(
@@ -107,6 +113,8 @@ def build_container(
         files=files,
         operations=OperationService(repo, file_repo),
         saves=saves,
+        grid=GridService(file_repo, edit_repo),
+        history=HistoryService(edit_repo),
         _repo=repo,
         _jobs=jobs,
     )

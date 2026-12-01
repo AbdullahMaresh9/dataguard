@@ -62,7 +62,7 @@ def values_match(expected: CellValue, actual: CellValue | None, date1904: bool) 
     if expected.t == "f":
         return actual.t == "f" and (actual.formula or "") == (expected.formula or "").removeprefix("=")
     if expected.t == "d":
-        serial = iso_to_serial(expected.raw, date1904)
+        serial = expected.serial or iso_to_serial(expected.raw, date1904)
         if actual.t == "d":
             return _num_eq(actual.serial or iso_to_serial(actual.raw, date1904), serial)
         return actual.t == "n" and _num_eq(actual.raw, serial)

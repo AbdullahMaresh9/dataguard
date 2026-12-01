@@ -28,6 +28,8 @@ from app.infrastructure.database.models.files import (
     RecordRow,
     SaveJournalRow,
     SourceFileRow,
+    ViewRowRow,
+    ViewSnapshotRow,
     WorkbookManifestRow,
     WorkbookVersionRow,
     WorkingCopyRow,
@@ -52,6 +54,9 @@ def recover_files(db: SqliteDatabase, root: Path) -> tuple[tuple[str, ...], tupl
     aborted: list[str] = []
     interrupted: list[str] = []
     with db.write() as s:
+        # Grid views are snapshots of one session; positions are rebuilt on demand.
+        s.execute(delete(ViewRowRow))
+        s.execute(delete(ViewSnapshotRow))
         referenced = set(s.execute(select(WorkbookVersionRow.relpath)).scalars())
         for j in s.execute(
             select(SaveJournalRow).where(SaveJournalRow.state.in_(("writing", "verified")))

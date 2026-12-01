@@ -248,6 +248,24 @@ export type CellValueDtoOutput = {
 };
 
 /**
+ * ColumnFilterDto
+ */
+export type ColumnFilterDto = {
+    /**
+     * Col
+     */
+    col: number;
+    /**
+     * Op
+     */
+    op: 'contains' | 'notContains' | 'equals' | 'notEqual' | 'startsWith' | 'endsWith' | 'blank' | 'notBlank' | 'gt' | 'gte' | 'lt' | 'lte';
+    /**
+     * Value
+     */
+    value?: string;
+};
+
+/**
  * CreateWorkspaceRequest
  */
 export type CreateWorkspaceRequest = {
@@ -309,6 +327,110 @@ export type HealthResponse = {
      * Version
      */
     version: string;
+};
+
+/**
+ * HistoryDto
+ */
+export type HistoryDto = {
+    /**
+     * Canredo
+     */
+    canRedo: boolean;
+    /**
+     * Canundo
+     */
+    canUndo: boolean;
+    /**
+     * Redo
+     */
+    redo: Array<HistoryEntryDto>;
+    /**
+     * Revision
+     */
+    revision: number;
+    /**
+     * Undo
+     */
+    undo: Array<HistoryEntryDto>;
+};
+
+/**
+ * HistoryEntryDto
+ */
+export type HistoryEntryDto = {
+    /**
+     * Createdat
+     */
+    createdAt: string;
+    /**
+     * Fileid
+     */
+    fileId?: string | null;
+    /**
+     * Filename
+     */
+    fileName?: string | null;
+    /**
+     * Itemcount
+     */
+    itemCount: number;
+    /**
+     * Operationid
+     */
+    operationId: string;
+    /**
+     * Saved
+     */
+    saved: boolean;
+    /**
+     * Type
+     */
+    type: string;
+};
+
+/**
+ * HistoryStepDto
+ */
+export type HistoryStepDto = {
+    /**
+     * Cells
+     */
+    cells: number;
+    /**
+     * Compensationid
+     */
+    compensationId?: string | null;
+    /**
+     * Direction
+     */
+    direction: 'undo' | 'redo';
+    /**
+     * Fileid
+     */
+    fileId?: string | null;
+    /**
+     * Mode
+     */
+    mode: 'reverted' | 'compensation';
+    /**
+     * Operationid
+     */
+    operationId: string;
+    /**
+     * Revision
+     */
+    revision: number;
+};
+
+/**
+ * HistoryStepRequest
+ */
+export type HistoryStepRequest = {
+    /**
+     * Workspaceid
+     */
+    workspaceId: string;
 };
 
 /**
@@ -405,6 +527,32 @@ export type JobDto = {
      * Workspaceid
      */
     workspaceId: string;
+};
+
+/**
+ * LocateDto
+ */
+export type LocateDto = {
+    /**
+     * Col
+     */
+    col: number;
+    /**
+     * Recorduid
+     */
+    recordUid?: string | null;
+    /**
+     * Ref
+     */
+    ref: string;
+    /**
+     * Row
+     */
+    row: number;
+    /**
+     * Viewindex
+     */
+    viewIndex?: number | null;
 };
 
 /**
@@ -544,6 +692,17 @@ export type OperationRequest = {
 };
 
 /**
+ * OriginalCellDto
+ */
+export type OriginalCellDto = {
+    /**
+     * Col
+     */
+    col: number;
+    value: CellValueDtoOutput;
+};
+
+/**
  * RecoveryReportDto
  */
 export type RecoveryReportDto = {
@@ -605,6 +764,38 @@ export type RemoveFileRequest = {
      * Confirm
      */
     confirm?: boolean;
+};
+
+/**
+ * RestorePreviewDto
+ */
+export type RestorePreviewDto = {
+    /**
+     * Editedcells
+     */
+    editedCells: number;
+    /**
+     * Pendingchanges
+     */
+    pendingChanges: number;
+    /**
+     * Versionno
+     */
+    versionNo: number;
+};
+
+/**
+ * RestoreRequest
+ */
+export type RestoreRequest = {
+    /**
+     * Confirm
+     */
+    confirm?: boolean;
+    /**
+     * Reason
+     */
+    reason?: string | null;
 };
 
 /**
@@ -777,6 +968,78 @@ export type SaveStatusDto = {
     verification?: {
         [key: string]: unknown;
     } | null;
+};
+
+/**
+ * SearchHitDto
+ */
+export type SearchHitDto = {
+    /**
+     * Col
+     */
+    col: number;
+    /**
+     * Recorduid
+     */
+    recordUid: string;
+    /**
+     * Ref
+     */
+    ref: string;
+    /**
+     * Row
+     */
+    row: number;
+    /**
+     * Text
+     */
+    text: string;
+};
+
+/**
+ * SearchPageDto
+ */
+export type SearchPageDto = {
+    /**
+     * Items
+     */
+    items: Array<SearchHitDto>;
+    /**
+     * Nextafterrow
+     */
+    nextAfterRow?: number | null;
+};
+
+/**
+ * SearchRequest
+ */
+export type SearchRequest = {
+    /**
+     * Afterrow
+     */
+    afterRow?: number;
+    /**
+     * Limit
+     */
+    limit?: number;
+    /**
+     * Q
+     */
+    q: string;
+};
+
+/**
+ * SortKeyDto
+ */
+export type SortKeyDto = {
+    /**
+     * Col
+     */
+    col: number;
+    /**
+     * Desc
+     */
+    desc?: boolean;
 };
 
 /**
@@ -1002,6 +1265,113 @@ export type VersionDto = {
      * Versionno
      */
     versionNo: number;
+};
+
+/**
+ * ViewDto
+ */
+export type ViewDto = {
+    /**
+     * Natural
+     */
+    natural: boolean;
+    /**
+     * Rowcount
+     */
+    rowCount: number;
+    /**
+     * Viewid
+     */
+    viewId: string;
+    /**
+     * Worksheetid
+     */
+    worksheetId: string;
+};
+
+/**
+ * ViewRequest
+ *
+ * Empty request = the sheet in natural row order. Sorted/filtered views leave out the header
+ * row (the grid shows it as column titles).
+ */
+export type ViewRequest = {
+    /**
+     * Editedonly
+     */
+    editedOnly?: boolean;
+    /**
+     * Filters
+     */
+    filters?: Array<ColumnFilterDto>;
+    /**
+     * Search
+     */
+    search?: string | null;
+    /**
+     * Sort
+     */
+    sort?: Array<SortKeyDto>;
+};
+
+/**
+ * ViewRowBlockDto
+ */
+export type ViewRowBlockDto = {
+    /**
+     * End
+     */
+    end: number;
+    /**
+     * Rowcount
+     */
+    rowCount: number;
+    /**
+     * Rows
+     */
+    rows: Array<ViewRowDto>;
+    /**
+     * Start
+     */
+    start: number;
+    /**
+     * Viewid
+     */
+    viewId: string;
+    /**
+     * Worksheetid
+     */
+    worksheetId: string;
+};
+
+/**
+ * ViewRowDto
+ */
+export type ViewRowDto = {
+    /**
+     * Cells
+     */
+    cells: Array<CellValueDtoOutput>;
+    /**
+     * Edited
+     *
+     * 1-based columns that differ from the original
+     */
+    edited?: Array<number>;
+    /**
+     * Originals
+     *
+     * Original values of the edited columns (show-original mode)
+     */
+    originals?: Array<OriginalCellDto>;
+    /**
+     * Recorduid
+     */
+    recordUid: string;
+    /**
+     * Row
+     */
+    row: number;
 };
 
 /**
@@ -1344,6 +1714,84 @@ export type GetFileHistoryResponses = {
 
 export type GetFileHistoryResponse = GetFileHistoryResponses[keyof GetFileHistoryResponses];
 
+export type PreviewRestoreOriginalData = {
+    body?: never;
+    path: {
+        /**
+         * File Id
+         */
+        file_id: string;
+    };
+    query?: never;
+    url: '/api/v1/files/{file_id}/restore-original';
+};
+
+export type PreviewRestoreOriginalErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PreviewRestoreOriginalError = PreviewRestoreOriginalErrors[keyof PreviewRestoreOriginalErrors];
+
+export type PreviewRestoreOriginalResponses = {
+    /**
+     * Successful Response
+     */
+    200: RestorePreviewDto;
+};
+
+export type PreviewRestoreOriginalResponse = PreviewRestoreOriginalResponses[keyof PreviewRestoreOriginalResponses];
+
+export type RestoreOriginalData = {
+    body: RestoreRequest;
+    headers?: {
+        /**
+         * If-Match
+         */
+        'if-match'?: string | null;
+    };
+    path: {
+        /**
+         * File Id
+         */
+        file_id: string;
+    };
+    query?: never;
+    url: '/api/v1/files/{file_id}/restore-original';
+};
+
+export type RestoreOriginalErrors = {
+    /**
+     * Confirmation required (params: editedCells, pendingChanges) or save running
+     */
+    409: unknown;
+    /**
+     * If-Match does not match
+     */
+    412: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * If-Match missing
+     */
+    428: unknown;
+};
+
+export type RestoreOriginalError = RestoreOriginalErrors[keyof RestoreOriginalErrors];
+
+export type RestoreOriginalResponses = {
+    /**
+     * Successful Response
+     */
+    202: SaveAccepted;
+};
+
+export type RestoreOriginalResponse = RestoreOriginalResponses[keyof RestoreOriginalResponses];
+
 export type SaveFileData = {
     body?: never;
     path: {
@@ -1590,6 +2038,92 @@ export type ShutdownServerResponses = {
     202: unknown;
 };
 
+export type RedoData = {
+    body: HistoryStepRequest;
+    headers?: {
+        /**
+         * If-Match
+         */
+        'if-match'?: string | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/transactions/redo';
+};
+
+export type RedoErrors = {
+    /**
+     * Nothing to undo/redo, a save of the file is running, or the value cannot be restored
+     */
+    409: unknown;
+    /**
+     * If-Match does not match
+     */
+    412: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * If-Match missing
+     */
+    428: unknown;
+};
+
+export type RedoError = RedoErrors[keyof RedoErrors];
+
+export type RedoResponses = {
+    /**
+     * Successful Response
+     */
+    200: HistoryStepDto;
+};
+
+export type RedoResponse = RedoResponses[keyof RedoResponses];
+
+export type UndoData = {
+    body: HistoryStepRequest;
+    headers?: {
+        /**
+         * If-Match
+         */
+        'if-match'?: string | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/transactions/undo';
+};
+
+export type UndoErrors = {
+    /**
+     * Nothing to undo/redo, a save of the file is running, or the value cannot be restored
+     */
+    409: unknown;
+    /**
+     * If-Match does not match
+     */
+    412: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * If-Match missing
+     */
+    428: unknown;
+};
+
+export type UndoError = UndoErrors[keyof UndoErrors];
+
+export type UndoResponses = {
+    /**
+     * Successful Response
+     */
+    200: HistoryStepDto;
+};
+
+export type UndoResponse = UndoResponses[keyof UndoResponses];
+
 export type GetManifestData = {
     body?: never;
     path: {
@@ -1790,6 +2324,45 @@ export type SetWorksheetHeaderResponses = {
 
 export type SetWorksheetHeaderResponse = SetWorksheetHeaderResponses[keyof SetWorksheetHeaderResponses];
 
+export type LocateCellData = {
+    body?: never;
+    path: {
+        /**
+         * Worksheet Id
+         */
+        worksheet_id: string;
+    };
+    query: {
+        /**
+         * Ref
+         */
+        ref: string;
+        /**
+         * Viewid
+         */
+        viewId?: string | null;
+    };
+    url: '/api/v1/worksheets/{worksheet_id}/locate';
+};
+
+export type LocateCellErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type LocateCellError = LocateCellErrors[keyof LocateCellErrors];
+
+export type LocateCellResponses = {
+    /**
+     * Successful Response
+     */
+    200: LocateDto;
+};
+
+export type LocateCellResponse = LocateCellResponses[keyof LocateCellResponses];
+
 export type GetRowsData = {
     body?: never;
     path: {
@@ -1828,6 +2401,109 @@ export type GetRowsResponses = {
 };
 
 export type GetRowsResponse = GetRowsResponses[keyof GetRowsResponses];
+
+export type SearchWorksheetData = {
+    body: SearchRequest;
+    path: {
+        /**
+         * Worksheet Id
+         */
+        worksheet_id: string;
+    };
+    query?: never;
+    url: '/api/v1/worksheets/{worksheet_id}/search';
+};
+
+export type SearchWorksheetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SearchWorksheetError = SearchWorksheetErrors[keyof SearchWorksheetErrors];
+
+export type SearchWorksheetResponses = {
+    /**
+     * Successful Response
+     */
+    200: SearchPageDto;
+};
+
+export type SearchWorksheetResponse = SearchWorksheetResponses[keyof SearchWorksheetResponses];
+
+export type CreateViewData = {
+    body: ViewRequest;
+    path: {
+        /**
+         * Worksheet Id
+         */
+        worksheet_id: string;
+    };
+    query?: never;
+    url: '/api/v1/worksheets/{worksheet_id}/views';
+};
+
+export type CreateViewErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateViewError = CreateViewErrors[keyof CreateViewErrors];
+
+export type CreateViewResponses = {
+    /**
+     * Successful Response
+     */
+    200: ViewDto;
+};
+
+export type CreateViewResponse = CreateViewResponses[keyof CreateViewResponses];
+
+export type GetViewRowsData = {
+    body?: never;
+    path: {
+        /**
+         * Worksheet Id
+         */
+        worksheet_id: string;
+        /**
+         * View Id
+         */
+        view_id: string;
+    };
+    query?: {
+        /**
+         * Start
+         */
+        start?: number;
+        /**
+         * End
+         */
+        end?: number;
+    };
+    url: '/api/v1/worksheets/{worksheet_id}/views/{view_id}/rows';
+};
+
+export type GetViewRowsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetViewRowsError = GetViewRowsErrors[keyof GetViewRowsErrors];
+
+export type GetViewRowsResponses = {
+    /**
+     * Successful Response
+     */
+    200: ViewRowBlockDto;
+};
+
+export type GetViewRowsResponse = GetViewRowsResponses[keyof GetViewRowsResponses];
 
 export type ListWorkspacesData = {
     body?: never;
@@ -2046,6 +2722,36 @@ export type UploadFilesResponses = {
 };
 
 export type UploadFilesResponse = UploadFilesResponses[keyof UploadFilesResponses];
+
+export type GetHistoryData = {
+    body?: never;
+    path: {
+        /**
+         * Workspace Id
+         */
+        workspace_id: string;
+    };
+    query?: never;
+    url: '/api/v1/workspaces/{workspace_id}/history';
+};
+
+export type GetHistoryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetHistoryError = GetHistoryErrors[keyof GetHistoryErrors];
+
+export type GetHistoryResponses = {
+    /**
+     * Successful Response
+     */
+    200: HistoryDto;
+};
+
+export type GetHistoryResponse = GetHistoryResponses[keyof GetHistoryResponses];
 
 export type StartIntegrityCheckData = {
     body?: never;

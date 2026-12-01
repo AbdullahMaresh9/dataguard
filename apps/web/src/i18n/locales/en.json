@@ -161,6 +161,10 @@
     },
     "preservation": {
       "blocked": "The edit is blocked because it could damage the workbook."
+    },
+    "history": {
+      "empty": "There is nothing to undo or redo.",
+      "notPossible": "This change cannot be undone automatically. Edit the cell directly instead."
     }
   },
   "files": {

@@ -23,6 +23,8 @@ from pathlib import Path
 from app.domain.errors import CorruptFileError, PreservationRiskBlockedError
 from app.domain.rules.excel_dates import iso_to_serial
 from app.domain.value_objects.cell import CellValue, cell_ref, split_ref
+from app.infrastructure.excel.ooxml import read_workbook, string_item_text
+from app.infrastructure.excel.xmlsafe import iterparse, local
 
 _NAME = rb"(?:[A-Za-z_][\w.\-]*:)?"
 _ATTRS = rb"(?:\s+[^\s=/>]+\s*=\s*(?:\"[^\"]*\"|'[^']*'))*\s*"
@@ -33,6 +35,9 @@ _LITERAL_ESC = re.compile(r"_x[0-9A-Fa-f]{4}_")
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
 _FULLCALC = re.compile(rb"\sfullCalcOnLoad\s*=\s*(\"[^\"]*\"|'[^']*')")
 MAX_PATCH_PART_BYTES = 768 * 1024 * 1024
+EXCEL_ERRORS = frozenset(
+    ("#NULL!", "#DIV/0!", "#VALUE!", "#REF!", "#NAME?", "#NUM!", "#N/A", "#GETTING_DATA", "#SPILL!", "#CALC!")
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -99,11 +104,21 @@ def _escape_formula(value: str) -> str:
 
 
 class _SheetPatcher:
-    def __init__(self, data: bytes, spec: SheetPatchSpec, date1904: bool, report: WriteReport) -> None:
+    def __init__(
+        self,
+        data: bytes,
+        spec: SheetPatchSpec,
+        date1904: bool,
+        report: WriteReport,
+        shared: dict[str, int] | None = None,
+    ) -> None:
         self.data = data
         self.spec = spec
         self.date1904 = date1904
         self.report = report
+        # text → index of an existing plain <si>: such a value is written as a reference to it, so
+        # restoring a value read from the shared table (undo after save) restores the original bytes.
+        self.shared = shared or {}
         m = _SHEETDATA.search(data)
         if m is None:
             raise CorruptFileError("worksheet has no sheetData", {"part": spec.part})
@@ -127,7 +142,13 @@ class _SheetPatcher:
         kept = [(k, v) for k, v in attrs if k not in (b"t",)]
         t: str | None = None
         body = ""
-        if value.t == "s":
+        if value.t == "z" and not any(k == b"s" for k, _v in kept):
+            # An empty cell without a style is the same as no cell: leave no element behind.
+            return b""
+        if value.t == "s" and value.raw in self.shared:
+            t = "s"
+            body = f"<{p}v>{self.shared[value.raw]}</{p}v>"
+        elif value.t == "s":
             t = "inlineStr"
             text = escape_text(value.raw)
             space = ' xml:space="preserve"' if value.raw != value.raw.strip() or "\n" in value.raw else ""
@@ -142,11 +163,19 @@ class _SheetPatcher:
             t = "b"
             body = f"<{p}v>{value.raw}</{p}v>"
         elif value.t == "d":
-            try:
-                serial = iso_to_serial(value.raw, self.date1904)
-            except ValueError as exc:
-                raise _blocked("invalid_date") from exc
+            if value.serial and _NUMBER.match(value.serial):
+                serial = value.serial  # exact serial read from the file (keeps the original bytes)
+            else:
+                try:
+                    serial = iso_to_serial(value.raw, self.date1904)
+                except ValueError as exc:
+                    raise _blocked("invalid_date") from exc
             body = f"<{p}v>{serial}</{p}v>"
+        elif value.t == "e":
+            if value.raw not in EXCEL_ERRORS:
+                raise _blocked("invalid_error_value")
+            t = "e"
+            body = f"<{p}v>{escape_text(value.raw)}</{p}v>"
         elif value.t == "f":
             formula = (value.formula or "").removeprefix("=")
             if not formula:
@@ -240,7 +269,7 @@ class _SheetPatcher:
             pos = end
             if not pending:
                 break
-        inserted_cols = [c.col for c in pending]
+        inserted_cols = [c.col for c in pending if c.value.t != "z"]
         if pending:
             out.append(inner[cursor:last_cell_end])
             cursor = last_cell_end
@@ -262,6 +291,8 @@ class _SheetPatcher:
 
     def _new_row(self, r: int, patches: list[CellPatch]) -> bytes:
         cells = b"".join(self._new_cell(c) for c in sorted(patches, key=lambda c: c.col))
+        if not cells:  # only clears of cells that do not exist: no row element either
+            return b""
         return b"<" + self.p + f'row r="{r}">'.encode() + cells + b"</" + self.p + b"row>"
 
     def run(self) -> list[bytes | memoryview]:
@@ -378,12 +409,35 @@ def _same_bytes(chunks: list[bytes | memoryview], data: bytes) -> bool:
     return True
 
 
+def _shared_indices(zin: zipfile.ZipFile, main_part: str, names: set[str], texts: set[str]) -> dict[str, int]:
+    """Index of the first plain (not rich) shared string equal to each wanted text."""
+    part = read_workbook(zin, main_part, names).shared_strings_part
+    if part is None or part not in names:
+        return {}
+    found: dict[str, int] = {}
+    index = 0
+    with zin.open(part) as fh:
+        for _ev, el in iterparse(fh, part, events=("end",)):
+            if local(el.tag) != "si":
+                continue
+            text, rich = string_item_text(el)
+            if not rich and text in texts and text not in found:
+                found[text] = index
+            index += 1
+            el.clear()
+            while el.getprevious() is not None:
+                del el.getparent()[0]
+    return found
+
+
 def write_patched(src: Path, dst: Path, ctx: WorkbookContext, specs: Sequence[SheetPatchSpec]) -> WriteReport:
     """Write a patched copy of ``src`` to the new file ``dst`` (must not exist) and fsync it."""
     report = WriteReport()
     replaced: dict[str, bytes | list[bytes | memoryview]] = {}
     with zipfile.ZipFile(src) as zin:
         infos = {i.filename: i for i in zin.infolist()}
+        texts = {c.value.raw for spec in specs for c in spec.cells if c.value.t == "s"}
+        shared = _shared_indices(zin, ctx.main_part, set(infos), texts) if texts else {}
         for spec in specs:
             info = infos.get(spec.part)
             if info is None:
@@ -393,7 +447,7 @@ def write_patched(src: Path, dst: Path, ctx: WorkbookContext, specs: Sequence[Sh
             data = zin.read(spec.part)
             if data.startswith((b"\xff\xfe", b"\xfe\xff")):
                 raise _blocked("utf16_part", part=spec.part)
-            patcher = _SheetPatcher(data, spec, ctx.date1904, report)
+            patcher = _SheetPatcher(data, spec, ctx.date1904, report, shared)
             new = patcher.run()
             report.formula_delta[spec.part] = patcher.formula_delta
             if not _same_bytes(new, data):

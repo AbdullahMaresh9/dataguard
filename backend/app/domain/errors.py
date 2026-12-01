@@ -138,3 +138,17 @@ class VerificationFailedError(DomainError):
 
     code = "SAVE_VERIFICATION_FAILED"
     message_key = "errors.save.verificationFailed"
+
+
+class NothingToUndoError(DomainError):
+    """The undo (or redo) stack is empty."""
+
+    code = "NOTHING_TO_UNDO"
+    message_key = "errors.history.empty"
+
+
+class UndoNotPossibleError(DomainError):
+    """The previous values cannot be put back (e.g. a formula whose text is unknown)."""
+
+    code = "UNDO_NOT_POSSIBLE"
+    message_key = "errors.history.notPossible"

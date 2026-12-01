@@ -8,9 +8,9 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable, Sequence
-from typing import Any
+from typing import Any, cast
 
-from sqlalchemy import delete, func, insert, select, update
+from sqlalchemy import CursorResult, delete, func, insert, select, update
 from sqlalchemy.orm import Session
 
 from app.domain.entities.audit import AuditEvent, AuditResult
@@ -64,6 +64,11 @@ from app.infrastructure.database.models.workspace import WorkspaceRow
 
 def dumps(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+
+
+def rowcount(result: Any) -> int:
+    """Rows affected by an UPDATE/INSERT … SELECT (``CursorResult.rowcount``)."""
+    return int(cast("CursorResult[Any]", result).rowcount or 0)
 
 
 def _bump(s: Session) -> int:
@@ -648,9 +653,17 @@ class SqliteFileRepository:
             now = utc_now_iso()
             ws.ops_seq += 1
             op_id = new_id()
+            user_action = op.op_type != "compensation"
+            if user_action:  # a new edit ends the redo stack (ADR-037 undo/redo)
+                s.execute(
+                    update(OperationRow)
+                    .where(OperationRow.history_state == "undone")
+                    .values(history_state="dropped")
+                )
             s.add(
                 OperationRow(
                     id=op_id,
+                    history_state="done" if user_action else None,
                     seq=ws.ops_seq,
                     op_type=op.op_type,
                     status="applied",
@@ -817,6 +830,7 @@ class SqliteFileRepository:
                 base_relpath=v.relpath,
                 summary=json.loads(m.summary_json),
                 csv_dialect=json.loads(row.csv_dialect_json) if row.csv_dialect_json else None,
+                vault_relpath=row.vault_relpath,
             )
 
     def get_save(self, workspace_id: str, save_id: str) -> dict[str, Any]:
@@ -921,11 +935,16 @@ class SqliteFileRepository:
             )
             wc.current_version_id = commit.new_version_id
             wc.updated_at = now
-            s.execute(
-                update(OperationItemRow)
-                .where(OperationItemRow.id.in_(commit.item_ids))
-                .values(status="committed")
+            written = rowcount(
+                s.execute(
+                    update(OperationItemRow)
+                    .where(OperationItemRow.id.in_(commit.item_ids), OperationItemRow.status == "applied")
+                    .values(status="committed")
+                )
             )
+            if written != len(commit.item_ids):
+                # An edit in this save was undone meanwhile: the file would not match the records.
+                raise ConcurrencyConflictError(s.execute(select(WorkspaceRow.revision)).scalar_one())
             for op_id in commit.operation_ids:
                 remaining = s.execute(
                     select(func.count())

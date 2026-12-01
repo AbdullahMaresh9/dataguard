@@ -138,6 +138,7 @@ class SaveContext:
     base_relpath: str
     summary: dict[str, Any]  # manifest summary of the base version
     csv_dialect: dict[str, Any] | None
+    vault_relpath: str = ""  # the untouched original (restore-original copies it)
 
 
 @dataclass(frozen=True, slots=True)

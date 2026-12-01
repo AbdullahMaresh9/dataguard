@@ -50,3 +50,21 @@ def normalize_new_value(value: CellValue, date1904: bool) -> CellValue:
             raise _bad("invalid_formula")
         return CellValue("f", "", formula=formula, kind="normal")
     raise _bad("unsupported_type")
+
+
+def restorable_value(old: CellValue | None) -> CellValue | None:
+    """The value a compensation (undo/redo after a save) writes to put ``old`` back into the file.
+
+    Values are restored exactly; a string found in the shared-string table is written as a
+    reference to it (patch writer), so its bytes come back too. Limits: a formula comes back as a
+    normal formula without its cached result (Excel recalculates on load), and rich text comes back
+    as plain text. ``None`` when the old value cannot be written (formula text unknown).
+    """
+    if old is None or old.t == "z":
+        return CellValue("z")
+    if old.t == "f":
+        formula = (old.formula or "").removeprefix("=")
+        return CellValue("f", formula=formula, kind="normal") if formula else None
+    if old.t == "d":
+        return CellValue("d", old.raw, serial=old.serial)
+    return CellValue(old.t, old.raw)

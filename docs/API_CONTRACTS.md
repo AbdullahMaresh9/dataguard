@@ -183,6 +183,13 @@ type SourceFile = {
 | GET | `/worksheets/{wsId}/locate` | `?ref=A25` أو `?issueId=` أو `?recordUid=` ⇒ موضع في الـ view | `{viewRowIndex, colId, location}` |
 | GET | `/worksheets/{wsId}/issues/navigate` | `?viewId=&from=B25&direction=next\|prev\|first&severity=` | `{issue?, location?}` |
 | POST | `/worksheets/{wsId}/search` | بحث نصي (مطبع اختيارياً) | `Page<CellLocation & {snippet}>` |
+| GET | `/worksheets/{wsId}/views/{viewId}/rows` | `?start=&end=` (مواضع 0-based، end حصري، ≤ 500) ⇒ صفوف الـ view مع `originals` للأعمدة المعدلة (وضع عرض الأصلي) | `ViewRowBlock` |
+
+> **ملاحظات التنفيذ (المرحلة 4):**
+> - صفوف الـ view تُقرأ من مسار مستقل `/views/{viewId}/rows` بدلاً من `viewId` على `/rows`؛ يبقى `/rows?startRow&endRow` بأرقام صفوف Excel للمفتش.
+> - `POST /views` يعيد `{viewId, worksheetId, rowCount, natural}`. الـ view الطبيعي (بدون ترتيب/تصفية/بحث) يشمل صف الرأس ولا يُخزَّن؛ غير الطبيعي يستبعد صف الرأس. يُحتفظ بآخر 4 views لكل ورقة وتُحذف عند فتح مساحة العمل؛ view منتهٍ ⇒ 404 (أعد الإنشاء).
+> - `locate` يدعم `?ref=` و`?viewId=` الآن فقط (`issueId` في المرحلة 5) ويعيد `{row, col, ref, recordUid?, viewIndex?}`؛ غياب `viewIndex` = الصف خارج الـ view.
+> - `search` جسمه `{q, afterRow, limit≤200}` ويعيد `{items[{recordUid,row,col,ref,text}], nextAfterRow?}` (ترقيم بالصف بدلاً من cursor معتم). البحث يطبق التطبيع العربي لمفاتيح المطابقة دائماً (ADR-019) على الفهرس والاستعلام معاً.
 
 ```ts
 // GET /worksheets/{wsId}/rows?viewId=&startRow=0&endRow=200&cols=1-30
@@ -370,6 +377,10 @@ type OperationPreview = {
 | GET | `/saves/{saveId}` | حالة الحفظ (`writing`/`verified`/`committed`/`aborted`) + نتيجة التحقق |
 | POST | `/files/{fileId}/restore-original` | إعادة نسخة العمل إلى الأصل (v0001) — مدمرة، تتطلب تأكيداً (معاينة بعدد الخلايا المعدلة التي ستُفقد) |
 | GET | `/workspaces/{wsId}/recovery` | نتيجة الاسترداد الأخير عند الإقلاع (حفظ أُلغي، مهام انقطعت) |
+
+> **ملاحظات التنفيذ (المرحلة 4):**
+> - `undo`/`redo` تتطلب `If-Match` (428/412) وتُنفَّذ مباشرة دون دورة معاينة: الواجهة تعرض الخطوة التالية من `GET /history` قبل الضغط. الاستجابة `{operationId, direction, mode: reverted|compensation, compensationId?, fileId?, cells, revision}` مع `ETag`. عملية غير محفوظة ⇒ `reverted` (تُعاد القيم فوراً)؛ محفوظة ⇒ `compensation` (تغييرات معلقة يكتبها الحفظ التالي). أخطاء: `409 NOTHING_TO_UNDO`، `409 UNDO_NOT_POSSIBLE` (قيمة لا يمكن استعادتها، مثل صيغة غير معروفة)، `409 SAVE_IN_PROGRESS`، `412` عند تغير الحالة.
+> - `GET /files/{fileId}/restore-original` معاينة `{editedCells, pendingChanges, versionNo}`. `POST` بجسم `{confirm, reason?}` و`If-Match`؛ بدون `confirm` ⇒ `409 CONFIRMATION_REQUIRED` بنفس المعاملات؛ لا تغييرات ⇒ `422 VALIDATION (reason=no_changes)`؛ XLS ⇒ `409 FILE_NOT_EDITABLE`. النجاح ⇒ `202 {jobId, saveId}`؛ الإصدار الجديد مطابق بايتياً للأصل (sha256)، وتُمسح التغييرات المعلقة وتاريخ التراجع للملف.
 
 > **محذوف (SCOPE_V1 S-3):** `/transactions/commit` متعدد الملفات، `/checkpoints`، `/checkpoints/{id}/restore`، `/transactions/{txId}`.
 

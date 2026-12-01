@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { BootstrapSessionData, BootstrapSessionErrors, CancelJobData, CancelJobErrors, CancelJobResponses, CreateOperationData, CreateOperationErrors, CreateOperationResponses, CreateWorkspaceData, CreateWorkspaceErrors, CreateWorkspaceResponses, GetCellData, GetCellErrors, GetCellResponses, GetFileData, GetFileErrors, GetFileHistoryData, GetFileHistoryErrors, GetFileHistoryResponses, GetFileResponses, GetHealthData, GetHealthResponses, GetJobData, GetJobErrors, GetJobResponses, GetManifestData, GetManifestErrors, GetManifestResponses, GetOperationData, GetOperationErrors, GetOperationResponses, GetRiskData, GetRiskErrors, GetRiskResponses, GetRowsData, GetRowsErrors, GetRowsResponses, GetSaveData, GetSaveErrors, GetSaveResponses, GetSystemInfoData, GetSystemInfoResponses, GetWorksheetData, GetWorksheetErrors, GetWorksheetResponses, GetWorkspaceData, GetWorkspaceErrors, GetWorkspaceResponses, ListAuditData, ListAuditErrors, ListAuditResponses, ListFilesData, ListFilesErrors, ListFilesResponses, ListWorksheetsData, ListWorksheetsErrors, ListWorksheetsResponses, ListWorkspacesData, ListWorkspacesErrors, ListWorkspacesResponses, OpenWorkspaceData, OpenWorkspaceErrors, OpenWorkspaceResponses, RemoveFileData, RemoveFileErrors, RemoveFileResponses, SaveFileData, SaveFileErrors, SaveFileResponses, SetWorksheetHeaderData, SetWorksheetHeaderErrors, SetWorksheetHeaderResponses, ShutdownServerData, ShutdownServerErrors, ShutdownServerResponses, StartIntegrityCheckData, StartIntegrityCheckErrors, StartIntegrityCheckResponses, UpdateWorkspaceData, UpdateWorkspaceErrors, UpdateWorkspaceResponses, UploadFilesData, UploadFilesErrors, UploadFilesResponses, VerifyAuditData, VerifyAuditErrors, VerifyAuditResponses } from './types.gen';
+import type { BootstrapSessionData, BootstrapSessionErrors, CancelJobData, CancelJobErrors, CancelJobResponses, CreateOperationData, CreateOperationErrors, CreateOperationResponses, CreateViewData, CreateViewErrors, CreateViewResponses, CreateWorkspaceData, CreateWorkspaceErrors, CreateWorkspaceResponses, GetCellData, GetCellErrors, GetCellResponses, GetFileData, GetFileErrors, GetFileHistoryData, GetFileHistoryErrors, GetFileHistoryResponses, GetFileResponses, GetHealthData, GetHealthResponses, GetHistoryData, GetHistoryErrors, GetHistoryResponses, GetJobData, GetJobErrors, GetJobResponses, GetManifestData, GetManifestErrors, GetManifestResponses, GetOperationData, GetOperationErrors, GetOperationResponses, GetRiskData, GetRiskErrors, GetRiskResponses, GetRowsData, GetRowsErrors, GetRowsResponses, GetSaveData, GetSaveErrors, GetSaveResponses, GetSystemInfoData, GetSystemInfoResponses, GetViewRowsData, GetViewRowsErrors, GetViewRowsResponses, GetWorksheetData, GetWorksheetErrors, GetWorksheetResponses, GetWorkspaceData, GetWorkspaceErrors, GetWorkspaceResponses, ListAuditData, ListAuditErrors, ListAuditResponses, ListFilesData, ListFilesErrors, ListFilesResponses, ListWorksheetsData, ListWorksheetsErrors, ListWorksheetsResponses, ListWorkspacesData, ListWorkspacesErrors, ListWorkspacesResponses, LocateCellData, LocateCellErrors, LocateCellResponses, OpenWorkspaceData, OpenWorkspaceErrors, OpenWorkspaceResponses, PreviewRestoreOriginalData, PreviewRestoreOriginalErrors, PreviewRestoreOriginalResponses, RedoData, RedoErrors, RedoResponses, RemoveFileData, RemoveFileErrors, RemoveFileResponses, RestoreOriginalData, RestoreOriginalErrors, RestoreOriginalResponses, SaveFileData, SaveFileErrors, SaveFileResponses, SearchWorksheetData, SearchWorksheetErrors, SearchWorksheetResponses, SetWorksheetHeaderData, SetWorksheetHeaderErrors, SetWorksheetHeaderResponses, ShutdownServerData, ShutdownServerErrors, ShutdownServerResponses, StartIntegrityCheckData, StartIntegrityCheckErrors, StartIntegrityCheckResponses, UndoData, UndoErrors, UndoResponses, UpdateWorkspaceData, UpdateWorkspaceErrors, UpdateWorkspaceResponses, UploadFilesData, UploadFilesErrors, UploadFilesResponses, VerifyAuditData, VerifyAuditErrors, VerifyAuditResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -56,6 +56,23 @@ export const getFile = <ThrowOnError extends boolean = false>(options: Options<G
  * File History
  */
 export const getFileHistory = <ThrowOnError extends boolean = false>(options: Options<GetFileHistoryData, ThrowOnError>): RequestResult<GetFileHistoryResponses, GetFileHistoryErrors, ThrowOnError> => (options.client ?? client).get<GetFileHistoryResponses, GetFileHistoryErrors, ThrowOnError>({ url: '/api/v1/files/{file_id}/history', ...options });
+
+/**
+ * Preview Restore
+ */
+export const previewRestoreOriginal = <ThrowOnError extends boolean = false>(options: Options<PreviewRestoreOriginalData, ThrowOnError>): RequestResult<PreviewRestoreOriginalResponses, PreviewRestoreOriginalErrors, ThrowOnError> => (options.client ?? client).get<PreviewRestoreOriginalResponses, PreviewRestoreOriginalErrors, ThrowOnError>({ url: '/api/v1/files/{file_id}/restore-original', ...options });
+
+/**
+ * Restore Original
+ */
+export const restoreOriginal = <ThrowOnError extends boolean = false>(options: Options<RestoreOriginalData, ThrowOnError>): RequestResult<RestoreOriginalResponses, RestoreOriginalErrors, ThrowOnError> => (options.client ?? client).post<RestoreOriginalResponses, RestoreOriginalErrors, ThrowOnError>({
+    url: '/api/v1/files/{file_id}/restore-original',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * Save File
@@ -115,6 +132,30 @@ export const getSystemInfo = <ThrowOnError extends boolean = false>(options?: Op
 export const shutdownServer = <ThrowOnError extends boolean = false>(options?: Options<ShutdownServerData, ThrowOnError>): RequestResult<ShutdownServerResponses, ShutdownServerErrors, ThrowOnError> => (options?.client ?? client).post<ShutdownServerResponses, ShutdownServerErrors, ThrowOnError>({ url: '/api/v1/system/shutdown', ...options });
 
 /**
+ * Redo
+ */
+export const redo = <ThrowOnError extends boolean = false>(options: Options<RedoData, ThrowOnError>): RequestResult<RedoResponses, RedoErrors, ThrowOnError> => (options.client ?? client).post<RedoResponses, RedoErrors, ThrowOnError>({
+    url: '/api/v1/transactions/redo',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Undo
+ */
+export const undo = <ThrowOnError extends boolean = false>(options: Options<UndoData, ThrowOnError>): RequestResult<UndoResponses, UndoErrors, ThrowOnError> => (options.client ?? client).post<UndoResponses, UndoErrors, ThrowOnError>({
+    url: '/api/v1/transactions/undo',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * Get Manifest
  */
 export const getManifest = <ThrowOnError extends boolean = false>(options: Options<GetManifestData, ThrowOnError>): RequestResult<GetManifestResponses, GetManifestErrors, ThrowOnError> => (options.client ?? client).get<GetManifestResponses, GetManifestErrors, ThrowOnError>({ url: '/api/v1/workbooks/{file_id}/manifest', ...options });
@@ -152,9 +193,43 @@ export const setWorksheetHeader = <ThrowOnError extends boolean = false>(options
 });
 
 /**
+ * Locate Cell
+ */
+export const locateCell = <ThrowOnError extends boolean = false>(options: Options<LocateCellData, ThrowOnError>): RequestResult<LocateCellResponses, LocateCellErrors, ThrowOnError> => (options.client ?? client).get<LocateCellResponses, LocateCellErrors, ThrowOnError>({ url: '/api/v1/worksheets/{worksheet_id}/locate', ...options });
+
+/**
  * Get Rows
  */
 export const getRows = <ThrowOnError extends boolean = false>(options: Options<GetRowsData, ThrowOnError>): RequestResult<GetRowsResponses, GetRowsErrors, ThrowOnError> => (options.client ?? client).get<GetRowsResponses, GetRowsErrors, ThrowOnError>({ url: '/api/v1/worksheets/{worksheet_id}/rows', ...options });
+
+/**
+ * Search Worksheet
+ */
+export const searchWorksheet = <ThrowOnError extends boolean = false>(options: Options<SearchWorksheetData, ThrowOnError>): RequestResult<SearchWorksheetResponses, SearchWorksheetErrors, ThrowOnError> => (options.client ?? client).post<SearchWorksheetResponses, SearchWorksheetErrors, ThrowOnError>({
+    url: '/api/v1/worksheets/{worksheet_id}/search',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Create View
+ */
+export const createView = <ThrowOnError extends boolean = false>(options: Options<CreateViewData, ThrowOnError>): RequestResult<CreateViewResponses, CreateViewErrors, ThrowOnError> => (options.client ?? client).post<CreateViewResponses, CreateViewErrors, ThrowOnError>({
+    url: '/api/v1/worksheets/{worksheet_id}/views',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Get View Rows
+ */
+export const getViewRows = <ThrowOnError extends boolean = false>(options: Options<GetViewRowsData, ThrowOnError>): RequestResult<GetViewRowsResponses, GetViewRowsErrors, ThrowOnError> => (options.client ?? client).get<GetViewRowsResponses, GetViewRowsErrors, ThrowOnError>({ url: '/api/v1/worksheets/{worksheet_id}/views/{view_id}/rows', ...options });
 
 /**
  * List Workspaces
@@ -207,6 +282,11 @@ export const uploadFiles = <ThrowOnError extends boolean = false>(options: Optio
         ...options.headers
     }
 });
+
+/**
+ * Get History State
+ */
+export const getHistory = <ThrowOnError extends boolean = false>(options: Options<GetHistoryData, ThrowOnError>): RequestResult<GetHistoryResponses, GetHistoryErrors, ThrowOnError> => (options.client ?? client).get<GetHistoryResponses, GetHistoryErrors, ThrowOnError>({ url: '/api/v1/workspaces/{workspace_id}/history', ...options });
 
 /**
  * Start Integrity Check

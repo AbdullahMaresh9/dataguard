@@ -1,5 +1,5 @@
 """workspace.db — files, versions, manifests, worksheets, records, operations, save journal
-(DATABASE.md §4.1, §4.2, §4.6; created by migration w0002)."""
+(DATABASE.md §4.1, §4.2, §4.6; created by migrations w0002 and w0003)."""
 
 from __future__ import annotations
 
@@ -260,6 +260,10 @@ class OperationRow(WorkspaceBase):
         json_check("error_json", "error_json_valid", nullable=True),
         Index("ix_operations_status", "status"),
         Index("ix_operations_save_id", "save_id"),
+        CheckConstraint(
+            "history_state IS NULL OR history_state IN ('done','undone','dropped')", name="history_state"
+        ),
+        Index("ix_operations_history_state_seq", "history_state", "seq"),
     )
 
     id: Mapped[str] = mapped_column(String, primary_key=True)
@@ -281,6 +285,7 @@ class OperationRow(WorkspaceBase):
     created_at: Mapped[str] = mapped_column(String, nullable=False)
     applied_at: Mapped[str | None] = mapped_column(String, nullable=True)
     committed_at: Mapped[str | None] = mapped_column(String, nullable=True)
+    history_state: Mapped[str | None] = mapped_column(String, nullable=True)  # w0003
 
 
 class OperationItemRow(WorkspaceBase):
@@ -308,3 +313,39 @@ class OperationItemRow(WorkspaceBase):
     old_value: Mapped[str] = mapped_column(String, nullable=False)
     new_value: Mapped[str] = mapped_column(String, nullable=False)
     status: Mapped[str] = mapped_column(String, nullable=False)
+
+
+HISTORY_STATES = ("done", "undone", "dropped")
+
+
+class ViewSnapshotRow(WorkspaceBase):
+    """Grid view snapshot (w0003): sort/filter/search frozen into positions (``view_rows``)."""
+
+    __tablename__ = "view_snapshots"
+    __table_args__ = (
+        json_check("spec_json", "spec_json_valid"),
+        CheckConstraint("materialized IN (0,1)", name="materialized_bool"),
+        CheckConstraint("row_count >= 0", name="row_count_non_negative"),
+        Index("ix_view_snapshots_worksheet_id", "worksheet_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    worksheet_id: Mapped[str] = mapped_column(ForeignKey("worksheets.id", ondelete="CASCADE"), nullable=False)
+    spec_json: Mapped[str] = mapped_column(String, nullable=False)
+    row_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    materialized: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[str] = mapped_column(String, nullable=False)
+
+
+class ViewRowRow(WorkspaceBase):
+    __tablename__ = "view_rows"
+    __table_args__ = (
+        Index("ix_view_rows_view_id_rid", "view_id", "rid"),
+        {"sqlite_with_rowid": False},
+    )
+
+    view_id: Mapped[str] = mapped_column(
+        ForeignKey("view_snapshots.id", ondelete="CASCADE"), primary_key=True
+    )
+    position: Mapped[int] = mapped_column(Integer, primary_key=True)
+    rid: Mapped[int] = mapped_column(Integer, nullable=False)

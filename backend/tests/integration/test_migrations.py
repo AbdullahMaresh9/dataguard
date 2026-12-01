@@ -40,6 +40,8 @@ def _tables(db: SqliteDatabase) -> set[str]:
                 "operations",
                 "operation_items",
                 "save_journal",
+                "view_snapshots",
+                "view_rows",
             },
         ),
     ],
