@@ -4561,9 +4561,11 @@ export type GetRunReconciliationError = GetRunReconciliationErrors[keyof GetRunR
 
 export type GetRunReconciliationResponses = {
     /**
+     * Response Getrunreconciliation
+     *
      * Successful Response
      */
-    200: ReconciliationSessionDto;
+    200: ReconciliationSessionDto | null;
 };
 
 export type GetRunReconciliationResponse = GetRunReconciliationResponses[keyof GetRunReconciliationResponses];

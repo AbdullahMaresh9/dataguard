@@ -8134,6 +8134,7 @@
     },
     "/api/v1/matching/runs/{run_id}/reconciliation": {
       "get": {
+        "description": "The run's reconciliation, or ``null`` while none was started (a normal state, not an error).",
         "operationId": "getRunReconciliation",
         "parameters": [
           {
@@ -8151,7 +8152,15 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ReconciliationSessionDto"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ReconciliationSessionDto"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Getrunreconciliation"
                 }
               }
             },

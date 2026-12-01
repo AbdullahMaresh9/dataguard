@@ -19,7 +19,6 @@ from app.api.schemas.reconciliation import (
 )
 from app.application.use_cases.reconciliation import ReconciliationService
 from app.domain.entities.reconciliation import ItemFilter, ItemStatus
-from app.domain.errors import NotFoundError
 from app.domain.interfaces.ports import PageRequest
 from app.domain.rules.reconcile import Category
 
@@ -54,17 +53,16 @@ def create_session(run_id: str, r: ReconDep, svc: FilesDep, response: Response) 
 
 @router.get(
     "/matching/runs/{run_id}/reconciliation",
-    response_model=ReconciliationSessionDto,
+    response_model=ReconciliationSessionDto | None,
     operation_id="getRunReconciliation",
     tags=["reconciliation"],
 )
-def get_run_session(run_id: str, r: ReconDep, svc: FilesDep) -> ReconciliationSessionDto:
+def get_run_session(run_id: str, r: ReconDep, svc: FilesDep) -> ReconciliationSessionDto | None:
+    """The run's reconciliation, or ``null`` while none was started (a normal state, not an error)."""
     ws = svc.locate("matching_run", run_id)
     svc.open_workspace(ws)
     session = r.session_for_run(ws, run_id)
-    if session is None:
-        raise NotFoundError("no reconciliation for this run yet", {"runId": run_id})
-    return ReconciliationSessionDto.of(session)
+    return ReconciliationSessionDto.of(session) if session else None
 
 
 @router.get(

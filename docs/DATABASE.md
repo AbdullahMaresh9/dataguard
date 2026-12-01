@@ -433,6 +433,40 @@ Trigger: `current_version_id` يجب أن ينتمي لنفس `source_file_id`.
 - **حالات المجموعة المستخدمة في v1:** `open` و`ignored` فقط. القيم `kept_both`/`resolved`/`split` و`cohesion_flag` و`decision_op_id` محجوزة للمرحلة 7 (لا عمليات في المطابقة — اختبار L). قرار الزوج (`confirmed`/`rejected`) على مستوى `match_candidates.status`.
 - **التخزين والذاكرة:** حتى 200,000 مرشح لكل تشغيل (الأقوى أولاً، `truncated` في الإحصاءات)؛ المجموعات والشروح تُكتب على دفعات من 2,000 مجموعة.
 
+#### Phase 7 — الترحيل `w0006` (التكرار والدمج والتسوية)
+- **`match_groups.primary_record_uid`** (NULL، FK→records، `ON DELETE SET NULL`): السجل الأساسي المختار (`choose_primary`) أو سجل الدمج.
+- **حالات المجموعة المفعّلة:** `open`، `ignored`، `kept_both` (قرار «الإبقاء على الاثنين»)، `resolved` (دُمجت). `split` ما زالت محجوزة. `decision_op_id` يشير إلى عملية القرار؛ القرارات `keep_both`/`mark_ignored`/`choose_primary` تُسجَّل كصف في `operations` بلا عناصر وبلا تراجع وبلا تغيير في `revision` (FR-09.06). المجموعة المدموجة لا تقبل قراراً آخر حتى يُتراجع عن الدمج: التراجع يعيدها `open`، والإعادة `resolved` (ما دام `decision_op_id` يشير إلى ذلك الدمج)، واستعادة الأصل تعيد فتحها وتمسح `decision_op_id`.
+- **`cohesion_flag`** و`duplicateKind` لا يُخزَّنان: يُحسبان عند العرض (`cohesion` للمجموعات من 3 سجلات فأكثر: `ok` إن كان كل زوج داخلي ≥ العتبة المتوسطة، وإلا `low_cohesion`؛ أكثر من 200 سجل ⇒ `low_cohesion` دون فحص).
+
+#### `reconciliation_sessions`
+| العمود | النوع | القيود |
+|---|---|---|
+| id | TEXT | PK |
+| run_id | TEXT | NN U FK→matching_runs (CASCADE) — جلسة واحدة لكل تشغيل |
+| source_worksheet_id / target_worksheet_id | TEXT | NN FK→worksheets |
+| fields_json | TEXT | NN JSON — أزواج الأعمدة المقارنة `[{left, right, header}]` (أعمدة الملف الشخصي أولاً ثم العناوين المتساوية) |
+| stats_json | TEXT | NN JSON — `{items, categories{…}}` |
+| created_at | TEXT | NN |
+
+#### `reconciliation_items`
+| العمود | النوع | القيود |
+|---|---|---|
+| id | TEXT | PK |
+| session_id | TEXT | NN FK (CASCADE) |
+| seq | INTEGER | NN — ترقيم keyset |
+| category | TEXT | NN CHECK IN (`only_source`,`only_target`,`identical`,`partial`,`missing_fields`,`conflict`,`duplicate`) |
+| left_record_uid / right_record_uid | TEXT | NULL FK→records؛ `CHECK` أحدهما على الأقل |
+| left_row / right_row | INTEGER | NULL |
+| candidate_id / group_id | TEXT | NULL FK (`SET NULL`) |
+| score | REAL | NULL |
+| diff_json | TEXT | NULL — حالة كل حقل وقت الإنشاء بحرف: `E` متساوٍ، `D` مختلف، `L`/`R` ناقص في الأيسر/الأيمن، `B` فارغ في الاثنين (للعرض تُحسب الحالة من القيم الحالية) |
+| resolution_json | TEXT | NULL |
+| status | TEXT | NN CHECK IN (`open`,`resolved`,`applied`,`skipped`) — `identical` ⇒ `resolved` عند الإنشاء |
+| operation_id | TEXT | NULL FK→operations — عملية `reconcile_apply` التي طبّقته؛ التراجع يعيده `open` |
+| decided_at | TEXT | NULL |
+
+فهارس: `(session_id, seq)`، `(session_id, category)`، `(operation_id)`. المرشحون المرفوضون وفئة `none` لا يدخلون الجلسة؛ مرشح في مجموعة ليست `pair` ⇒ `duplicate`؛ السجلات بلا مرشح ⇒ `only_source`/`only_target`.
+
 ### 4.6 العمليات والمعاملات
 
 #### `operations` (Operations)

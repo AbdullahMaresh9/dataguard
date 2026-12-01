@@ -1276,7 +1276,8 @@
     "risks": "Cell warnings",
     "sampleMore": "Showing {{shown}} of {{total}}.",
     "approve": "Approve and apply",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "nothing": "Nothing would change: choose “Secondary” or “Other value” for at least one field, or use “Keep both”."
   },
   "reconcile": {
     "title": "Comparison and reconciliation",

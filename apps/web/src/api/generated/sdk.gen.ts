@@ -223,6 +223,8 @@ export const listMatchGroups = <ThrowOnError extends boolean = false>(options: O
 
 /**
  * Get Run Session
+ *
+ * The run's reconciliation, or ``null`` while none was started (a normal state, not an error).
  */
 export const getRunReconciliation = <ThrowOnError extends boolean = false>(options: Options<GetRunReconciliationData, ThrowOnError>): RequestResult<GetRunReconciliationResponses, GetRunReconciliationErrors, ThrowOnError> => (options.client ?? client).get<GetRunReconciliationResponses, GetRunReconciliationErrors, ThrowOnError>({ url: '/api/v1/matching/runs/{run_id}/reconciliation', ...options });
 

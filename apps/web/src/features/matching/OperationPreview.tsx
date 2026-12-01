@@ -38,7 +38,7 @@ const SYMBOL: Record<CellState, string> = {
 };
 const TONE: Record<CellState, string> = {
   equal: 'text-emerald-700 dark:text-emerald-400',
-  different: 'text-destructive',
+  different: 'text-red-700 dark:text-red-400',
   missing_left: 'text-amber-700 dark:text-amber-400',
   missing_right: 'text-amber-700 dark:text-amber-400',
   both_missing: 'text-muted-foreground',

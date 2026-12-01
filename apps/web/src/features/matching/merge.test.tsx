@@ -229,9 +229,7 @@ describe('merge and reconciliation', () => {
           created = true;
           return json(session, 201);
         }
-        return created
-          ? json(session)
-          : json({ status: 404, code: 'NOT_FOUND', messageKey: 'errors.notFound', params: {} }, 404);
+        return json(created ? session : null);
       }
       if (url.pathname === '/api/v1/reconciliation/01SES/items')
         return json({

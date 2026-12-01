@@ -355,7 +355,7 @@ def test_cross_file_merge_writes_only_the_primary_file(client: TestClient, two_f
 def test_reconciliation_session_categories_and_apply(client: TestClient, two_files: dict[str, Any]) -> None:
     t = two_files
     ws, run_id = t["ws"], t["run"]["id"]
-    assert client.get(f"{API}/matching/runs/{run_id}/reconciliation").status_code == 404
+    assert _ok(client.get(f"{API}/matching/runs/{run_id}/reconciliation")) is None
     session = _ok(client.post(f"{API}/matching/runs/{run_id}/reconciliation"), 201)
     assert _ok(client.post(f"{API}/matching/runs/{run_id}/reconciliation"))["id"] == session["id"]  # once
     assert [(f["leftCol"], f["rightCol"]) for f in session["fields"]] == [(1, 2), (2, 1), (3, 4), (4, 3)]

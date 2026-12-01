@@ -12,7 +12,6 @@ import {
   type ListReconciliationItemsData,
   type OperationDto,
 } from '@/api/client';
-import { isProblem } from '@/api/problem';
 import { filesKey, ifMatch } from '@/features/files/useFiles';
 import { fileKey, historyKey } from '@/features/grid/useEditor';
 
@@ -30,15 +29,10 @@ export function useRunReconciliation(workspaceId: string, runId: string | null) 
     queryKey: [...reconKey(workspaceId), 'run', runId],
     enabled: runId !== null,
     retry: false,
-    queryFn: async ({ signal }) => {
-      try {
-        return (await getRunReconciliation({ path: { run_id: runId ?? '' }, signal, throwOnError: true }))
-          .data;
-      } catch (e) {
-        if (isProblem(e) && e.status === 404) return null; // not started yet
-        throw e;
-      }
-    },
+    queryFn: async ({ signal }) =>
+      // null while no reconciliation was started for this run
+      (await getRunReconciliation({ path: { run_id: runId ?? '' }, signal, throwOnError: true })).data ??
+      null,
   });
 }
 

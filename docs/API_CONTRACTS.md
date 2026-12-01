@@ -336,6 +336,17 @@ type MatchCandidate = {
 - **القرار:** `POST /matching/groups/{id}/decision {action, candidateId?, reason?}` مع `action` ∈ `ignore`|`reopen` (المجموعة) و`confirm_pair`|`reject_pair`|`reset_pair` (مرشح من المجموعة، `candidateId` إلزامي). القرارات غير مدمرة: لا `If-Match`، لا عمليات، لا تغيير في `revision` (اختبار L)، وتُدقق كلها؛ تتطلب تشغيلاً مكتملاً (`RUN_NOT_READY` لتشغيل حلّ محله آخر). `keep_both`/`split` للمرحلة 7.
 - **عدم تطابق الخلية:** النتائج لقطة وقت التشغيل؛ تعديل الخلايا لاحقاً لا يغيّرها (أعد التشغيل). تفاصيل المجموعة تعرض القيم **الحالية**.
 
+### انحرافات موثّقة — §9 كما نُفذ في Phase 7
+- **لا `/duplicates/*`:** التكرار هو نفس تشغيل المطابقة على ورقة واحدة. المرشح يحمل `duplicateKind` ∈ `exact`|`by_id`|`partial`|`fuzzy` (محسوب: تام = تصنيف `exact`؛ بالمعرّف = حقل `identifier` حاضر بتشابه 1؛ جزئي = درجة 100 مع حقل ناقص؛ وإلا تقريبي). المجموعة تحمل `cohesion` (`ok`|`low_cohesion`|null) و`primaryRecordUid` و`decisionOpId`.
+- **تفاصيل المجموعة** تضيف `fields[{leftCol, rightCol, header}]`: الأعمدة التي يقارنها الدمج (كل أعمدة الورقة في التكرار الذاتي؛ أعمدة الملف الشخصي ثم العناوين المتساوية بين ورقتين) — نفس ما يستخدمه الخادم.
+- **القرار:** `action` يضيف `keep_both` و`choose_primary` (`recordUid` إلزامي، من سجلات المجموعة). كلاهما و`ignore` يُسجَّل عملية DB-only (انظر §10). `reopen` يمسح الأساسي والقرار. مجموعة `resolved` ⇒ `422` حتى التراجع عن الدمج.
+- **التسوية:** بدلاً من `/reconciliation/sessions`:
+  - `POST /matching/runs/{runId}/reconciliation` ⇒ `201` (أو `200` إن وُجدت) `ReconciliationSession {id, runId, sourceWorksheetId, targetWorksheetId, fields[], categories{}, statusCounts{}, items, createdAt}`. يتطلب تشغيلاً مكتملاً بين ورقتين (`422 reason=single_sheet_run`).
+  - `GET /matching/runs/{runId}/reconciliation` ⇒ الجلسة أو `null` (لم تبدأ بعد — حالة عادية لا خطأ).
+  - `GET /reconciliation/{id}` و`GET /reconciliation/{id}/items?category=&status=&cursor=&limit=` ⇒ `items[{item, left, right, states[]}]`: القيم **الحالية** للسجلين وحالة كل حقل (`equal`|`different`|`missing_left`|`missing_right`|`both_missing`) — الواجهة تعرضها بلون **ورمز ونص** (`=`, `≠`, `∅`, `—`).
+  - `POST /reconciliation/items/{id}/status {status: "open"|"skipped", reason?}`: «ترك دون تغيير» (BR-08) أو إعادة الفتح. العنصر المطبَّق لا يُغيَّر إلا بالتراجع.
+  - التطبيق عبر `POST /operations {type:"reconcile_apply"}` (§10)، لا مسار `resolutions`/`preview` منفصل.
+
 ---
 
 ## 10. العمليات (Operations) — دورة المعاينة والتأكيد
@@ -382,6 +393,16 @@ type OperationPreview = {
   confirmationToken?: string;
 };
 ```
+
+### انحرافات موثّقة — §10 كما نُفذ في Phase 7
+- **`POST /operations`** يقبل اتحاداً مميَّزاً بـ`type` (نوع غير معروف ⇒ `422`). `If-Match` إلزامي لـ`cell_set`/`merge_fields`/`reconcile_apply`. لا `Idempotency-Key` بعد (قيد معروف).
+  - `cell_set` يُطبَّق مباشرة كما في Phase 4.
+  - `merge_fields {primaryRecordUid, secondaryRecordUid, matchGroupId?, fieldSources[{col, source: "primary"|"secondary"|"custom", secondaryCol?, value?}], reason?}` — `col` عمود السجل الأساسي؛ `secondaryCol` الافتراضي من أزواج المجموعة. حقل مختلف أو ناقص في الأساسي بلا مصدر ⇒ `409 UNRESOLVED_CONFLICT {fields[{col, header}]}`. دمج لا يغيّر شيئاً ⇒ `422 reason=no_changes`.
+  - `reconcile_apply {entries[{itemId, referenceSide: "left"|"right", fields[{col, source: "reference"|"keep"|"custom", referenceCol?, value?}]}], reason?}` (حتى 500 عنصر، ملف واحد): يُنسخ من السجل المرجعي إلى الآخر للحقول المختارة فقط؛ الباقي بلا تغيير (BR-08). عنصر في ورقة واحدة ⇒ `422 reason=single_side`.
+  - `keep_both`/`mark_ignored {matchGroupId}` و`choose_primary {matchGroupId, recordUid}` ⇒ `Operation(status=applied, itemCount=0)` — لا خلايا ولا تراجع ولا `revision`.
+- **المعاينة:** `merge_fields` و`reconcile_apply` تُعاد **دائماً** `status: "previewed", approval: "pending"` مع `impact {fileId, cellsChanged, sample[≤50]{location{fileId, worksheetId, sheet, recordUid, row, col, ref}, oldValue, newValue}}` و`risks[]` و`destructive` (استبدال قيمة موجودة) و`confirmationToken`. المعاينة لا تكتب عناصر ولا تغيّر `revision` ولا تدخل سجل التراجع (اختبار L).
+- **الموافقة:** الرمز = HMAC-SHA256(مفتاح عشوائي للجلسة، nonce + revision + بصمة الخطة)؛ يُخزَّن تجزئته فقط، وهو لاستخدام واحد. رمز خاطئ أو `revision` تغيّر منذ المعاينة ⇒ `409 CONFIRMATION_MISMATCH`. المفتاح لا ينجو من إعادة التشغيل (أعد المعاينة). تطبيق الدمج يعلّم المجموعة `resolved`، وتطبيق التسوية يعلّم العناصر `applied`؛ التراجع يعكسهما.
+- **`POST /operations/{id}/reject {reason?}`** ⇒ `status: "rejected"`. **`GET /workspaces/{wsId}/operations?status=&type=&fileId=&cursor=&limit=`** ⇒ `{items, nextCursor}`.
 
 قواعد ملزمة يتحقق منها الخادم (ليست الواجهة فقط):
 - `merge_fields` بدون مصدر لكل حقل مختلف ⇒ `UNRESOLVED_CONFLICT` (BR-06).

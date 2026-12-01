@@ -209,8 +209,7 @@ function common(url: URL): Response | undefined {
       candidatesByStatus: { candidate: 8 },
     });
   if (p === '/api/v1/matching/runs/01RUN/groups') return json({ items: [group], nextCursor: null });
-  if (p === '/api/v1/matching/runs/01RUN/reconciliation')
-    return json({ status: 404, code: 'NOT_FOUND', messageKey: 'errors.notFound', params: {} }, 404);
+  if (p === '/api/v1/matching/runs/01RUN/reconciliation') return json(null);
   return undefined;
 }
 

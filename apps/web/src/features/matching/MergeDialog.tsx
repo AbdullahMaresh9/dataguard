@@ -68,6 +68,8 @@ export function MergeDialog({
     });
   }, [detail.fields, primary, secondary, sourceSheet]);
   const unresolved = rows.filter((r) => NEEDS_CHOICE.has(r.state) && !choice[r.pcol]).length;
+  // Only a field taken from the secondary record or typed in changes the primary record.
+  const changes = rows.filter((r) => choice[r.pcol] === 'secondary' || choice[r.pcol] === 'custom').length;
   const reset = () => {
     setChoice({});
     setCustom({});
@@ -237,7 +239,9 @@ export function MergeDialog({
                                 />
                               )}
                               {needs && !chosen && (
-                                <p className="text-xs text-destructive">{t('merge.choose')}</p>
+                                <p className="text-xs font-medium text-red-700 dark:text-red-400">
+                                  {t('merge.choose')}
+                                </p>
                               )}
                             </fieldset>
                           )}
@@ -250,6 +254,7 @@ export function MergeDialog({
             </div>
             <p role="status" className={unresolved > 0 ? 'text-sm text-destructive' : 'text-sm'}>
               {t('merge.unresolved', { count: unresolved })}
+              {unresolved === 0 && changes === 0 && ` ${t('merge.nothing')}`}
             </p>
             <label className="block space-y-1 text-sm">
               <span className="font-medium">{t('merge.reason')}</span>
@@ -274,7 +279,10 @@ export function MergeDialog({
               >
                 {t('merge.keepAll')}
               </Button>
-              <Button disabled={busy || unresolved > 0 || !primary || !secondary} onClick={submit}>
+              <Button
+                disabled={busy || unresolved > 0 || changes === 0 || !primary || !secondary}
+                onClick={submit}
+              >
                 {t('merge.preview')}
               </Button>
             </div>
