@@ -76,3 +76,16 @@ type = independence
 modules =
     app.infrastructure.excel
     app.infrastructure.matching
+
+[importlinter:contract:security-standalone]
+name = Security primitives (tokens, host/origin, path policy) do not depend on web, application or infrastructure
+type = forbidden
+source_modules =
+    app.security
+forbidden_modules =
+    fastapi
+    starlette
+    app.api
+    app.application
+    app.infrastructure
+    app.workers

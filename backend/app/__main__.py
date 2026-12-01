@@ -1,22 +1,6 @@
-"""Run the backend: ``python -m app``. Always binds to 127.0.0.1 (ADR-017)."""
+"""``python -m app`` — same entry point as ``DataGuardExcel.exe`` (``app.launcher``). Binds 127.0.0.1 only."""
 
-import uvicorn
-
-from app.core.config import get_settings
-from app.main import create_app
-
-
-def main() -> None:
-    settings = get_settings()
-    uvicorn.run(
-        create_app(settings),
-        host=settings.host,
-        port=settings.port,
-        log_level=settings.log_level,
-        server_header=False,
-        proxy_headers=False,
-    )
-
+from app.launcher import main
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

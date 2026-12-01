@@ -69,6 +69,12 @@
 | `UNSAVED_CHANGES` | 409 | تصدير ملف به تغييرات غير محفوظة |
 | `SAVE_IN_PROGRESS` | 409 | حفظ آخر جارٍ لنفس الملف |
 | `HOST_NOT_ALLOWED` / `ORIGIN_NOT_ALLOWED` / `UNAUTHORIZED` | 403/403/401 | |
+| `CSRF_FAILED` | 403 | Header `X-DataGuard-CSRF` مفقود أو لا يطابق الجلسة (Phase 2) |
+| `PRECONDITION_REQUIRED` | 428 | طلب مغيّر بلا `If-Match` (Phase 2) |
+| `WORKSPACE_NAME_TAKEN` | 409 | اسم مستخدم لمساحة غير مؤرشفة (Phase 2) |
+| `WORKSPACE_UNAVAILABLE` | 409 | مجلد/قاعدة المساحة مفقودة أو فشل `quick_check` (Phase 2) |
+| `WORKSPACE_ARCHIVED` | 409 | عملية غير مسموحة على مساحة مؤرشفة |
+| `INTEGRITY_VIOLATION` | 500 | بايتات/بيانات لا تطابق المسجل (لا تُتجاهل بصمت) |
 | `INTERNAL_ERROR` | 500 | بدون تفاصيل حساسة |
 
 ---
@@ -123,7 +129,8 @@ type Page<T> = { items: T[]; nextCursor?: string; total?: number };
 | GET | `/system/info` | الوضع، الإصدارات، مسار البيانات، حدود الإعدادات | `SystemInfo` |
 | POST | `/system/shutdown` | إيقاف منظم (يرفض إن كان هناك حفظ جارٍ ⇒ 409) | `202` |
 | GET | `/auth/bootstrap?otp=` | يستهلك OTP لمرة واحدة، يضبط Cookie، يعيد توجيه إلى `/` | `303` |
-| GET | `/system/offline-check` | تقرير ذاتي: لا اتصالات صادرة، CSP مفعلة، الأصول محلية | `OfflineReport` |
+| GET | `/system/offline-check` | تقرير ذاتي: لا اتصالات صادرة، CSP مفعلة، الأصول محلية — **لم يُنفذ بعد** (مخطط لـ P8/P10) | `OfflineReport` |
+| POST | `/auth/launcher-otp` | داخلي للمُشغّل فقط (خارج OpenAPI): يتطلب `X-DataGuard-Launcher` من ملف القفل، يعيد OTP جديداً للتشغيل الثاني | `{otp}` |
 
 ---
 
@@ -134,7 +141,8 @@ type Page<T> = { items: T[]; nextCursor?: string; total?: number };
 | GET | `/workspaces` | قائمة المساحات | — | `Page<Workspace>` |
 | POST | `/workspaces` | إنشاء | `{name}` | `201 Workspace` |
 | GET | `/workspaces/{wsId}` | تفاصيل + revision + إحصاءات | — | `Workspace` |
-| PATCH | `/workspaces/{wsId}` | إعادة تسمية / إعدادات | `{name?, settings?}` + If-Match | `Workspace` |
+| PATCH | `/workspaces/{wsId}` | إعادة تسمية / أرشفة / استعادة (منفذ في P2). `settings` مؤجل لصفحة الإعدادات | `{name?, archived?}` + If-Match (بدونه ⇒ 428، قديم ⇒ 412 + `ETag` الحالي) | `Workspace` |
+| POST | `/workspaces/{wsId}/integrity-check` | فحص سلامة كامل كمهمة قابلة للإلغاء: `integrity_check` + `foreign_key_check` + سلسلة التدقيق (منفذ في P2) | — | `202 {jobId}` + `Location` |
 | POST | `/workspaces/{wsId}/open` | فتح (ترحيل + فحص + Recovery) | — | `{workspace, recovery: RecoveryReport}` |
 | GET | `/workspaces/{wsId}/session` | حالة الجلسة المحفوظة | — | `UiState` |
 | PUT | `/workspaces/{wsId}/session` | حفظ حالة الجلسة | `UiState` | `204` |
@@ -374,7 +382,7 @@ type OperationPreview = {
 | POST | `/exports` | `{fileId, format: "xlsx"\|"xlsm"\|"csv" (= صيغة الملف الأصلية؛ ملفات XLS ⇒ "xlsx" محوّل بالقيم فقط), target: {mode:"download"} \| {mode:"export_folder"} }` ⇒ `202 {exportId, jobId}`. التصدير لإصدار محفوظ فقط؛ وجود تغييرات غير محفوظة ⇒ `409 UNSAVED_CHANGES` |
 | GET | `/exports/{id}` | الحالة + نتيجة التحقق |
 | GET | `/exports/{id}/download` | تنزيل الملف بعد `completed` فقط (`Content-Disposition` مع اسم UTF-8) |
-| GET | `/audit` | `?workspaceId=&from=&to=&fileId=&operationId=&eventType=&cursor=` ⇒ `Page<AuditEntry>` (عرض فقط) |
+| GET | `/audit` | `?workspaceId=&from=&to=&fileId=&operationId=&eventType=&cursor=` ⇒ `Page<AuditEntry>` (عرض فقط). **منفذ في P2:** `workspaceId` (إلزامي) + `limit` + `cursor` (الأحدث أولاً). المرشحات الأخرى تُضاف مع صفحة سجل التدقيق (P8) |
 | POST | `/audit/verify` | التحقق من سلسلة الـ Hash ⇒ `{valid, checked, firstBrokenSeq?}` |
 | GET | `/jobs/{jobId}` · POST `/jobs/{jobId}/cancel` | الحالة / إلغاء (إن كان `cancellable`) |
 

@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
+import { ShutdownServer } from './ShutdownServer';
 import { useHealth, useSystemInfo } from './useSystemStatus';
 
 function errorText(error: unknown): string {
@@ -102,6 +103,7 @@ export function SystemStatusPage() {
                 <AlertDescription dir="auto">{errorText(info.error)}</AlertDescription>
               </Alert>
             )}
+            <ShutdownServer />
           </>
         )}
       </CardContent>

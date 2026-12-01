@@ -1,10 +1,23 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Button } from '@/components/ui/button';
+
 import { LanguageSwitcher } from './LanguageSwitcher';
 
-/** Minimal RTL-aware shell. Navigation for real modules is added only when those modules exist. */
-export function AppShell({ children }: { children: ReactNode }) {
+/** Pages that exist so far. Navigation entries are added only when the module is implemented. */
+export const PAGES = ['workspaces', 'system'] as const;
+export type Page = (typeof PAGES)[number];
+
+export function AppShell({
+  children,
+  page,
+  onNavigate,
+}: {
+  children: ReactNode;
+  page: Page;
+  onNavigate: (page: Page) => void;
+}) {
   const { t } = useTranslation();
   return (
     <div className="min-h-screen bg-muted/40">
@@ -18,6 +31,21 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
           <LanguageSwitcher />
         </div>
+        <nav aria-label={t('nav.label')} className="mx-auto flex max-w-5xl gap-1 px-6 pb-2">
+          {PAGES.map((p) => (
+            <Button
+              key={p}
+              size="sm"
+              variant={page === p ? 'secondary' : 'ghost'}
+              aria-current={page === p ? 'page' : undefined}
+              onClick={() => {
+                onNavigate(p);
+              }}
+            >
+              {t(`nav.${p}`)}
+            </Button>
+          ))}
+        </nav>
       </header>
       <main className="mx-auto max-w-5xl px-6 py-8">{children}</main>
     </div>

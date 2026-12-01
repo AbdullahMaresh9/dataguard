@@ -47,7 +47,7 @@ Windows: `scripts\windows\setup.ps1`, then `scripts\windows\dev.ps1`.
 | Mode | Command | URL |
 |---|---|---|
 | Development | `scripts/dev.sh` (backend + Vite with `/api` proxy) | http://127.0.0.1:5173 |
-| Local web (built UI served by the backend) | `npm run build && backend/.venv/bin/python -m app` | http://127.0.0.1:8765 |
+| Local web (built UI served by the backend) | `npm run build && backend/.venv/bin/python -m app` (same launcher as `DataGuardExcel.exe`: free port, opens the browser with a one-time sign-in link; `--no-browser` prints it, `--port N` fixes the port) | printed link |
 | Packaged folder (Phase 9, not built yet) | `DataGuardExcel.exe` | opens the default browser automatically |
 
 The backend only ever binds `127.0.0.1`. Interactive API docs (Swagger/ReDoc) are disabled because

@@ -4,7 +4,9 @@ $ErrorActionPreference = 'Stop'
 $Root = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 $Python = Join-Path $Root 'backend\.venv\Scripts\python.exe'
 if (-not (Test-Path $Python)) { throw "backend\.venv not found. Follow backend\README.md first." }
-$backend = Start-Process -FilePath $Python -ArgumentList '-m', 'app' `
+# Open the printed one-time link (http://127.0.0.1:5173/auth/bootstrap?otp=...) to sign in.
+if (-not $env:DG_DEV_ORIGIN) { $env:DG_DEV_ORIGIN = 'http://127.0.0.1:5173' }
+$backend = Start-Process -FilePath $Python -ArgumentList '-m', 'app', '--port', '8765', '--no-browser' `
   -WorkingDirectory (Join-Path $Root 'backend') -NoNewWindow -PassThru
 try {
   Push-Location $Root

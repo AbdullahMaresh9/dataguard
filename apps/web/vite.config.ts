@@ -14,7 +14,7 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
-  // Relative base so the same dist works when served by FastAPI and inside the Tauri WebView.
+  // Relative asset paths: the backend serves dist from the site root on 127.0.0.1:<port>.
   base: './',
   server: {
     // Dev only. DG_DEV_HOST=0.0.0.0 is needed solely for sandbox/remote preview; the shipped
@@ -23,7 +23,12 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     allowedHosts: process.env.DG_DEV_HOST ? true : undefined,
-    proxy: { '/api': { target: backend, changeOrigin: false } },
+    // changeOrigin: the backend's Host allowlist only accepts its own 127.0.0.1:<port>. The browser's
+    // Origin (this dev server) must be allowed explicitly with DG_DEV_ORIGIN on the backend.
+    proxy: {
+      '/api': { target: backend, changeOrigin: true },
+      '/auth': { target: backend, changeOrigin: true },
+    },
   },
   build: {
     target: 'es2023',

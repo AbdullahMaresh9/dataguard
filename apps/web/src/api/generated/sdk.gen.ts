@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetHealthData, GetHealthResponses, GetSystemInfoData, GetSystemInfoResponses } from './types.gen';
+import type { BootstrapSessionData, BootstrapSessionErrors, CancelJobData, CancelJobErrors, CancelJobResponses, CreateWorkspaceData, CreateWorkspaceErrors, CreateWorkspaceResponses, GetHealthData, GetHealthResponses, GetJobData, GetJobErrors, GetJobResponses, GetSystemInfoData, GetSystemInfoResponses, GetWorkspaceData, GetWorkspaceErrors, GetWorkspaceResponses, ListAuditData, ListAuditErrors, ListAuditResponses, ListWorkspacesData, ListWorkspacesErrors, ListWorkspacesResponses, OpenWorkspaceData, OpenWorkspaceErrors, OpenWorkspaceResponses, ShutdownServerData, ShutdownServerResponses, StartIntegrityCheckData, StartIntegrityCheckErrors, StartIntegrityCheckResponses, UpdateWorkspaceData, UpdateWorkspaceErrors, UpdateWorkspaceResponses, VerifyAuditData, VerifyAuditErrors, VerifyAuditResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -19,6 +19,33 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 };
 
 /**
+ * List Audit
+ */
+export const listAudit = <ThrowOnError extends boolean = false>(options: Options<ListAuditData, ThrowOnError>): RequestResult<ListAuditResponses, ListAuditErrors, ThrowOnError> => (options.client ?? client).get<ListAuditResponses, ListAuditErrors, ThrowOnError>({ url: '/api/v1/audit', ...options });
+
+/**
+ * Verify Audit
+ */
+export const verifyAudit = <ThrowOnError extends boolean = false>(options: Options<VerifyAuditData, ThrowOnError>): RequestResult<VerifyAuditResponses, VerifyAuditErrors, ThrowOnError> => (options.client ?? client).post<VerifyAuditResponses, VerifyAuditErrors, ThrowOnError>({
+    url: '/api/v1/audit/verify',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Get Job
+ */
+export const getJob = <ThrowOnError extends boolean = false>(options: Options<GetJobData, ThrowOnError>): RequestResult<GetJobResponses, GetJobErrors, ThrowOnError> => (options.client ?? client).get<GetJobResponses, GetJobErrors, ThrowOnError>({ url: '/api/v1/jobs/{job_id}', ...options });
+
+/**
+ * Cancel Job
+ */
+export const cancelJob = <ThrowOnError extends boolean = false>(options: Options<CancelJobData, ThrowOnError>): RequestResult<CancelJobResponses, CancelJobErrors, ThrowOnError> => (options.client ?? client).post<CancelJobResponses, CancelJobErrors, ThrowOnError>({ url: '/api/v1/jobs/{job_id}/cancel', ...options });
+
+/**
  * Get Health
  *
  * Readiness probe used by the launcher (DataGuardExcel.exe, ADR-035). Exposes no user data.
@@ -29,3 +56,60 @@ export const getHealth = <ThrowOnError extends boolean = false>(options?: Option
  * Get System Info
  */
 export const getSystemInfo = <ThrowOnError extends boolean = false>(options?: Options<GetSystemInfoData, ThrowOnError>): RequestResult<GetSystemInfoResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetSystemInfoResponses, unknown, ThrowOnError>({ url: '/api/v1/system/info', ...options });
+
+/**
+ * Shutdown
+ *
+ * Orderly stop requested from the UI (ADR-035). Running jobs are asked to cancel and the
+ * databases are closed by the lifespan handler. (P3 adds the 409 refusal while a save runs.)
+ */
+export const shutdownServer = <ThrowOnError extends boolean = false>(options?: Options<ShutdownServerData, ThrowOnError>): RequestResult<ShutdownServerResponses, unknown, ThrowOnError> => (options?.client ?? client).post<ShutdownServerResponses, unknown, ThrowOnError>({ url: '/api/v1/system/shutdown', ...options });
+
+/**
+ * List Workspaces
+ */
+export const listWorkspaces = <ThrowOnError extends boolean = false>(options?: Options<ListWorkspacesData, ThrowOnError>): RequestResult<ListWorkspacesResponses, ListWorkspacesErrors, ThrowOnError> => (options?.client ?? client).get<ListWorkspacesResponses, ListWorkspacesErrors, ThrowOnError>({ url: '/api/v1/workspaces', ...options });
+
+/**
+ * Create Workspace
+ */
+export const createWorkspace = <ThrowOnError extends boolean = false>(options: Options<CreateWorkspaceData, ThrowOnError>): RequestResult<CreateWorkspaceResponses, CreateWorkspaceErrors, ThrowOnError> => (options.client ?? client).post<CreateWorkspaceResponses, CreateWorkspaceErrors, ThrowOnError>({
+    url: '/api/v1/workspaces',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Get Workspace
+ */
+export const getWorkspace = <ThrowOnError extends boolean = false>(options: Options<GetWorkspaceData, ThrowOnError>): RequestResult<GetWorkspaceResponses, GetWorkspaceErrors, ThrowOnError> => (options.client ?? client).get<GetWorkspaceResponses, GetWorkspaceErrors, ThrowOnError>({ url: '/api/v1/workspaces/{workspace_id}', ...options });
+
+/**
+ * Update Workspace
+ */
+export const updateWorkspace = <ThrowOnError extends boolean = false>(options: Options<UpdateWorkspaceData, ThrowOnError>): RequestResult<UpdateWorkspaceResponses, UpdateWorkspaceErrors, ThrowOnError> => (options.client ?? client).patch<UpdateWorkspaceResponses, UpdateWorkspaceErrors, ThrowOnError>({
+    url: '/api/v1/workspaces/{workspace_id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Start Integrity Check
+ */
+export const startIntegrityCheck = <ThrowOnError extends boolean = false>(options: Options<StartIntegrityCheckData, ThrowOnError>): RequestResult<StartIntegrityCheckResponses, StartIntegrityCheckErrors, ThrowOnError> => (options.client ?? client).post<StartIntegrityCheckResponses, StartIntegrityCheckErrors, ThrowOnError>({ url: '/api/v1/workspaces/{workspace_id}/integrity-check', ...options });
+
+/**
+ * Open Workspace
+ */
+export const openWorkspace = <ThrowOnError extends boolean = false>(options: Options<OpenWorkspaceData, ThrowOnError>): RequestResult<OpenWorkspaceResponses, OpenWorkspaceErrors, ThrowOnError> => (options.client ?? client).post<OpenWorkspaceResponses, OpenWorkspaceErrors, ThrowOnError>({ url: '/api/v1/workspaces/{workspace_id}/open', ...options });
+
+/**
+ * Bootstrap
+ */
+export const bootstrapSession = <ThrowOnError extends boolean = false>(options: Options<BootstrapSessionData, ThrowOnError>): RequestResult<unknown, BootstrapSessionErrors, ThrowOnError> => (options.client ?? client).get<unknown, BootstrapSessionErrors, ThrowOnError>({ url: '/auth/bootstrap', ...options });

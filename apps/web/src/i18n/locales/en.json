@@ -1,6 +1,13 @@
 {
-  "app": { "name": "DataGuard Excel", "tagline": "Local Excel data quality and matching platform" },
-  "language": { "label": "Language", "ar": "العربية", "en": "English" },
+  "app": {
+    "name": "DataGuard Excel",
+    "tagline": "Local Excel data quality and matching platform"
+  },
+  "language": {
+    "label": "Language",
+    "ar": "العربية",
+    "en": "English"
+  },
   "system": {
     "title": "System status",
     "checking": "Checking connection to the local server…",
@@ -9,7 +16,10 @@
     "unreachableHint": "Make sure the server is running on 127.0.0.1 and try again.",
     "retry": "Retry",
     "status": "Status",
-    "statusValue": { "ready": "Ready", "starting": "Starting" },
+    "statusValue": {
+      "ready": "Ready",
+      "starting": "Starting"
+    },
     "version": "Server version",
     "mode": "Run mode",
     "bindHost": "Listen address",
@@ -19,6 +29,113 @@
     "json": "JSON functions",
     "available": "Available",
     "missing": "Missing",
-    "error": "Error message"
+    "error": "Error message",
+    "shutdown": {
+      "button": "Stop server",
+      "confirm": "The app will stop and running jobs will be cancelled. Continue?",
+      "yes": "Yes, stop the server",
+      "no": "Cancel",
+      "done": "The server has stopped. You can close this tab; run DataGuardExcel.exe to start again."
+    }
+  },
+  "nav": {
+    "label": "Main navigation",
+    "workspaces": "Workspaces",
+    "system": "System status"
+  },
+  "auth": {
+    "required": "Local sign-in required",
+    "howTo": "Start the app with DataGuardExcel.exe; it opens the browser with a one-time sign-in link. If the app is already running, run DataGuardExcel.exe again to get a new link."
+  },
+  "workspaces": {
+    "title": "Workspaces",
+    "loading": "Loading…",
+    "empty": "No workspaces yet. Create the first one.",
+    "count": "Workspaces shown: {{count}}",
+    "more": "Show more",
+    "createdAt": "Created",
+    "lastOpenedAt": "Last opened",
+    "missingHint": "This workspace folder is missing on disk. Nothing was deleted automatically; restore the folder and refresh.",
+    "create": {
+      "title": "Create workspace",
+      "label": "New workspace name",
+      "submit": "Create"
+    },
+    "rename": {
+      "title": "Rename",
+      "label": "New name",
+      "save": "Save",
+      "cancel": "Cancel"
+    },
+    "status": {
+      "active": "Active",
+      "archived": "Archived",
+      "missing": "Missing"
+    },
+    "filter": {
+      "label": "Filter by status",
+      "all": "All",
+      "active": "Active",
+      "archived": "Archived",
+      "missing": "Missing"
+    },
+    "actions": {
+      "open": "Open",
+      "rename": "Rename",
+      "archive": "Archive",
+      "unarchive": "Restore from archive",
+      "integrity": "Integrity check"
+    },
+    "recovery": {
+      "title": "Open and recovery result",
+      "quickOk": "Database quick check: OK",
+      "quickBad": "Database quick check: failed",
+      "migrated": "Schema upgraded from {{from}} to {{to}}",
+      "schemaCurrent": "Schema up to date ({{rev}})",
+      "interrupted": "Interrupted jobs from a previous run: {{count}}"
+    },
+    "integrity": {
+      "running": "Checking integrity…",
+      "cancel": "Cancel",
+      "cancelled": "Check cancelled.",
+      "ok": "Workspace is healthy",
+      "problems": "Integrity problems found",
+      "dbOk": "Database structure: OK",
+      "dbBad": "Database structure: corrupted",
+      "fk": "Foreign key violations: {{count}}",
+      "chainOk": "Audit log chain intact ({{count}} entries)",
+      "chainBad": "Audit log chain broken at entry {{seq}}"
+    }
+  },
+  "errors": {
+    "unknown": "An unexpected error occurred.",
+    "network": "Cannot reach the local server.",
+    "notFound": "The requested item was not found.",
+    "validation": "The input is not valid.",
+    "concurrency": "The data changed since it was loaded. Refresh and try again.",
+    "preconditionRequired": "The request needs the current revision.",
+    "internal": "Internal server error. Details are in the application log.",
+    "integrityViolation": "Data integrity verification failed.",
+    "pathNotAllowed": "Path not allowed.",
+    "fileTooLarge": "The file exceeds the allowed size.",
+    "methodNotAllowed": "Operation not supported.",
+    "unauthorized": "Sign-in required.",
+    "http": "The request could not be completed.",
+    "workspace": {
+      "nameTaken": "An active workspace with this name already exists.",
+      "unavailable": "Workspace unavailable (folder missing or check failed).",
+      "archived": "The workspace is archived."
+    },
+    "job": {
+      "notCancellable": "This job cannot be cancelled now.",
+      "interrupted": "The job was interrupted because the app closed while it was running."
+    },
+    "security": {
+      "hostNotAllowed": "Server address not allowed.",
+      "originNotAllowed": "Request origin not allowed.",
+      "unauthorized": "Sign-in required.",
+      "csrfFailed": "Security token missing or invalid. Refresh the page.",
+      "otpInvalid": "The sign-in link is invalid or was already used."
+    }
   }
 }

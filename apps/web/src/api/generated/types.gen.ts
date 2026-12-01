@@ -5,6 +5,128 @@ export type ClientOptions = {
 };
 
 /**
+ * AuditEntryDto
+ */
+export type AuditEntryDto = {
+    /**
+     * Actor
+     */
+    actor: string;
+    /**
+     * Approvalstatus
+     */
+    approvalStatus: string | null;
+    /**
+     * At
+     */
+    at: string;
+    /**
+     * Eventtype
+     */
+    eventType: string;
+    /**
+     * Fileid
+     */
+    fileId: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Location
+     */
+    location: string | null;
+    newValue: TextValue | null;
+    oldValue: TextValue | null;
+    /**
+     * Operationid
+     */
+    operationId: string | null;
+    /**
+     * Reason
+     */
+    reason: string | null;
+    /**
+     * Result
+     */
+    result: 'success' | 'failure';
+    /**
+     * Rollbackstatus
+     */
+    rollbackStatus: 'none' | 'reverted' | 'rolled_back';
+    /**
+     * Seq
+     */
+    seq: number;
+    /**
+     * Sheetname
+     */
+    sheetName: string | null;
+};
+
+/**
+ * AuditPage
+ */
+export type AuditPage = {
+    /**
+     * Items
+     */
+    items: Array<AuditEntryDto>;
+    /**
+     * Nextcursor
+     */
+    nextCursor?: string | null;
+};
+
+/**
+ * AuditVerifyRequest
+ */
+export type AuditVerifyRequest = {
+    /**
+     * Workspaceid
+     */
+    workspaceId: string;
+};
+
+/**
+ * AuditVerifyResponse
+ */
+export type AuditVerifyResponse = {
+    /**
+     * Checked
+     */
+    checked: number;
+    /**
+     * Firstbrokenseq
+     */
+    firstBrokenSeq: number | null;
+    /**
+     * Valid
+     */
+    valid: boolean;
+};
+
+/**
+ * CreateWorkspaceRequest
+ */
+export type CreateWorkspaceRequest = {
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * HTTPValidationError
+ */
+export type HttpValidationError = {
+    /**
+     * Detail
+     */
+    detail?: Array<ValidationError>;
+};
+
+/**
  * HealthResponse
  */
 export type HealthResponse = {
@@ -16,6 +138,104 @@ export type HealthResponse = {
      * Version
      */
     version: string;
+};
+
+/**
+ * JobAccepted
+ */
+export type JobAccepted = {
+    /**
+     * Jobid
+     */
+    jobId: string;
+};
+
+/**
+ * JobDto
+ */
+export type JobDto = {
+    /**
+     * Cancellable
+     */
+    cancellable: boolean;
+    /**
+     * Createdat
+     */
+    createdAt: string;
+    /**
+     * Error
+     */
+    error: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * Finishedat
+     */
+    finishedAt: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Progress
+     */
+    progress: number;
+    /**
+     * Result
+     */
+    result: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * Stagekey
+     */
+    stageKey: string | null;
+    /**
+     * Startedat
+     */
+    startedAt: string | null;
+    /**
+     * Status
+     */
+    status: 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelling' | 'cancelled' | 'interrupted';
+    /**
+     * Workspaceid
+     */
+    workspaceId: string;
+};
+
+/**
+ * OpenWorkspaceResponse
+ */
+export type OpenWorkspaceResponse = {
+    recovery: RecoveryReportDto;
+    workspace: WorkspaceDto;
+};
+
+/**
+ * RecoveryReportDto
+ */
+export type RecoveryReportDto = {
+    /**
+     * Interruptedjobs
+     */
+    interruptedJobs: Array<string>;
+    /**
+     * Migratedfrom
+     */
+    migratedFrom: string | null;
+    /**
+     * Migratedto
+     */
+    migratedTo: string;
+    /**
+     * Quickcheckok
+     */
+    quickCheckOk: boolean;
 };
 
 /**
@@ -71,6 +291,237 @@ export type SystemInfoResponse = {
     sqlite: SqliteInfo;
 };
 
+/**
+ * TextValue
+ *
+ * ``CellValue`` of kind text (API_CONTRACTS §3). P2 audit events only carry text values.
+ */
+export type TextValue = {
+    /**
+     * Raw
+     */
+    raw: string;
+    /**
+     * T
+     */
+    t?: 's';
+};
+
+/**
+ * UpdateWorkspaceRequest
+ */
+export type UpdateWorkspaceRequest = {
+    /**
+     * Archived
+     */
+    archived?: boolean | null;
+    /**
+     * Name
+     */
+    name?: string | null;
+};
+
+/**
+ * ValidationError
+ */
+export type ValidationError = {
+    /**
+     * Context
+     */
+    ctx?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Input
+     */
+    input?: unknown;
+    /**
+     * Location
+     */
+    loc: Array<string | number>;
+    /**
+     * Message
+     */
+    msg: string;
+    /**
+     * Error Type
+     */
+    type: string;
+};
+
+/**
+ * WorkspaceDto
+ */
+export type WorkspaceDto = {
+    /**
+     * Createdat
+     */
+    createdAt: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Lastopenedat
+     */
+    lastOpenedAt: string | null;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Revision
+     *
+     * Workspace revision for If-Match; null when the workspace is missing
+     */
+    revision: number | null;
+    /**
+     * Schemarevision
+     */
+    schemaRevision: string | null;
+    /**
+     * Status
+     */
+    status: 'active' | 'archived' | 'missing';
+};
+
+/**
+ * WorkspacePage
+ */
+export type WorkspacePage = {
+    /**
+     * Items
+     */
+    items: Array<WorkspaceDto>;
+    /**
+     * Nextcursor
+     */
+    nextCursor?: string | null;
+};
+
+export type ListAuditData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Workspaceid
+         */
+        workspaceId: string;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Cursor
+         */
+        cursor?: string | null;
+    };
+    url: '/api/v1/audit';
+};
+
+export type ListAuditErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListAuditError = ListAuditErrors[keyof ListAuditErrors];
+
+export type ListAuditResponses = {
+    /**
+     * Successful Response
+     */
+    200: AuditPage;
+};
+
+export type ListAuditResponse = ListAuditResponses[keyof ListAuditResponses];
+
+export type VerifyAuditData = {
+    body: AuditVerifyRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/audit/verify';
+};
+
+export type VerifyAuditErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type VerifyAuditError = VerifyAuditErrors[keyof VerifyAuditErrors];
+
+export type VerifyAuditResponses = {
+    /**
+     * Successful Response
+     */
+    200: AuditVerifyResponse;
+};
+
+export type VerifyAuditResponse = VerifyAuditResponses[keyof VerifyAuditResponses];
+
+export type GetJobData = {
+    body?: never;
+    path: {
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/jobs/{job_id}';
+};
+
+export type GetJobErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetJobError = GetJobErrors[keyof GetJobErrors];
+
+export type GetJobResponses = {
+    /**
+     * Successful Response
+     */
+    200: JobDto;
+};
+
+export type GetJobResponse = GetJobResponses[keyof GetJobResponses];
+
+export type CancelJobData = {
+    body?: never;
+    path: {
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/jobs/{job_id}/cancel';
+};
+
+export type CancelJobErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CancelJobError = CancelJobErrors[keyof CancelJobErrors];
+
+export type CancelJobResponses = {
+    /**
+     * Successful Response
+     */
+    200: JobDto;
+};
+
+export type CancelJobResponse = CancelJobResponses[keyof CancelJobResponses];
+
 export type GetHealthData = {
     body?: never;
     path?: never;
@@ -102,3 +553,239 @@ export type GetSystemInfoResponses = {
 };
 
 export type GetSystemInfoResponse = GetSystemInfoResponses[keyof GetSystemInfoResponses];
+
+export type ShutdownServerData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/system/shutdown';
+};
+
+export type ShutdownServerResponses = {
+    /**
+     * Successful Response
+     */
+    202: unknown;
+};
+
+export type ListWorkspacesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Status
+         */
+        status?: 'active' | 'archived' | 'missing' | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Cursor
+         */
+        cursor?: string | null;
+    };
+    url: '/api/v1/workspaces';
+};
+
+export type ListWorkspacesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListWorkspacesError = ListWorkspacesErrors[keyof ListWorkspacesErrors];
+
+export type ListWorkspacesResponses = {
+    /**
+     * Successful Response
+     */
+    200: WorkspacePage;
+};
+
+export type ListWorkspacesResponse = ListWorkspacesResponses[keyof ListWorkspacesResponses];
+
+export type CreateWorkspaceData = {
+    body: CreateWorkspaceRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/workspaces';
+};
+
+export type CreateWorkspaceErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateWorkspaceError = CreateWorkspaceErrors[keyof CreateWorkspaceErrors];
+
+export type CreateWorkspaceResponses = {
+    /**
+     * Successful Response
+     */
+    201: WorkspaceDto;
+};
+
+export type CreateWorkspaceResponse = CreateWorkspaceResponses[keyof CreateWorkspaceResponses];
+
+export type GetWorkspaceData = {
+    body?: never;
+    path: {
+        /**
+         * Workspace Id
+         */
+        workspace_id: string;
+    };
+    query?: never;
+    url: '/api/v1/workspaces/{workspace_id}';
+};
+
+export type GetWorkspaceErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetWorkspaceError = GetWorkspaceErrors[keyof GetWorkspaceErrors];
+
+export type GetWorkspaceResponses = {
+    /**
+     * Successful Response
+     */
+    200: WorkspaceDto;
+};
+
+export type GetWorkspaceResponse = GetWorkspaceResponses[keyof GetWorkspaceResponses];
+
+export type UpdateWorkspaceData = {
+    body: UpdateWorkspaceRequest;
+    headers?: {
+        /**
+         * If-Match
+         */
+        'if-match'?: string | null;
+    };
+    path: {
+        /**
+         * Workspace Id
+         */
+        workspace_id: string;
+    };
+    query?: never;
+    url: '/api/v1/workspaces/{workspace_id}';
+};
+
+export type UpdateWorkspaceErrors = {
+    /**
+     * If-Match does not match
+     */
+    412: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * If-Match missing
+     */
+    428: unknown;
+};
+
+export type UpdateWorkspaceError = UpdateWorkspaceErrors[keyof UpdateWorkspaceErrors];
+
+export type UpdateWorkspaceResponses = {
+    /**
+     * Successful Response
+     */
+    200: WorkspaceDto;
+};
+
+export type UpdateWorkspaceResponse = UpdateWorkspaceResponses[keyof UpdateWorkspaceResponses];
+
+export type StartIntegrityCheckData = {
+    body?: never;
+    path: {
+        /**
+         * Workspace Id
+         */
+        workspace_id: string;
+    };
+    query?: never;
+    url: '/api/v1/workspaces/{workspace_id}/integrity-check';
+};
+
+export type StartIntegrityCheckErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type StartIntegrityCheckError = StartIntegrityCheckErrors[keyof StartIntegrityCheckErrors];
+
+export type StartIntegrityCheckResponses = {
+    /**
+     * Successful Response
+     */
+    202: JobAccepted;
+};
+
+export type StartIntegrityCheckResponse = StartIntegrityCheckResponses[keyof StartIntegrityCheckResponses];
+
+export type OpenWorkspaceData = {
+    body?: never;
+    path: {
+        /**
+         * Workspace Id
+         */
+        workspace_id: string;
+    };
+    query?: never;
+    url: '/api/v1/workspaces/{workspace_id}/open';
+};
+
+export type OpenWorkspaceErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type OpenWorkspaceError = OpenWorkspaceErrors[keyof OpenWorkspaceErrors];
+
+export type OpenWorkspaceResponses = {
+    /**
+     * Successful Response
+     */
+    200: OpenWorkspaceResponse;
+};
+
+export type OpenWorkspaceResponse2 = OpenWorkspaceResponses[keyof OpenWorkspaceResponses];
+
+export type BootstrapSessionData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Otp
+         */
+        otp: string;
+    };
+    url: '/auth/bootstrap';
+};
+
+export type BootstrapSessionErrors = {
+    /**
+     * Invalid OTP
+     */
+    401: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type BootstrapSessionError = BootstrapSessionErrors[keyof BootstrapSessionErrors];

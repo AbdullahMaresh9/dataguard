@@ -59,7 +59,7 @@ flowchart LR
 | ما نُفذ | هيكل المجلدات؛ lockfiles بتجزئات (uv) و `package-lock.json`؛ ruff/mypy/eslint/prettier/tsc؛ import-linter (5 عقود)؛ منع `ag-grid-enterprise` و `to_excel`؛ Vite + React + TS 6 + Tailwind 4 + shadcn RTL + خط محلي؛ صفحة Shell واحدة تعرض `/system/health` الحقيقية؛ CI (Linux + Windows)؛ فحص offline؛ بوابة التراخيص |
 | المتبقي للخروج | تشغيل CI فعلياً على GitHub (Linux + Windows)؛ FTS5 في Python الخاص بـ Windows |
 
-## Phase 2 — Local Runtime, Security & Database
+## Phase 2 — Local Runtime, Security & Database ✔ (محلياً، Linux)
 
 | | |
 |---|---|

@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request, status
 
 from app.api.schemas.system import HealthResponse, SqliteInfo, SystemInfoResponse
 from app.core.config import API_VERSION, APP_VERSION, Settings, get_settings
@@ -32,3 +32,12 @@ def get_system_info(settings: SettingsDep) -> SystemInfoResponse:
         sqlite=SqliteInfo(version=sqlite.version, fts5=sqlite.fts5, json_functions=sqlite.json),
         data_dir=str(settings.data_dir),
     )
+
+
+@router.post("/shutdown", status_code=status.HTTP_202_ACCEPTED, operation_id="shutdownServer")
+def shutdown(request: Request) -> None:
+    """Orderly stop requested from the UI (ADR-035). Running jobs are asked to cancel and the
+    databases are closed by the lifespan handler. (P3 adds the 409 refusal while a save runs.)"""
+    callback = getattr(request.app.state, "request_shutdown", None)
+    if callable(callback):
+        callback()
