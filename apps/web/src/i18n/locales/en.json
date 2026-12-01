@@ -41,7 +41,8 @@
   "nav": {
     "label": "Main navigation",
     "workspaces": "Workspaces",
-    "system": "System status"
+    "system": "System status",
+    "files": "Files"
   },
   "auth": {
     "required": "Local sign-in required",
@@ -92,7 +93,10 @@
       "quickBad": "Database quick check: failed",
       "migrated": "Schema upgraded from {{from}} to {{to}}",
       "schemaCurrent": "Schema up to date ({{rev}})",
-      "interrupted": "Interrupted jobs from a previous run: {{count}}"
+      "interrupted": "Interrupted jobs from a previous run: {{count}}",
+      "goToFiles": "Go to workspace files",
+      "abortedSaves": "Interrupted saves safely aborted: {{count}}",
+      "interruptedImports": "Interrupted imports: {{count}}"
     },
     "integrity": {
       "running": "Checking integrity…",
@@ -136,6 +140,256 @@
       "unauthorized": "Sign-in required.",
       "csrfFailed": "Security token missing or invalid. Refresh the page.",
       "otpInvalid": "The sign-in link is invalid or was already used."
+    },
+    "domain": "The operation could not be completed.",
+    "confirmationRequired": "This operation needs explicit confirmation.",
+    "file": {
+      "corrupt": "The file is damaged and cannot be read.",
+      "duplicate": "This file was already imported.",
+      "notEditable": "This file cannot be edited.",
+      "unsafeArchive": "The file was rejected for security reasons.",
+      "unsupportedFormat": "The file format is not supported."
+    },
+    "import": {
+      "cancelled": "The import was cancelled.",
+      "interrupted": "The import was interrupted because the app closed. Upload the file again."
+    },
+    "save": {
+      "inProgress": "A save is already running for this file.",
+      "interrupted": "The save was interrupted; the previous version is intact.",
+      "verificationFailed": "Post-write verification failed; no change was committed."
+    },
+    "preservation": {
+      "blocked": "The edit is blocked because it could damage the workbook."
+    }
+  },
+  "files": {
+    "title": "Workspace files",
+    "noWorkspace": "Open a workspace first from the Workspaces page.",
+    "workspaceLabel": "Workspace: {{name}}",
+    "upload": {
+      "title": "Import files",
+      "hint": "Drop files here or choose them: xlsx, xlsm, xls and csv, up to 20 at a time.",
+      "choose": "Choose files",
+      "submit": "Import",
+      "selected": "Files selected: {{count}}",
+      "accepted": "New files accepted for analysis: {{count}}",
+      "duplicate": "“{{name}}” was already imported with the same content",
+      "rejected": "“{{name}}” rejected: {{message}}",
+      "noteCopy": "A copy is stored inside the workspace; your original file is never modified."
+    },
+    "job": {
+      "running": "Analyzing…",
+      "done": "Analysis finished",
+      "failed": "Analysis did not finish"
+    },
+    "list": {
+      "title": "File list",
+      "empty": "No files in this workspace yet.",
+      "sheets": "Sheets: {{count}}",
+      "records": "Rows: {{count}}",
+      "version": "Version {{no}}",
+      "pending": "Unsaved edits: {{count}}",
+      "inspect": "Inspect",
+      "remove": "Remove",
+      "confirmRemove": "Confirm removal",
+      "cancel": "Cancel",
+      "removeHint": "The file is removed from the workspace only; nothing is deleted from your computer."
+    },
+    "status": {
+      "new": "New",
+      "analyzing": "Analyzing",
+      "analyzed": "Analyzed",
+      "has_issues": "Has issues",
+      "processed": "Processed",
+      "failed": "Failed",
+      "removed": "Removed"
+    },
+    "reasons": {
+      "ratio": "abnormal compression ratio (possible zip bomb)",
+      "part_name": "unsafe part name inside the package",
+      "part_count": "too many parts in the package",
+      "duplicate_part": "duplicate parts inside the package",
+      "total_size": "uncompressed size exceeds the limit",
+      "dtd": "XML contains DTD/entity declarations, which are not allowed",
+      "encrypted": "the file is password-protected (encrypted)",
+      "unknown": "unknown content",
+      "strict": "Strict OOXML is not supported",
+      "xlsb": "binary XLSB is not supported",
+      "ods": "OpenDocument files are not supported",
+      "template": "template files (xltx/xltm) are not supported",
+      "not_ooxml": "not an Office Open XML file",
+      "not_spreadsheet": "the package is not an Excel workbook",
+      "bad_zip": "damaged or truncated ZIP container",
+      "bad_entry": "damaged entry inside the package",
+      "missing_workbook": "workbook part is missing",
+      "not_excel": "compound file without an Excel workbook",
+      "truncated": "the file is truncated",
+      "xls_read": "the XLS workbook cannot be read",
+      "xls_sheet": "a sheet of the XLS workbook cannot be read",
+      "xls_no_sheets": "XLS workbook without sheets (damaged data)"
+    },
+    "warnings": {
+      "EXTENSION_MISMATCH": "The file extension does not match its content"
+    }
+  },
+  "inspector": {
+    "title": "Workbook inspector",
+    "close": "Close inspector",
+    "risk": {
+      "title": "Edit and save risk assessment",
+      "none": "No features need attention.",
+      "sheet": "Sheet: {{name}}",
+      "overall": {
+        "OK": "Safe",
+        "WARN": "Needs attention",
+        "READ_ONLY": "Read-only",
+        "BLOCKED": "Blocked"
+      },
+      "compatibility": {
+        "full": "Full compatibility",
+        "limited": "Limited compatibility",
+        "read_only": "Read-only",
+        "blocked": "Blocked"
+      },
+      "level": {
+        "OK": "Info",
+        "WARN": "Warning",
+        "BLOCK": "Blocks edits"
+      }
+    },
+    "sheets": {
+      "title": "Sheets",
+      "editable": "Editable",
+      "readOnly": "Read-only",
+      "records": "Records: {{count}}",
+      "rtl": "Right-to-left",
+      "protected": "Protected",
+      "hidden": "hidden"
+    },
+    "notEditable": {
+      "utf16_part": "UTF-16 sheet XML cannot be edited",
+      "implicit_refs": "cells without explicit references",
+      "chartsheet": "chart sheet",
+      "dialogsheet": "dialog sheet",
+      "macrosheet": "macro sheet",
+      "missing_part": "sheet part is missing",
+      "xls_read_only": "XLS is read-only",
+      "csv_encoding_roundtrip": "the CSV encoding cannot be saved back unchanged",
+      "unknown": "unknown reason",
+      "xls": "XLS format"
+    },
+    "header": {
+      "title": "Header row",
+      "detected": "Current header row: {{row}}",
+      "none": "No header row detected.",
+      "label": "Header row number",
+      "confirm": "Apply",
+      "hint": "Leave empty if the sheet has no header row.",
+      "running": "Applying the header row…",
+      "done": "Header row updated."
+    },
+    "columns": {
+      "title": "Columns",
+      "letter": "Column",
+      "header": "Header",
+      "type": "Inferred type",
+      "nonEmpty": "Non-empty cells",
+      "hidden": "hidden"
+    },
+    "inferred": {
+      "number": "Number",
+      "date": "Date",
+      "bool": "Boolean",
+      "email": "Email",
+      "identifier": "Numeric ID",
+      "phone": "Phone",
+      "text": "Text",
+      "mixed": "Mixed",
+      "empty": "Empty"
+    },
+    "preview": {
+      "title": "Data preview",
+      "rows": "Rows {{start}}–{{end}}",
+      "prev": "Previous",
+      "next": "Next",
+      "empty": "No rows in this range.",
+      "row": "Row"
+    },
+    "cell": {
+      "title": "Cell details",
+      "original": "Original value",
+      "current": "Current value",
+      "cached": "Last calculated value",
+      "stale": "may be stale until Excel recalculates",
+      "true": "TRUE",
+      "false": "FALSE",
+      "empty": "(empty)"
+    },
+    "types": {
+      "z": "Empty",
+      "s": "Text",
+      "n": "Number",
+      "b": "Boolean",
+      "d": "Date",
+      "e": "Error",
+      "f": "Formula"
+    }
+  },
+  "import": {
+    "analyzing": "Checking the file…",
+    "readingRows": "Reading rows…",
+    "done": "Import finished"
+  },
+  "save": {
+    "preflight": "Checking before saving…",
+    "writing": "Writing and verifying the file…",
+    "manifest": "Recording the version fingerprint…",
+    "promoting": "Activating the new version…",
+    "done": "Save finished"
+  },
+  "risk": {
+    "workbook": {
+      "vba": "Contains VBA macros — kept byte-for-byte, never run",
+      "externalLinks": "External links: {{count}}",
+      "pivotCaches": "Pivot tables will not refresh automatically",
+      "workbookProtected": "Workbook structure is protected",
+      "date1904": "Uses the 1904 date system",
+      "extensionMismatch": "Extension does not match the content",
+      "calcChain": "Formula calculation chain present",
+      "xlsReadOnly": "Legacy XLS file: read-only"
+    },
+    "sheet": {
+      "notEditable": "Sheet cannot be edited",
+      "protected": "Sheet is protected",
+      "mergeCells": "Merged cells: {{count}}",
+      "arrayRanges": "Array formulas: {{count}}",
+      "sharedMasters": "Shared formulas: {{count}}",
+      "tables": "Excel tables: {{count}}",
+      "dataValidations": "Data validation rules: {{count}}",
+      "richTextCells": "Rich-text cells: {{count}}",
+      "longNumbers": "Numbers with more than 15 digits: {{count}}",
+      "drawing": "Drawings or images",
+      "sparklines": "Sparklines"
+    },
+    "csv": {
+      "encodingRoundtrip": "The CSV encoding cannot be saved back unchanged"
+    },
+    "edit": {
+      "arrayFormula": "The cell is part of an array formula",
+      "csvTextOnly": "CSV files accept text only",
+      "dataValidationUnchecked": "The data validation rule is not applied to the new value",
+      "dateWithoutDateStyle": "Date in a cell without a date format",
+      "formulaEdit": "Formula edit",
+      "formulaOverwritten": "A formula will be replaced by a value",
+      "mergedCell": "Merged cell",
+      "protectedSheet": "The sheet is protected",
+      "readOnlyFormat": "The format is read-only",
+      "richTextLost": "Rich-text formatting will be lost",
+      "sharedFormulaMaster": "Master cell of a shared formula",
+      "sheetNotEditable": "The sheet cannot be edited",
+      "tableHeader": "Excel table header",
+      "unsupportedValueType": "Unsupported value type"
     }
   }
 }

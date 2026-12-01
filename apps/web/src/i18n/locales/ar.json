@@ -41,7 +41,8 @@
   "nav": {
     "label": "التنقل الرئيسي",
     "workspaces": "مساحات العمل",
-    "system": "حالة النظام"
+    "system": "حالة النظام",
+    "files": "الملفات"
   },
   "auth": {
     "required": "يلزم تسجيل الدخول المحلي",
@@ -92,7 +93,10 @@
       "quickBad": "الفحص السريع لقاعدة البيانات: فشل",
       "migrated": "تم ترقية المخطط من {{from}} إلى {{to}}",
       "schemaCurrent": "المخطط محدّث ({{rev}})",
-      "interrupted": "مهام منقطعة من تشغيل سابق: {{count}}"
+      "interrupted": "مهام منقطعة من تشغيل سابق: {{count}}",
+      "goToFiles": "الانتقال إلى ملفات المساحة",
+      "abortedSaves": "عمليات حفظ منقطعة أُلغيت بأمان: {{count}}",
+      "interruptedImports": "استيرادات منقطعة: {{count}}"
     },
     "integrity": {
       "running": "جارٍ فحص السلامة…",
@@ -136,6 +140,256 @@
       "unauthorized": "يلزم تسجيل الدخول.",
       "csrfFailed": "رمز الحماية مفقود أو غير صحيح. حدّث الصفحة.",
       "otpInvalid": "رابط الدخول غير صالح أو استُخدم من قبل."
+    },
+    "domain": "تعذر تنفيذ العملية.",
+    "confirmationRequired": "العملية تتطلب تأكيداً صريحاً.",
+    "file": {
+      "corrupt": "الملف تالف ولا يمكن قراءته.",
+      "duplicate": "هذا الملف مستورد مسبقاً.",
+      "notEditable": "هذا الملف لا يقبل التعديل.",
+      "unsafeArchive": "رُفض الملف لأسباب أمان.",
+      "unsupportedFormat": "صيغة الملف غير مدعومة."
+    },
+    "import": {
+      "cancelled": "أُلغي الاستيراد.",
+      "interrupted": "انقطع الاستيراد لأن التطبيق أُغلق أثناءه. أعد رفع الملف."
+    },
+    "save": {
+      "inProgress": "يوجد حفظ قيد التنفيذ لهذا الملف.",
+      "interrupted": "انقطع الحفظ؛ بقي الإصدار السابق سليماً.",
+      "verificationFailed": "فشل التحقق بعد الكتابة؛ لم يُعتمد أي تغيير."
+    },
+    "preservation": {
+      "blocked": "التعديل ممنوع لأنه قد يُتلف المصنف."
+    }
+  },
+  "files": {
+    "title": "ملفات مساحة العمل",
+    "noWorkspace": "افتح مساحة عمل أولاً من صفحة «مساحات العمل».",
+    "workspaceLabel": "المساحة: {{name}}",
+    "upload": {
+      "title": "استيراد ملفات",
+      "hint": "اسحب الملفات إلى هنا أو اخترها — xlsx و xlsm و xls و csv، حتى 20 ملفاً في المرة.",
+      "choose": "اختيار ملفات",
+      "submit": "استيراد",
+      "selected": "ملفات مختارة: {{count}}",
+      "accepted": "ملفات جديدة قُبلت للتحليل: {{count}}",
+      "duplicate": "«{{name}}» مستورد مسبقاً بالمحتوى نفسه",
+      "rejected": "رُفض «{{name}}»: {{message}}",
+      "noteCopy": "تُحفظ نسخة من الملف داخل مساحة العمل، ولا يُعدَّل ملفك الأصلي أبداً."
+    },
+    "job": {
+      "running": "جارٍ التحليل…",
+      "done": "اكتمل التحليل",
+      "failed": "لم يكتمل التحليل"
+    },
+    "list": {
+      "title": "قائمة الملفات",
+      "empty": "لا توجد ملفات في هذه المساحة بعد.",
+      "sheets": "الأوراق: {{count}}",
+      "records": "الصفوف: {{count}}",
+      "version": "الإصدار {{no}}",
+      "pending": "تعديلات غير محفوظة: {{count}}",
+      "inspect": "فحص",
+      "remove": "إزالة",
+      "confirmRemove": "تأكيد الإزالة",
+      "cancel": "إلغاء",
+      "removeHint": "يُزال الملف من المساحة فقط؛ لا يُحذف أي ملف من جهازك."
+    },
+    "status": {
+      "new": "جديد",
+      "analyzing": "قيد التحليل",
+      "analyzed": "تم التحليل",
+      "has_issues": "به ملاحظات",
+      "processed": "تمت المعالجة",
+      "failed": "فشل",
+      "removed": "أزيل"
+    },
+    "reasons": {
+      "ratio": "نسبة ضغط غير طبيعية (احتمال قنبلة ضغط)",
+      "part_name": "اسم جزء غير آمن داخل الحزمة",
+      "part_count": "عدد أجزاء الحزمة يتجاوز الحد",
+      "duplicate_part": "أجزاء مكررة داخل الحزمة",
+      "total_size": "الحجم بعد فك الضغط يتجاوز الحد",
+      "dtd": "يحتوي XML على تعريفات DTD/كيانات غير مسموحة",
+      "encrypted": "الملف محمي بكلمة مرور (مشفّر)",
+      "unknown": "محتوى غير معروف",
+      "strict": "صيغة Strict OOXML غير مدعومة",
+      "xlsb": "صيغة XLSB الثنائية غير مدعومة",
+      "ods": "ملفات OpenDocument غير مدعومة",
+      "template": "ملفات القوالب (xltx/xltm) غير مدعومة",
+      "not_ooxml": "ليس ملف Office Open XML",
+      "not_spreadsheet": "الحزمة ليست مصنف Excel",
+      "bad_zip": "حاوية ZIP تالفة أو مبتورة",
+      "bad_entry": "عنصر تالف داخل الحزمة",
+      "missing_workbook": "جزء المصنف مفقود",
+      "not_excel": "ملف مركب لا يحتوي مصنف Excel",
+      "truncated": "الملف مبتور",
+      "xls_read": "تعذرت قراءة مصنف XLS",
+      "xls_sheet": "تعذرت قراءة ورقة في مصنف XLS",
+      "xls_no_sheets": "مصنف XLS بلا أوراق (بيانات تالفة)"
+    },
+    "warnings": {
+      "EXTENSION_MISMATCH": "امتداد الملف لا يطابق محتواه الفعلي"
+    }
+  },
+  "inspector": {
+    "title": "فاحص المصنف",
+    "close": "إغلاق الفاحص",
+    "risk": {
+      "title": "تقييم مخاطر التعديل والحفظ",
+      "none": "لا توجد ميزات تتطلب الانتباه.",
+      "sheet": "الورقة: {{name}}",
+      "overall": {
+        "OK": "آمن",
+        "WARN": "يتطلب انتباهاً",
+        "READ_ONLY": "للقراءة فقط",
+        "BLOCKED": "محظور"
+      },
+      "compatibility": {
+        "full": "توافق كامل",
+        "limited": "توافق محدود",
+        "read_only": "للقراءة فقط",
+        "blocked": "محظور"
+      },
+      "level": {
+        "OK": "معلومة",
+        "WARN": "تحذير",
+        "BLOCK": "يمنع التعديل"
+      }
+    },
+    "sheets": {
+      "title": "الأوراق",
+      "editable": "قابلة للتعديل",
+      "readOnly": "للقراءة فقط",
+      "records": "السجلات: {{count}}",
+      "rtl": "من اليمين إلى اليسار",
+      "protected": "محمية",
+      "hidden": "مخفية"
+    },
+    "notEditable": {
+      "utf16_part": "ترميز UTF-16 داخل الورقة غير مدعوم للتعديل",
+      "implicit_refs": "خلايا بلا مراجع صريحة",
+      "chartsheet": "ورقة مخطط",
+      "dialogsheet": "ورقة حوار",
+      "macrosheet": "ورقة ماكرو",
+      "missing_part": "جزء الورقة مفقود",
+      "xls_read_only": "صيغة XLS للقراءة فقط",
+      "csv_encoding_roundtrip": "ترميز CSV لا يضمن الحفظ دون تغيير",
+      "unknown": "سبب غير معروف",
+      "xls": "صيغة XLS"
+    },
+    "header": {
+      "title": "صف العناوين",
+      "detected": "صف العناوين الحالي: {{row}}",
+      "none": "لم يُكتشف صف عناوين.",
+      "label": "رقم صف العناوين",
+      "confirm": "اعتماد",
+      "hint": "اتركه فارغاً إذا لم يكن للورقة صف عناوين.",
+      "running": "جارٍ تطبيق صف العناوين…",
+      "done": "تم تحديث صف العناوين."
+    },
+    "columns": {
+      "title": "الأعمدة",
+      "letter": "العمود",
+      "header": "العنوان",
+      "type": "النوع المستنتج",
+      "nonEmpty": "خلايا غير فارغة",
+      "hidden": "مخفي"
+    },
+    "inferred": {
+      "number": "رقم",
+      "date": "تاريخ",
+      "bool": "منطقي",
+      "email": "بريد إلكتروني",
+      "identifier": "معرّف رقمي",
+      "phone": "هاتف",
+      "text": "نص",
+      "mixed": "مختلط",
+      "empty": "فارغ"
+    },
+    "preview": {
+      "title": "معاينة البيانات",
+      "rows": "الصفوف {{start}}–{{end}}",
+      "prev": "السابق",
+      "next": "التالي",
+      "empty": "لا توجد صفوف في هذا النطاق.",
+      "row": "الصف"
+    },
+    "cell": {
+      "title": "تفاصيل الخلية",
+      "original": "القيمة الأصلية",
+      "current": "القيمة الحالية",
+      "cached": "آخر قيمة محسوبة",
+      "stale": "قد تكون قديمة حتى يعيد Excel الحساب",
+      "true": "TRUE",
+      "false": "FALSE",
+      "empty": "(فارغة)"
+    },
+    "types": {
+      "z": "فارغة",
+      "s": "نص",
+      "n": "رقم",
+      "b": "منطقي",
+      "d": "تاريخ",
+      "e": "خطأ",
+      "f": "صيغة"
+    }
+  },
+  "import": {
+    "analyzing": "جارٍ فحص الملف…",
+    "readingRows": "جارٍ قراءة الصفوف…",
+    "done": "اكتمل الاستيراد"
+  },
+  "save": {
+    "preflight": "جارٍ التحقق قبل الحفظ…",
+    "writing": "جارٍ كتابة الملف والتحقق منه…",
+    "manifest": "جارٍ تسجيل بصمة الإصدار…",
+    "promoting": "جارٍ اعتماد الإصدار الجديد…",
+    "done": "اكتمل الحفظ"
+  },
+  "risk": {
+    "workbook": {
+      "vba": "يحتوي وحدات ماكرو (VBA) — تُحفظ كما هي دون تشغيل",
+      "externalLinks": "روابط خارجية: {{count}}",
+      "pivotCaches": "جداول محورية: لن تُحدَّث تلقائياً",
+      "workbookProtected": "بنية المصنف محمية",
+      "date1904": "يستخدم نظام تاريخ 1904",
+      "extensionMismatch": "الامتداد لا يطابق المحتوى",
+      "calcChain": "سلسلة حساب الصيغ موجودة",
+      "xlsReadOnly": "ملف XLS قديم: للقراءة فقط"
+    },
+    "sheet": {
+      "notEditable": "ورقة غير قابلة للتعديل",
+      "protected": "الورقة محمية",
+      "mergeCells": "خلايا مدمجة: {{count}}",
+      "arrayRanges": "صيغ مصفوفة: {{count}}",
+      "sharedMasters": "صيغ مشتركة: {{count}}",
+      "tables": "جداول Excel: {{count}}",
+      "dataValidations": "قواعد تحقق من البيانات: {{count}}",
+      "richTextCells": "خلايا نص منسق: {{count}}",
+      "longNumbers": "أرقام بأكثر من 15 خانة: {{count}}",
+      "drawing": "رسومات أو صور",
+      "sparklines": "خطوط مؤشرات"
+    },
+    "csv": {
+      "encodingRoundtrip": "ترميز CSV لا يضمن الحفظ دون تغيير"
+    },
+    "edit": {
+      "arrayFormula": "الخلية جزء من صيغة مصفوفة",
+      "csvTextOnly": "ملفات CSV تقبل النص فقط",
+      "dataValidationUnchecked": "قاعدة التحقق من البيانات لا تُطبَّق على القيمة الجديدة",
+      "dateWithoutDateStyle": "تاريخ في خلية بلا تنسيق تاريخ",
+      "formulaEdit": "تعديل صيغة",
+      "formulaOverwritten": "ستُستبدل صيغة بقيمة",
+      "mergedCell": "خلية مدمجة",
+      "protectedSheet": "الورقة محمية",
+      "readOnlyFormat": "الصيغة للقراءة فقط",
+      "richTextLost": "سيفقد تنسيق النص المنسق",
+      "sharedFormulaMaster": "خلية رئيسية لصيغة مشتركة",
+      "sheetNotEditable": "الورقة غير قابلة للتعديل",
+      "tableHeader": "عنوان جدول Excel",
+      "unsupportedValueType": "نوع قيمة غير مدعوم"
     }
   }
 }

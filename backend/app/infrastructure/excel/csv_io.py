@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 from collections.abc import Iterator, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -213,8 +214,6 @@ def write_patched_csv(src: Path, dst: Path, dialect: CsvDialect, edits: dict[int
             "value cannot be represented in the file encoding",
             {"reason": "csv_unencodable", "encoding": dialect.encoding},
         ) from exc
-    import os
-
     with dst.open("xb") as fh:
         fh.write(data)
         fh.flush()

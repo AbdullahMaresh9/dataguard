@@ -1,4 +1,12 @@
-import { Archive, ArchiveRestore, FolderOpen, Pencil, Plus, ShieldCheck } from 'lucide-react';
+import {
+  Archive,
+  ArchiveRestore,
+  FileSpreadsheet,
+  FolderOpen,
+  Pencil,
+  Plus,
+  ShieldCheck,
+} from 'lucide-react';
 import { useState, type SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -7,6 +15,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { useActiveWorkspace } from '@/features/files/activeWorkspace';
 
 import { IntegrityCheckPanel } from './IntegrityCheckPanel';
 import { ProblemMessage } from './ProblemMessage';
@@ -73,7 +82,7 @@ function CreateWorkspaceForm() {
   );
 }
 
-function WorkspaceRow({ ws }: { ws: WorkspaceDto }) {
+function WorkspaceRow({ ws, onOpenFiles }: { ws: WorkspaceDto; onOpenFiles?: () => void }) {
   const { t, i18n } = useTranslation();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(ws.name);
@@ -82,6 +91,7 @@ function WorkspaceRow({ ws }: { ws: WorkspaceDto }) {
   const update = useUpdateWorkspace();
   const open = useOpenWorkspace();
   const integrity = useStartIntegrityCheck();
+  const setActive = useActiveWorkspace((s) => s.setWorkspace);
   const missing = ws.status === 'missing';
 
   const saveName = (e: SyntheticEvent<HTMLFormElement>) => {
@@ -150,7 +160,12 @@ function WorkspaceRow({ ws }: { ws: WorkspaceDto }) {
               variant="outline"
               disabled={open.isPending}
               onClick={() => {
-                open.mutate(ws.id, { onSuccess: setOpened });
+                open.mutate(ws.id, {
+                  onSuccess: (result) => {
+                    setOpened(result);
+                    setActive({ id: ws.id, name: ws.name });
+                  },
+                });
               }}
             >
               <FolderOpen aria-hidden />
@@ -212,7 +227,23 @@ function WorkspaceRow({ ws }: { ws: WorkspaceDto }) {
                 : t('workspaces.recovery.schemaCurrent', { rev: opened.recovery.migratedTo })}
             </li>
             <li>{t('workspaces.recovery.interrupted', { count: opened.recovery.interruptedJobs.length })}</li>
+            {opened.recovery.abortedSaves.length > 0 && (
+              <li>{t('workspaces.recovery.abortedSaves', { count: opened.recovery.abortedSaves.length })}</li>
+            )}
+            {opened.recovery.interruptedImports.length > 0 && (
+              <li>
+                {t('workspaces.recovery.interruptedImports', {
+                  count: opened.recovery.interruptedImports.length,
+                })}
+              </li>
+            )}
           </ul>
+          {onOpenFiles && (
+            <Button size="sm" className="mt-2" onClick={onOpenFiles}>
+              <FileSpreadsheet aria-hidden />
+              {t('workspaces.recovery.goToFiles')}
+            </Button>
+          )}
         </div>
       )}
       {jobId && <IntegrityCheckPanel jobId={jobId} />}
@@ -220,7 +251,7 @@ function WorkspaceRow({ ws }: { ws: WorkspaceDto }) {
   );
 }
 
-export function WorkspaceManagerPage() {
+export function WorkspaceManagerPage({ onOpenFiles }: { onOpenFiles?: () => void } = {}) {
   const { t } = useTranslation();
   const [filter, setFilter] = useState<StatusFilter>('all');
   const list = useWorkspaceList(filter);
@@ -260,7 +291,7 @@ export function WorkspaceManagerPage() {
             <p className="text-sm text-muted-foreground">{t('workspaces.count', { count: items.length })}</p>
             <ul className="divide-y">
               {items.map((ws) => (
-                <WorkspaceRow key={ws.id} ws={ws} />
+                <WorkspaceRow key={ws.id} ws={ws} onOpenFiles={onOpenFiles} />
               ))}
             </ul>
           </>

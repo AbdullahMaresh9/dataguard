@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useSessionStore } from '@/api/session';
 import { AppShell, type Page } from '@/components/layout/AppShell';
 import { SignInRequired } from '@/features/auth/SignInRequired';
+import { FilesPage } from '@/features/files/FilesPage';
 import { SystemStatusPage } from '@/features/system/SystemStatusPage';
 import { WorkspaceManagerPage } from '@/features/workspaces/WorkspaceManagerPage';
 
@@ -19,7 +20,13 @@ export function App() {
         {unauthorized ? (
           <SignInRequired />
         ) : page === 'workspaces' ? (
-          <WorkspaceManagerPage />
+          <WorkspaceManagerPage
+            onOpenFiles={() => {
+              setPage('files');
+            }}
+          />
+        ) : page === 'files' ? (
+          <FilesPage />
         ) : (
           <SystemStatusPage />
         )}
