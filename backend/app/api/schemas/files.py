@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any, Literal
 
 from pydantic import Field
@@ -15,9 +16,9 @@ from app.application.use_cases.files import (
     UploadedFile,
     WorksheetDetail,
 )
-from app.domain.entities.files import SourceFile, Worksheet, WorksheetColumn
-from app.domain.entities.operations import Operation, RecordView
-from app.domain.value_objects.cell import CellValue
+from app.domain.entities.files import RiskFlag, SourceFile, Worksheet, WorksheetColumn
+from app.domain.entities.operations import NewOperationItem, Operation, RecordView
+from app.domain.value_objects.cell import CellValue, cell_ref
 
 CellTypeDto = Literal["z", "s", "n", "b", "d", "e", "f"]
 FileStatusDto = Literal["new", "analyzing", "analyzed", "has_issues", "processed", "failed", "removed"]
@@ -403,6 +404,37 @@ class OperationRequest(ApiModel):
     workspace_id: str = Field(min_length=1, max_length=64)
 
 
+class ImpactLocationDto(ApiModel):
+    file_id: str
+    worksheet_id: str
+    sheet: str
+    record_uid: str
+    row: int
+    col: int
+    ref: str
+
+
+class ImpactCellDto(ApiModel):
+    location: ImpactLocationDto
+    old_value: CellValueDto | None
+    new_value: CellValueDto
+
+
+class OperationImpactDto(ApiModel):
+    file_id: str | None
+    cells_changed: int
+    sample: list[ImpactCellDto]
+
+
+class OperationRiskDto(ApiModel):
+    code: str
+    level: str
+    reason_key: str
+    sheet: str | None
+    row: int | None = None
+    col: int | None = None
+
+
 class OperationDto(ApiModel):
     id: str
     seq: int
@@ -415,6 +447,12 @@ class OperationDto(ApiModel):
     created_at: str
     revision: int
     save_id: str | None = None
+    destructive: bool = False
+    applied_at: str | None = None
+    # Previewed operations only (merge_fields / reconcile_apply): what approval would change.
+    impact: OperationImpactDto | None = None
+    risks: list[OperationRiskDto] | None = None
+    confirmation_token: str | None = None
 
     @classmethod
     def of(cls, o: Operation) -> OperationDto:
@@ -430,7 +468,51 @@ class OperationDto(ApiModel):
             created_at=o.created_at,
             revision=o.revision,
             save_id=o.save_id,
+            destructive=o.destructive,
+            applied_at=o.applied_at,
         )
+
+    @classmethod
+    def preview(
+        cls,
+        o: Operation,
+        items: Sequence[NewOperationItem],
+        cells_changed: int,
+        risks: Sequence[RiskFlag],
+        token: str | None,
+    ) -> OperationDto:
+        impact = OperationImpactDto(
+            file_id=o.file_id,
+            cells_changed=cells_changed,
+            sample=[
+                ImpactCellDto(
+                    location=ImpactLocationDto(
+                        file_id=i.file_id,
+                        worksheet_id=i.worksheet_id,
+                        sheet=i.sheet_name,
+                        record_uid=i.record_uid,
+                        row=i.row,
+                        col=i.col,
+                        ref=cell_ref(i.row, i.col),
+                    ),
+                    old_value=CellValueDto.of(i.old) if i.old is not None else None,
+                    new_value=CellValueDto.of(i.new),
+                )
+                for i in items
+            ],
+        )
+        flags = [
+            OperationRiskDto(
+                code=r.code,
+                level=r.level.value,
+                reason_key=r.reason_key,
+                sheet=r.sheet,
+                row=r.params.get("row"),
+                col=r.params.get("col"),
+            )
+            for r in risks
+        ]
+        return cls.of(o).model_copy(update={"impact": impact, "risks": flags, "confirmation_token": token})
 
 
 class SaveAccepted(ApiModel):

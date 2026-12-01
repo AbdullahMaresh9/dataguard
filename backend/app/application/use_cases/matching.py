@@ -49,6 +49,7 @@ from app.domain.interfaces.ports import JobContext, JobRunner, Page, PageRequest
 from app.domain.interfaces.quality import QualityRepository
 from app.domain.rules.matching import (
     CLASS_RANK,
+    COHESION_MAX_RECORDS,
     FLAG_AMBIGUOUS,
     BlockingKey,
     Comparator,
@@ -58,9 +59,12 @@ from app.domain.rules.matching import (
     MatchClass,
     MatchConfigError,
     MatchField,
+    MissingPolicy,
     Normalization,
+    Thresholds,
     block_key,
     check_config,
+    cohesion_flag,
     default_blocking,
     default_comparator,
     field_kind,
@@ -421,6 +425,7 @@ class MatchingService:
             by_type[g.group_type.value] = by_type.get(g.group_type.value, 0) + 1
         plan.sort(key=lambda gm: member_key(gm[1][0])[0:1] + member_key(gm[1][0])[2:])
         del groups
+        internal = self._cohesion(spec, fields, profile.thresholds, profile.missing_policy, stored, plan)
 
         def explain(group_type: GroupType, members: list[int]) -> NewGroup:
             ambiguous = group_type is not GroupType.PAIR and len(members) > 1
@@ -442,14 +447,19 @@ class MatchingService:
                         ps.flags + ((FLAG_AMBIGUOUS,) if ambiguous else ()),
                     )
                 )
+            records = {stored[i].left for i in members} | {stored[i].right for i in members}
+            low = internal.get(members[0])
             return NewGroup(
                 group_type,
                 group_class(c.classification for c in cands),
                 max(c.score for c in cands),
-                min(c.score for c in cands),
+                min(c.score for c in cands) if low is None else min(low, *(c.score for c in cands)),
                 len({c.left_uid for c in cands}),
                 len({c.right_uid for c in cands}),
                 tuple(cands),
+                cohesion_flag(low, len(records), profile.thresholds)
+                if group_type is GroupType.DUPLICATE_CLUSTER
+                else None,
             )
 
         for i in range(0, len(plan), GROUP_BATCH):
@@ -470,6 +480,37 @@ class MatchingService:
             "groups": len(plan),
             "groupsByType": by_type,
         }
+
+    def _cohesion(
+        self,
+        spec: MatchSpec,
+        fields: tuple[MatchField, ...],
+        thresholds: Thresholds,
+        missing: MissingPolicy,
+        stored: list[ScoredPair],
+        plan: list[tuple[GroupType, list[int]]],
+    ) -> dict[int, float]:
+        """Lowest score between any two records of each duplicate cluster of 3..200 records,
+        keyed by the cluster's first member. All internal pairs are scored in one engine call."""
+        pairs: list[tuple[int, int]] = []
+        owners: list[int] = []
+        for group_type, members in plan:
+            if group_type is not GroupType.DUPLICATE_CLUSTER:
+                continue
+            recs = sorted({stored[i].left for i in members} | {stored[i].right for i in members})
+            if not 3 <= len(recs) <= COHESION_MAX_RECORDS:
+                continue
+            for x, a in enumerate(recs):
+                for b in recs[x + 1 :]:
+                    pairs.append((a, b))
+                    owners.append(members[0])
+        lowest: dict[int, float] = {}
+        if not pairs:
+            return lowest
+        for owner, sims in zip(owners, self._engine.similarities(spec, pairs), strict=True):
+            score = score_pair(fields, sims, thresholds, missing).score
+            lowest[owner] = min(score, lowest.get(owner, 100.0))
+        return lowest
 
     def get_run(self, workspace_id: str, run_id: str) -> MatchingRun:
         return self._matching.get_run(workspace_id, run_id)
@@ -496,11 +537,31 @@ class MatchingService:
         action: GroupAction,
         candidate_id: str | None,
         reason: str | None,
+        record_uid: str | None = None,
     ) -> GroupDetail:
-        """Non-destructive labels only: no cell changes, no operations (FR-06.07, test L)."""
+        """Non-destructive decisions only: no cell changes, no operations (FR-06.07, FR-07.04,
+        test L). ``keep_both`` and ``choose_primary`` are decisions stored on the group; merging
+        fields is a separate ``merge_fields`` operation (OperationService.merge)."""
         reason = (reason or "").strip()[:500] or None
-        if action in (GroupAction.IGNORE, GroupAction.REOPEN):
-            status = GroupStatus.IGNORED if action is GroupAction.IGNORE else GroupStatus.OPEN
+        current = self._matching.get_group(workspace_id, group_id)
+        if current.group.status is GroupStatus.RESOLVED:
+            raise ValidationFailedError(
+                "fields of this group were merged: undo the merge to change the decision",
+                {"field": "action", "reason": "merged"},
+            )
+        if action is GroupAction.CHOOSE_PRIMARY:
+            if record_uid is None or all(r.uid != record_uid for r in current.records):
+                raise ValidationFailedError(
+                    "recordUid must be a record of this group", {"field": "recordUid"}
+                )
+            self._matching.set_group_primary(workspace_id, group_id, record_uid, reason)
+            return self._matching.get_group(workspace_id, group_id)
+        if action in (GroupAction.IGNORE, GroupAction.REOPEN, GroupAction.KEEP_BOTH):
+            status = {
+                GroupAction.IGNORE: GroupStatus.IGNORED,
+                GroupAction.REOPEN: GroupStatus.OPEN,
+                GroupAction.KEEP_BOTH: GroupStatus.KEPT_BOTH,
+            }[action]
             self._matching.set_group_status(workspace_id, group_id, status, reason)
             return self._matching.get_group(workspace_id, group_id)
         if candidate_id is None:

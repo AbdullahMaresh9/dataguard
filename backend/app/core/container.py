@@ -15,6 +15,7 @@ from app.application.use_cases.files import FileService
 from app.application.use_cases.matching import MatchingService
 from app.application.use_cases.operations import OperationService
 from app.application.use_cases.quality_common import FieldService
+from app.application.use_cases.reconciliation import ReconciliationService
 from app.application.use_cases.save import FAULT_POINTS, SaveService
 from app.application.use_cases.validation import ValidationService
 from app.application.use_cases.workspaces import WorkspaceService
@@ -26,6 +27,7 @@ from app.infrastructure.database.file_store import SqliteFileRepository
 from app.infrastructure.database.integrity import SqliteIntegrityChecker
 from app.infrastructure.database.matching_store import SqliteMatchingRepository
 from app.infrastructure.database.quality_store import SqliteQualityRepository
+from app.infrastructure.database.reconciliation_store import SqliteReconciliationRepository
 from app.infrastructure.database.workspace_store import SqliteWorkspaceRepository
 from app.infrastructure.excel.engine import ExcelEngine
 from app.infrastructure.filesystem.workspace_files import LocalWorkspaceFiles
@@ -50,6 +52,7 @@ class Container:
     validation: ValidationService
     cleaning: CleaningService
     matching: MatchingService
+    reconciliation: ReconciliationService
     _repo: SqliteWorkspaceRepository
     _jobs: ThreadJobRunner
     shutdown_requested: bool = field(default=False)
@@ -115,7 +118,9 @@ def build_container(
         fault_hook=fault_hook or _env_fault_hook(settings),
         edits=edit_repo,
     )
-    operations = OperationService(repo, file_repo)
+    matching_repo = SqliteMatchingRepository(repo.workspace_db)
+    recon_repo = SqliteReconciliationRepository(repo.workspace_db)
+    operations = OperationService(repo, file_repo, matching_repo, recon_repo)
     quality = SqliteQualityRepository(repo.workspace_db)
     extra = (settings.dev_origin,) if settings.dev_origin else ()
     return Container(
@@ -131,9 +136,8 @@ def build_container(
         fields=FieldService(file_repo, quality),
         validation=ValidationService(file_repo, quality, jobs, operations),
         cleaning=CleaningService(file_repo, quality, jobs, operations),
-        matching=MatchingService(
-            file_repo, SqliteMatchingRepository(repo.workspace_db), quality, jobs, RapidFuzzEngine()
-        ),
+        matching=MatchingService(file_repo, matching_repo, quality, jobs, RapidFuzzEngine()),
+        reconciliation=ReconciliationService(file_repo, matching_repo, recon_repo),
         _repo=repo,
         _jobs=jobs,
     )

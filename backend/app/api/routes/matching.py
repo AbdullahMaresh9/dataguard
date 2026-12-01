@@ -220,5 +220,5 @@ def get_group(group_id: str, m: MatchingDep, svc: FilesDep) -> GroupDetailDto:
 def decide(group_id: str, body: GroupDecisionRequest, m: MatchingDep, svc: FilesDep) -> GroupDetailDto:
     ws = svc.locate("match_group", group_id)
     svc.open_workspace(ws, write=True)
-    detail = m.decide(ws, group_id, GroupAction(body.action), body.candidate_id, body.reason)
+    detail = m.decide(ws, group_id, GroupAction(body.action), body.candidate_id, body.reason, body.record_uid)
     return GroupDetailDto.of(detail)

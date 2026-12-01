@@ -32,12 +32,23 @@ from app.api.schemas.files import (
     WorksheetDetailDto,
     WorksheetDto,
 )
+from app.api.schemas.operations import (
+    AnyOperationRequest,
+    ApproveRequest,
+    ChoosePrimaryOperationRequest,
+    MergeOperationRequest,
+    OperationPage,
+    ReconcileOperationRequest,
+    RejectRequest,
+)
 from app.api.schemas.workspaces import JobAccepted
 from app.application.use_cases.files import FileService, UploadItem
 from app.application.use_cases.operations import CellSetItem, CellSetRequest, OperationService
 from app.application.use_cases.save import SaveService
 from app.core.config import API_VERSION
 from app.domain.entities.files import FileStatus
+from app.domain.entities.matching import GroupAction
+from app.domain.entities.operations import OperationFilter
 from app.domain.errors import FileTooLargeError, ValidationFailedError
 
 router = APIRouter(tags=["files"])
@@ -240,22 +251,111 @@ def get_cell(worksheet_id: str, ref: str, svc: FilesDep) -> CellDetailDto:
     operation_id="createOperation",
     tags=["operations"],
     responses={
-        409: {"description": "Blocked by a preservation risk, or risks need acknowledgement"},
+        409: {
+            "description": "Blocked by a preservation risk, risks need acknowledgement, or a differing "
+            "field has no source (UNRESOLVED_CONFLICT)"
+        },
         412: {"description": "If-Match does not match"},
         428: {"description": "If-Match missing"},
     },
 )
 def create_operation(
-    body: OperationRequest, ops: OpsDep, svc: FilesDep, revision: IfMatchDep, response: Response
+    body: AnyOperationRequest,
+    ops: OpsDep,
+    svc: FilesDep,
+    container: ContainerDep,
+    revision: IfMatchDep,
+    response: Response,
 ) -> OperationDto:
-    req = CellSetRequest(
-        items=tuple(CellSetItem(i.record_uid, i.col, i.new_value.to_domain()) for i in body.items),
-        reason=body.reason,
-        acknowledged=tuple(body.acknowledged_risks),
+    """``cell_set`` applies at once. ``merge_fields`` / ``reconcile_apply`` return a *previewed*
+    operation (impact + confirmationToken) that changes nothing until approved. ``keep_both`` /
+    ``mark_ignored`` / ``choose_primary`` are decisions on a match group: no cell changes."""
+    svc.open_workspace(body.workspace_id, write=True)
+    if isinstance(body, OperationRequest):
+        req = CellSetRequest(
+            items=tuple(CellSetItem(i.record_uid, i.col, i.new_value.to_domain()) for i in body.items),
+            reason=body.reason,
+            acknowledged=tuple(body.acknowledged_risks),
+        )
+        op = ops.cell_set(body.workspace_id, req, revision)
+        response.headers.update(etag(op.revision))
+        return OperationDto.of(op)
+    if isinstance(body, MergeOperationRequest | ReconcileOperationRequest):
+        preview = (
+            ops.merge_fields(body.workspace_id, body.to_domain(), revision)
+            if isinstance(body, MergeOperationRequest)
+            else ops.reconcile_apply(body.workspace_id, body.to_domain(), revision)
+        )
+        response.headers.update(etag(preview.operation.revision))
+        return OperationDto.preview(
+            preview.operation,
+            preview.items,
+            preview.cells_changed,
+            preview.risks,
+            preview.confirmation_token,
+        )
+    action = {
+        "keep_both": GroupAction.KEEP_BOTH,
+        "mark_ignored": GroupAction.IGNORE,
+        "choose_primary": GroupAction.CHOOSE_PRIMARY,
+    }[body.type]
+    record_uid = body.record_uid if isinstance(body, ChoosePrimaryOperationRequest) else None
+    detail = container.matching.decide(
+        body.workspace_id, body.match_group_id, action, None, body.reason, record_uid
     )
-    op = ops.cell_set(body.workspace_id, req, revision)
+    assert detail.group.decision_op_id is not None
+    op = ops.get(body.workspace_id, detail.group.decision_op_id)
     response.headers.update(etag(op.revision))
     return OperationDto.of(op)
+
+
+@router.post(
+    "/operations/{operation_id}/approve",
+    response_model=OperationDto,
+    operation_id="approveOperation",
+    tags=["operations"],
+    responses={409: {"description": "CONFIRMATION_MISMATCH: token wrong or data changed since the preview"}},
+)
+def approve_operation(
+    operation_id: str, body: ApproveRequest, ops: OpsDep, svc: FilesDep, response: Response
+) -> OperationDto:
+    ws = svc.locate("operation", operation_id)
+    svc.open_workspace(ws, write=True)
+    op = ops.approve(ws, operation_id, body.confirmation_token)
+    response.headers.update(etag(op.revision))
+    return OperationDto.of(op)
+
+
+@router.post(
+    "/operations/{operation_id}/reject",
+    response_model=OperationDto,
+    operation_id="rejectOperation",
+    tags=["operations"],
+)
+def reject_operation(operation_id: str, body: RejectRequest, ops: OpsDep, svc: FilesDep) -> OperationDto:
+    ws = svc.locate("operation", operation_id)
+    svc.open_workspace(ws, write=True)
+    return OperationDto.of(ops.reject(ws, operation_id, body.reason))
+
+
+@router.get(
+    "/workspaces/{workspace_id}/operations",
+    response_model=OperationPage,
+    operation_id="listOperations",
+    tags=["operations"],
+)
+def list_operations(
+    workspace_id: str,
+    ops: OpsDep,
+    svc: FilesDep,
+    page: PageDep,
+    status_: Annotated[str | None, Query(alias="status", max_length=20)] = None,
+    type_: Annotated[str | None, Query(alias="type", max_length=30)] = None,
+    file_id: Annotated[str | None, Query(alias="fileId", max_length=64)] = None,
+) -> OperationPage:
+    svc.open_workspace(workspace_id)
+    found = ops.list(workspace_id, OperationFilter(status_, type_, file_id), page)
+    return OperationPage(items=[OperationDto.of(o) for o in found.items], next_cursor=found.next_cursor)
 
 
 @router.get(

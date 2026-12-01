@@ -6,6 +6,7 @@ entry and the workspace revision bump (optimistic concurrency, If-Match).
 
 from __future__ import annotations
 
+import hmac
 import json
 from collections.abc import Callable, Sequence
 from typing import Any, cast
@@ -24,9 +25,17 @@ from app.domain.entities.files import (
     WorksheetColumn,
 )
 from app.domain.entities.inspection import SheetInfo
-from app.domain.entities.operations import NewOperation, Operation, PendingItem, RecordView
+from app.domain.entities.operations import (
+    NewOperation,
+    NewOperationItem,
+    Operation,
+    OperationFilter,
+    PendingItem,
+    RecordView,
+)
 from app.domain.errors import (
     ConcurrencyConflictError,
+    ConfirmationMismatchError,
     FileNotEditableError,
     NotFoundError,
     SaveInProgressError,
@@ -64,6 +73,8 @@ from app.infrastructure.database.models.matching import (
     MatchGroupRow,
     MatchingProfileRow,
     MatchingRunRow,
+    ReconciliationItemRow,
+    ReconciliationSessionRow,
 )
 from app.infrastructure.database.models.quality import (
     CanonicalFieldRow,
@@ -77,6 +88,7 @@ from app.infrastructure.database.models.quality import (
 )
 from app.infrastructure.database.models.workspace import WorkspaceRow
 from app.infrastructure.database.quality_links import link_proposals, resolve_issues
+from app.infrastructure.database.reconciliation_links import link_items, link_merge
 
 
 def dumps(value: Any) -> str:
@@ -134,6 +146,8 @@ _LOCATE: dict[str, Any] = {
     "matching_run": MatchingRunRow,
     "match_group": MatchGroupRow,
     "match_candidate": MatchCandidateRow,
+    "reconciliation_session": ReconciliationSessionRow,
+    "reconciliation_item": ReconciliationItemRow,
 }
 
 
@@ -670,121 +684,293 @@ class SqliteFileRepository:
 
     # ================================================================== operations
     def record_operation(self, workspace_id: str, op: NewOperation, expected_revision: int) -> Operation:
+        """Applies an operation immediately (no approval step needed)."""
         with self._db(workspace_id).write() as s:
             _check_revision(s, expected_revision)
             ws = s.execute(select(WorkspaceRow)).scalar_one()
-            records = {
-                r.uid: r
-                for r in s.execute(
-                    select(RecordRow).where(RecordRow.uid.in_([i.record_uid for i in op.items]))
-                ).scalars()
-            }
             now = utc_now_iso()
             ws.ops_seq += 1
-            op_id = new_id()
-            user_action = op.op_type != "compensation"
-            if user_action:  # a new edit ends the redo stack (ADR-037 undo/redo)
-                s.execute(
-                    update(OperationRow)
-                    .where(OperationRow.history_state == "undone")
-                    .values(history_state="dropped")
-                )
-            s.add(
-                OperationRow(
-                    id=op_id,
-                    history_state="done" if user_action else None,
-                    seq=ws.ops_seq,
-                    op_type=op.op_type,
-                    status="applied",
-                    destructive=0,
-                    approval="approved" if op.acknowledged else "not_required",
-                    approved_by="local-user" if op.acknowledged else None,
-                    approved_at=now if op.acknowledged else None,
-                    reason=op.reason,
-                    source_context_json=dumps({"acknowledged": [f.code for f in op.acknowledged]})
-                    if op.acknowledged
-                    else None,
-                    created_at=now,
-                    applied_at=now,
-                )
-            )
-            s.flush()
-            item_rows: list[dict[str, Any]] = []
-            audits: list[AuditEvent] = []
-            for seq, item in enumerate(op.items, start=1):
-                rec = records.get(item.record_uid)
-                if rec is None:
-                    raise NotFoundError("record not found", {"recordUid": item.record_uid})
-                current = json.loads(rec.current_values)
-                while len(current) < item.col:
-                    current.append(None)
-                stored = current[item.col - 1]
-                old_now = cell_from_dict(stored) if stored is not None else None
-                if not _same(old_now, item.old):  # changed after the client read it
-                    raise ConcurrencyConflictError(ws.revision)
-                new_dict = cell_to_dict(item.new)
-                if item.new.t == "z" and item.new.style is None:
-                    new_dict = cell_to_dict(CellValue("z", style=old_now.style if old_now else None))
-                elif old_now is not None and old_now.style is not None and "s" not in new_dict:
-                    new_dict["s"] = old_now.style
-                current[item.col - 1] = new_dict
-                while current and current[-1] is None:
-                    current.pop()
-                rec.current_values = dumps(current)
-                rec.search_text = search_text(cell_from_dict(c) if c else None for c in current)
-                ref = cell_ref(item.row, item.col)
-                item_rows.append(
-                    {
-                        "id": new_id(),
-                        "operation_id": op_id,
-                        "item_seq": seq,
-                        "kind": "cell_set",
-                        "source_file_id": item.file_id,
-                        "worksheet_id": item.worksheet_id,
-                        "record_uid": item.record_uid,
-                        "col_index": item.col,
-                        "location_json": dumps(
-                            {"sheet": item.sheet_name, "row": item.row, "col": item.col, "ref": ref}
-                        ),
-                        "old_value": dumps(cell_to_dict(item.old) if item.old else {"t": "z"}),
-                        "new_value": dumps(new_dict),
-                        "status": "applied",
-                    }
-                )
-                audits.append(
-                    AuditEvent(
-                        event_type="operation.applied",
-                        operation_id=op_id,
-                        source_file_id=item.file_id,
-                        worksheet_name=item.sheet_name,
-                        location=ref,
-                        old_value=_audit_text(item.old),
-                        new_value=_audit_text(item.new),
-                        reason=op.reason,
-                        approval_status="approved" if op.acknowledged else "not_required",
-                    )
-                )
-            s.flush()  # record updates
-            if item_rows:
-                s.execute(insert(OperationItemRow), item_rows)
-            append_audit_many(s, audits, at=now)
-            if op.proposal_ids:
-                link_proposals(s, op_id, op.proposal_ids, now)
-            if op.issue_ids:
-                resolve_issues(s, op_id, op.issue_ids)
-            revision = _bump(s)
-            return Operation(
-                id=op_id,
+            row = OperationRow(
+                id=new_id(),
                 seq=ws.ops_seq,
                 op_type=op.op_type,
                 status="applied",
+                destructive=int(op.destructive),
                 approval="approved" if op.acknowledged else "not_required",
+                approved_by="local-user" if op.acknowledged else None,
+                approved_at=now if op.acknowledged else None,
                 reason=op.reason,
-                file_id=op.items[0].file_id if op.items else None,
-                item_count=len(op.items),
+                source_context_json=_op_context(op),
                 created_at=now,
-                revision=revision,
+                applied_at=now,
             )
+            s.add(row)
+            s.flush()
+            self._apply(s, row, op, now)
+            revision = _bump(s)
+            return _operation(row, op.items[0].file_id if op.items else None, len(op.items), revision)
+
+    def _apply(self, s: Session, row: OperationRow, op: NewOperation, now: str) -> None:
+        """Writes the cells of ``op`` (old values re-checked) and links what it resolves."""
+        ws = s.execute(select(WorkspaceRow)).scalar_one()
+        user_action = op.op_type != "compensation"
+        row.history_state = "done" if user_action else None
+        if user_action:  # a new edit ends the redo stack (ADR-037 undo/redo)
+            s.execute(
+                update(OperationRow)
+                .where(OperationRow.history_state == "undone", OperationRow.id != row.id)
+                .values(history_state="dropped")
+            )
+        records = {
+            r.uid: r
+            for r in s.execute(
+                select(RecordRow).where(RecordRow.uid.in_([i.record_uid for i in op.items]))
+            ).scalars()
+        }
+        approval = row.approval
+        item_rows: list[dict[str, Any]] = []
+        audits: list[AuditEvent] = []
+        for seq, item in enumerate(op.items, start=1):
+            rec = records.get(item.record_uid)
+            if rec is None:
+                raise NotFoundError("record not found", {"recordUid": item.record_uid})
+            current = json.loads(rec.current_values)
+            while len(current) < item.col:
+                current.append(None)
+            stored = current[item.col - 1]
+            old_now = cell_from_dict(stored) if stored is not None else None
+            if not _same(old_now, item.old):  # changed after the client read it
+                raise ConcurrencyConflictError(ws.revision)
+            new_dict = cell_to_dict(item.new)
+            if item.new.t == "z" and item.new.style is None:
+                new_dict = cell_to_dict(CellValue("z", style=old_now.style if old_now else None))
+            elif old_now is not None and old_now.style is not None and "s" not in new_dict:
+                new_dict["s"] = old_now.style
+            current[item.col - 1] = new_dict
+            while current and current[-1] is None:
+                current.pop()
+            rec.current_values = dumps(current)
+            rec.search_text = search_text(cell_from_dict(c) if c else None for c in current)
+            ref = cell_ref(item.row, item.col)
+            item_rows.append(
+                {
+                    "id": new_id(),
+                    "operation_id": row.id,
+                    "item_seq": seq,
+                    "kind": "cell_set",
+                    "source_file_id": item.file_id,
+                    "worksheet_id": item.worksheet_id,
+                    "record_uid": item.record_uid,
+                    "col_index": item.col,
+                    "location_json": dumps(
+                        {"sheet": item.sheet_name, "row": item.row, "col": item.col, "ref": ref}
+                    ),
+                    "old_value": dumps(cell_to_dict(item.old) if item.old else {"t": "z"}),
+                    "new_value": dumps(new_dict),
+                    "status": "applied",
+                }
+            )
+            audits.append(
+                AuditEvent(
+                    event_type="operation.applied",
+                    operation_id=row.id,
+                    source_file_id=item.file_id,
+                    worksheet_name=item.sheet_name,
+                    location=ref,
+                    old_value=_audit_text(item.old),
+                    new_value=_audit_text(item.new),
+                    reason=op.reason,
+                    approval_status=approval,
+                    detail={"opType": op.op_type} if op.op_type != "cell_set" else None,
+                )
+            )
+        s.flush()  # record updates
+        if item_rows:
+            s.execute(insert(OperationItemRow), item_rows)
+        append_audit_many(s, audits, at=now)
+        if op.proposal_ids:
+            link_proposals(s, row.id, op.proposal_ids, now)
+        if op.issue_ids:
+            resolve_issues(s, row.id, op.issue_ids)
+        if op.group_id is not None:
+            link_merge(s, row.id, op.group_id, op.primary_record_uid, now)
+        if op.reconciliation_item_ids:
+            link_items(s, row.id, op.reconciliation_item_ids, now)
+
+    def preview_operation(
+        self, workspace_id: str, op: NewOperation, token_hash: str, expected_revision: int
+    ) -> Operation:
+        """Stores a planned operation awaiting approval. Nothing is written to records or
+        operation_items until it is approved, so save/undo never see it; the revision stays."""
+        with self._db(workspace_id).write() as s:
+            _check_revision(s, expected_revision)
+            ws = s.execute(select(WorkspaceRow)).scalar_one()
+            self._check_old_values(s, op, ws.revision)
+            now = utc_now_iso()
+            ws.ops_seq += 1
+            file_id = op.items[0].file_id if op.items else None
+            row = OperationRow(
+                id=new_id(),
+                seq=ws.ops_seq,
+                op_type=op.op_type,
+                status="previewed",
+                destructive=int(op.destructive),
+                approval="pending",
+                confirmation_token_hash=token_hash,
+                reason=op.reason,
+                source_context_json=dumps(
+                    {
+                        **json.loads(_op_context(op) or "{}"),
+                        "revision": expected_revision,
+                        "fileId": file_id,
+                        "plan": [_plan_item(i) for i in op.items],
+                    }
+                ),
+                created_at=now,
+            )
+            s.add(row)
+            append_audit(
+                s,
+                AuditEvent(
+                    event_type="operation.previewed",
+                    operation_id=row.id,
+                    source_file_id=file_id,
+                    reason=op.reason,
+                    approval_status="pending",
+                    detail={"opType": op.op_type, "cells": len(op.items), "destructive": op.destructive},
+                ),
+            )
+            return _operation(row, file_id, len(op.items), ws.revision)
+
+    @staticmethod
+    def _check_old_values(s: Session, op: NewOperation, revision: int) -> None:
+        records = {
+            r.uid: r
+            for r in s.execute(
+                select(RecordRow).where(RecordRow.uid.in_([i.record_uid for i in op.items]))
+            ).scalars()
+        }
+        for item in op.items:
+            rec = records.get(item.record_uid)
+            if rec is None:
+                raise NotFoundError("record not found", {"recordUid": item.record_uid})
+            current = json.loads(rec.current_values)
+            stored = current[item.col - 1] if item.col <= len(current) else None
+            if not _same(cell_from_dict(stored) if stored is not None else None, item.old):
+                raise ConcurrencyConflictError(revision)
+
+    def approve_operation(self, workspace_id: str, operation_id: str, token_hash: str) -> Operation:
+        with self._db(workspace_id).write() as s:
+            row = self._pending_operation(s, operation_id)
+            ctx = json.loads(row.source_context_json or "{}")
+            revision = s.execute(select(WorkspaceRow.revision)).scalar_one()
+            if not hmac.compare_digest(row.confirmation_token_hash or "", token_hash):
+                raise ConfirmationMismatchError(
+                    "confirmation token does not match this preview", {"operationId": operation_id}
+                )
+            if revision != ctx.get("revision"):  # anything changed since the preview
+                raise ConfirmationMismatchError(
+                    "data changed after the preview; preview again",
+                    {"operationId": operation_id, "reason": "revision_changed"},
+                )
+            items = tuple(_unplan_item(d) for d in ctx.get("plan", []))
+            op = NewOperation(
+                op_type=row.op_type,
+                reason=row.reason,
+                items=items,
+                destructive=bool(row.destructive),
+                group_id=ctx.get("groupId"),
+                primary_record_uid=ctx.get("primaryRecordUid"),
+                reconciliation_item_ids=tuple(ctx.get("reconciliationItemIds", [])),
+            )
+            now = utc_now_iso()
+            row.status = "applied"
+            row.approval = "approved"
+            row.approved_by = "local-user"
+            row.approved_at = now
+            row.applied_at = now
+            row.confirmation_token_hash = None  # single use
+            ctx.pop("plan", None)
+            row.source_context_json = dumps(ctx)
+            self._apply(s, row, op, now)
+            revision = _bump(s)
+            return _operation(row, ctx.get("fileId"), len(items), revision)
+
+    def reject_operation(self, workspace_id: str, operation_id: str, reason: str | None) -> Operation:
+        with self._db(workspace_id).write() as s:
+            row = self._pending_operation(s, operation_id)
+            ctx = json.loads(row.source_context_json or "{}")
+            row.status = "rejected"
+            row.approval = "rejected"
+            row.confirmation_token_hash = None
+            append_audit(
+                s,
+                AuditEvent(
+                    event_type="operation.rejected",
+                    operation_id=row.id,
+                    source_file_id=ctx.get("fileId"),
+                    reason=reason,
+                    approval_status="rejected",
+                    detail={"opType": row.op_type},
+                ),
+            )
+            revision = s.execute(select(WorkspaceRow.revision)).scalar_one()
+            return _operation(row, ctx.get("fileId"), len(ctx.get("plan", [])), revision)
+
+    @staticmethod
+    def _pending_operation(s: Session, operation_id: str) -> OperationRow:
+        row = s.get(OperationRow, operation_id)
+        if row is None:
+            raise NotFoundError("operation not found", {"operationId": operation_id})
+        if row.status != "previewed":
+            raise ValidationFailedError(
+                "operation is not waiting for approval",
+                {"field": "operationId", "reason": "not_previewed", "status": row.status},
+            )
+        return row
+
+    def operation_preview_items(self, workspace_id: str, operation_id: str) -> list[NewOperationItem]:
+        with self._db(workspace_id).read() as s:
+            row = s.get(OperationRow, operation_id)
+            if row is None:
+                raise NotFoundError("operation not found", {"operationId": operation_id})
+            ctx = json.loads(row.source_context_json or "{}")
+            return [_unplan_item(d) for d in ctx.get("plan", [])]
+
+    def list_operations(self, workspace_id: str, flt: OperationFilter, page: PageRequest) -> Page[Operation]:
+        with self._db(workspace_id).read() as s:
+            files = (
+                select(
+                    OperationItemRow.operation_id.label("op_id"),
+                    func.min(OperationItemRow.source_file_id).label("file_id"),
+                    func.count().label("n"),
+                )
+                .group_by(OperationItemRow.operation_id)
+                .subquery()
+            )
+            q = select(OperationRow, files.c.file_id, files.c.n).outerjoin(
+                files, files.c.op_id == OperationRow.id
+            )
+            if flt.status:
+                q = q.where(OperationRow.status == flt.status)
+            if flt.op_type:
+                q = q.where(OperationRow.op_type == flt.op_type)
+            if flt.file_id:
+                q = q.where(
+                    (files.c.file_id == flt.file_id)
+                    | (func.json_extract(OperationRow.source_context_json, "$.fileId") == flt.file_id)
+                )
+            if page.cursor:
+                q = q.where(OperationRow.seq < int(page.cursor))
+            rows = s.execute(q.order_by(OperationRow.seq.desc()).limit(page.limit + 1)).all()
+            revision = s.execute(select(WorkspaceRow.revision)).scalar_one()
+            items: list[Operation] = []
+            for row, file_id, n in rows[: page.limit]:
+                ctx = json.loads(row.source_context_json or "{}")
+                count = int(n) if n else len(ctx.get("plan", []))
+                items.append(_operation(row, file_id or ctx.get("fileId"), count, revision))
+            more = len(rows) > page.limit
+            return Page(items=items, next_cursor=str(items[-1].seq) if more and items else None)
 
     def get_operation(self, workspace_id: str, operation_id: str) -> Operation:
         with self._db(workspace_id).read() as s:
@@ -801,18 +987,12 @@ class SqliteFileRepository:
                 .all()
             )
             revision = s.execute(select(WorkspaceRow.revision)).scalar_one()
-            return Operation(
-                id=row.id,
-                seq=row.seq,
-                op_type=row.op_type,
-                status=row.status,
-                approval=row.approval,
-                reason=row.reason,
-                file_id=items[0] if items else None,
-                item_count=len(items),
-                created_at=row.created_at,
-                revision=revision,
-                save_id=row.save_id,
+            ctx = json.loads(row.source_context_json or "{}")
+            return _operation(
+                row,
+                items[0] if items else ctx.get("fileId"),
+                len(items) or len(ctx.get("plan", [])),
+                revision,
             )
 
     def pending_items(self, workspace_id: str, file_id: str) -> list[PendingItem]:
@@ -1089,6 +1269,63 @@ def _same(a: CellValue | None, b: CellValue | None) -> bool:
         return a_empty and b_empty
     assert a is not None and b is not None
     return a.same_content(b)
+
+
+def _operation(row: OperationRow, file_id: str | None, count: int, revision: int) -> Operation:
+    return Operation(
+        id=row.id,
+        seq=row.seq,
+        op_type=row.op_type,
+        status=row.status,
+        approval=row.approval,
+        reason=row.reason,
+        file_id=file_id,
+        item_count=count,
+        created_at=row.created_at,
+        revision=revision,
+        save_id=row.save_id,
+        destructive=bool(row.destructive),
+        applied_at=row.applied_at,
+    )
+
+
+def _op_context(op: NewOperation) -> str | None:
+    ctx: dict[str, Any] = dict(op.context or {})
+    if op.acknowledged:
+        ctx["acknowledged"] = [f.code for f in op.acknowledged]
+    if op.group_id is not None:
+        ctx["groupId"] = op.group_id
+    if op.primary_record_uid is not None:
+        ctx["primaryRecordUid"] = op.primary_record_uid
+    if op.reconciliation_item_ids:
+        ctx["reconciliationItemIds"] = list(op.reconciliation_item_ids)
+    return dumps(ctx) if ctx else None
+
+
+def _plan_item(i: NewOperationItem) -> dict[str, Any]:
+    return {
+        "fileId": i.file_id,
+        "worksheetId": i.worksheet_id,
+        "sheet": i.sheet_name,
+        "recordUid": i.record_uid,
+        "row": i.row,
+        "col": i.col,
+        "old": cell_to_dict(i.old) if i.old is not None else None,
+        "new": cell_to_dict(i.new),
+    }
+
+
+def _unplan_item(d: dict[str, Any]) -> NewOperationItem:
+    return NewOperationItem(
+        file_id=d["fileId"],
+        worksheet_id=d["worksheetId"],
+        sheet_name=d["sheet"],
+        record_uid=d["recordUid"],
+        row=d["row"],
+        col=d["col"],
+        old=cell_from_dict(d["old"]) if d["old"] is not None else None,
+        new=cell_from_dict(d["new"]),
+    )
 
 
 def _audit_text(value: CellValue | None) -> str | None:

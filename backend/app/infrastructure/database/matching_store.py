@@ -63,6 +63,7 @@ from app.infrastructure.database.models.matching import (
     MatchingRuleRow,
     MatchingRunRow,
 )
+from app.infrastructure.database.reconciliation_links import record_decision
 
 _CHUNK = 900  # IN (...) lookups under SQLite's bound-parameter limit
 _INSERT_BATCH = 5_000
@@ -264,6 +265,11 @@ class SqliteMatchingRepository:
             stats=json.loads(r.stats_json),
             started_at=r.started_at,
             finished_at=r.finished_at,
+            field_map=tuple(
+                (int(f["sourceCol"]), int(f["targetCol"] if f.get("targetCol") else f["sourceCol"]))
+                for f in snapshot.get("fields", [])
+                if f.get("sourceCol")
+            ),
         )
 
     @staticmethod
@@ -377,7 +383,7 @@ class SqliteMatchingRepository:
                         "left_count": g.left_count,
                         "right_count": g.right_count,
                         "candidate_count": len(g.candidates),
-                        "cohesion_flag": None,
+                        "cohesion_flag": g.cohesion,
                         "status": GroupStatus.OPEN.value,
                         "status_reason": None,
                         "decided_at": None,
@@ -467,6 +473,10 @@ class SqliteMatchingRepository:
             candidate_count=r.candidate_count,
             status=GroupStatus(r.status),
             best=best,
+            cohesion=r.cohesion_flag,
+            primary_record_uid=r.primary_record_uid,
+            status_reason=r.status_reason,
+            decision_op_id=r.decision_op_id,
         )
 
     def list_groups(
@@ -577,16 +587,54 @@ class SqliteMatchingRepository:
             row.status = status.value
             row.status_reason = reason
             row.decided_at = utc_now_iso() if status is not GroupStatus.OPEN else None
+            op_type = {GroupStatus.IGNORED: "mark_ignored", GroupStatus.KEPT_BOTH: "keep_both"}.get(status)
+            row.decision_op_id = (
+                record_decision(s, op_type, reason, {"groupId": group_id, "runId": row.run_id})
+                if op_type
+                else None
+            )
+            if status is GroupStatus.OPEN:
+                row.primary_record_uid = None
             append_audit(
                 s,
                 AuditEvent(
                     event_type="matching.group_decided",
+                    operation_id=row.decision_op_id,
                     old_value=old,
                     new_value=status.value,
                     detail={"groupId": group_id, "runId": row.run_id, "reason": reason},
                 ),
             )
             return self._group(row, None)
+
+    def set_group_primary(
+        self, workspace_id: str, group_id: str, record_uid: str, reason: str | None
+    ) -> None:
+        with self._db(workspace_id).write() as s:
+            row = s.get(MatchGroupRow, group_id)
+            if row is None:
+                raise NotFoundError("group not found", {"groupId": group_id})
+            self._require_current(s, row.run_id)
+            old = row.primary_record_uid
+            row.primary_record_uid = record_uid
+            row.decided_at = utc_now_iso()
+            op_id = record_decision(
+                s,
+                "choose_primary",
+                reason,
+                {"groupId": group_id, "runId": row.run_id, "recordUid": record_uid},
+            )
+            row.decision_op_id = op_id
+            append_audit(
+                s,
+                AuditEvent(
+                    event_type="matching.primary_chosen",
+                    operation_id=op_id,
+                    old_value=old,
+                    new_value=record_uid,
+                    detail={"groupId": group_id, "runId": row.run_id, "reason": reason},
+                ),
+            )
 
     def set_candidate_status(
         self, workspace_id: str, candidate_id: str, status: CandidateStatus, reason: str | None

@@ -217,6 +217,23 @@ class RapidFuzzEngine:
         return np.concatenate(out) if out else np.zeros(0, dtype=np.int64)
 
     # ------------------------------------------------------------------ scoring
+    def similarities(
+        self, spec: MatchSpec, pairs: Sequence[tuple[int, int]]
+    ) -> list[tuple[float | None, ...]]:
+        """Raw per-field similarities of the given pairs, unfiltered (cluster cohesion checks)."""
+        left_idx = np.fromiter((a for a, _ in pairs), dtype=np.int64, count=len(pairs))
+        right_idx = np.fromiter((b for _, b in pairs), dtype=np.int64, count=len(pairs))
+        right_cols = spec.left if spec.right is None else spec.right
+        prepared = [_FieldArrays(f, spec.left[i], right_cols[i]) for i, f in enumerate(spec.fields)]
+        out: list[tuple[float | None, ...]] = []
+        for start in range(0, len(left_idx), SCORE_CHUNK):
+            li = left_idx[start : start + SCORE_CHUNK]
+            ri = right_idx[start : start + SCORE_CHUNK]
+            results = [fa.similarities(li, ri) for fa in prepared]
+            for pos in range(len(li)):
+                out.append(tuple(float(s[pos]) if p[pos] else None for s, p in results))
+        return out
+
     def _score(
         self,
         spec: MatchSpec,

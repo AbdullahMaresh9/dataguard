@@ -21,7 +21,8 @@ from app.domain.value_objects.cell import CellValue
 class GroupStatus(StrEnum):
     OPEN = "open"
     IGNORED = "ignored"
-    # Phase 7 (reconciliation) adds kept_both / resolved / split.
+    KEPT_BOTH = "kept_both"  # the records are different entities: keep both (a decision only)
+    RESOLVED = "resolved"  # fields merged into the primary record (``merge_fields``)
 
 
 class CandidateStatus(StrEnum):
@@ -36,6 +37,8 @@ class GroupAction(StrEnum):
     CONFIRM_PAIR = "confirm_pair"
     REJECT_PAIR = "reject_pair"
     RESET_PAIR = "reset_pair"
+    KEEP_BOTH = "keep_both"
+    CHOOSE_PRIMARY = "choose_primary"  # needs ``recordUid``; ``reopen`` clears it
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,6 +81,7 @@ class MatchingRun:
     stats: dict[str, Any]
     started_at: str
     finished_at: str | None
+    field_map: tuple[tuple[int, int], ...] = ()  # (source col, target col) of the profile fields
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,6 +106,7 @@ class NewGroup:
     left_count: int
     right_count: int
     candidates: tuple[NewCandidate, ...]
+    cohesion: str | None = None  # duplicate clusters of 3+ records: "ok" / "low_cohesion"
 
 
 @dataclass(frozen=True, slots=True)
@@ -142,6 +147,10 @@ class MatchGroup:
     candidate_count: int
     status: GroupStatus
     best: Candidate | None
+    cohesion: str | None = None
+    primary_record_uid: str | None = None
+    status_reason: str | None = None
+    decision_op_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

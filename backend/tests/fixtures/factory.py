@@ -434,3 +434,52 @@ def matching_pair(path: Path) -> Path:
 
 
 BUILDERS["matching_pair.xlsx"] = matching_pair
+
+
+def matching_files(left_path: Path, right_path: Path) -> tuple[Path, Path]:
+    """The matching pair as two separate workbooks (cross-file merge / reconciliation)."""
+    for path, name, headers, data in (
+        (left_path, "الطلاب", MATCH_LEFT_HEADERS, MATCH_LEFT),
+        (right_path, "السجل", MATCH_RIGHT_HEADERS, MATCH_RIGHT),
+    ):
+        wb = _wb(path)
+        text = wb.add_format({"num_format": "@"})
+        sheet = wb.add_worksheet(name)
+        sheet.right_to_left()
+        sheet.write_row(0, 0, headers)
+        for r, row in enumerate(data, start=1):
+            for c, value in enumerate(row):
+                if value:
+                    sheet.write_string(r, c, value, text)
+        wb.close()
+    return left_path, right_path
+
+
+DUP_HEADERS = ["الرقم الوطني", "الاسم", "الهاتف", "المدينة", "ملاحظات"]
+# (id, name, phone, city, note) — rows 2..
+DUP_ROWS = [
+    ("1001", "أحمد محمد علي", "0771234567", "عدن", ""),  # 2
+    ("1001", "أحمد محمد علي", "0771234567", "عدن", ""),  # 3: exact copy of 2
+    ("1002", "فاطمة عبد الله صالح", "0772345678", "صنعاء", "قديم"),  # 4
+    ("1002", "فاطمه عبدالله صالح", "", "صنعاء", "جديد"),  # 5: same ID, phone missing, note differs
+    ("2001", "خالد عمر سالم", "0773333333", "تعز", ""),  # 6
+    ("2002", "سالم يحيى ناصر", "0774444444", "إب", ""),  # 7: unique
+]
+
+
+def duplicates(path: Path) -> Path:
+    """One sheet with duplicate records: an exact copy and a by-ID duplicate with differences."""
+    wb = _wb(path)
+    text = wb.add_format({"num_format": "@"})
+    sheet = wb.add_worksheet("المسجلون")
+    sheet.right_to_left()
+    sheet.write_row(0, 0, DUP_HEADERS)
+    for r, row in enumerate(DUP_ROWS, start=1):
+        for c, value in enumerate(row):
+            if value:
+                sheet.write_string(r, c, value, text)
+    wb.close()
+    return path
+
+
+BUILDERS["duplicates.xlsx"] = duplicates

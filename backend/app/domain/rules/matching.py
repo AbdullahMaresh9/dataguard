@@ -647,6 +647,48 @@ def group_pairs(pairs: Sequence[tuple[int, int]], self_match: bool) -> list[Pair
     return groups
 
 
+class DuplicateKind(StrEnum):
+    """What makes two records look like the same entity (FR-07.02), strongest first."""
+
+    EXACT = "exact"  # every compared field equal and present
+    BY_ID = "by_id"  # an identifier field present on both sides and equal
+    PARTIAL = "partial"  # every field present on both sides is equal, some are missing
+    FUZZY = "fuzzy"  # similar, not equal
+
+
+def duplicate_kind(
+    classification: MatchClass, score: float, reasons: Sequence[Mapping[str, Any]]
+) -> DuplicateKind:
+    """Classifies a stored candidate from its classification, score and per-field reasons."""
+    if classification is MatchClass.EXACT:
+        return DuplicateKind.EXACT
+    for r in reasons:
+        if (
+            r.get("comparator") == Comparator.IDENTIFIER.value
+            and r.get("present")
+            and (r.get("similarity") or 0) >= 1
+        ):
+            return DuplicateKind.BY_ID
+    if score >= 100 and any(not r.get("present") for r in reasons):
+        return DuplicateKind.PARTIAL
+    return DuplicateKind.FUZZY
+
+
+COHESION_OK = "ok"
+COHESION_LOW = "low_cohesion"
+COHESION_MAX_RECORDS = 200  # larger clusters are flagged without the all-pairs check
+
+
+def cohesion_flag(min_internal_score: float | None, records: int, thresholds: Thresholds) -> str | None:
+    """A cluster of three or more records is cohesive when *every* pair inside it scores at least
+    Medium, not only the chain of candidates that joined it (A~B, B~C but A!~C is low)."""
+    if records < 3:
+        return None
+    if min_internal_score is None or records > COHESION_MAX_RECORDS:
+        return COHESION_LOW
+    return COHESION_OK if min_internal_score >= thresholds.medium else COHESION_LOW
+
+
 def group_class(classes: Iterable[MatchClass]) -> MatchClass:
     """The group shows its strongest candidate; a conflict anywhere makes it conflicting."""
     items = list(classes)

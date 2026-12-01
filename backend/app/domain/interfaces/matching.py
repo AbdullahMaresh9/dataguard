@@ -70,6 +70,12 @@ class MatchEngine(Protocol):
         """Blocking + scoring. ``cancel`` raises when the job is cancelled."""
         ...
 
+    def similarities(
+        self, spec: MatchSpec, pairs: Sequence[tuple[int, int]]
+    ) -> list[tuple[float | None, ...]]:
+        """Per-field similarities (None = missing) of explicit (left, right) record pairs."""
+        ...
+
 
 class MatchingRepository(Protocol):
     # profiles
@@ -118,6 +124,10 @@ class MatchingRepository(Protocol):
     def set_group_status(
         self, workspace_id: str, group_id: str, status: GroupStatus, reason: str | None
     ) -> MatchGroup: ...
+
+    def set_group_primary(
+        self, workspace_id: str, group_id: str, record_uid: str, reason: str | None
+    ) -> None: ...
 
     def set_candidate_status(
         self, workspace_id: str, candidate_id: str, status: CandidateStatus, reason: str | None

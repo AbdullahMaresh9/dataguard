@@ -4,16 +4,25 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import Any
 
 from app.domain.entities.files import RiskFlag
 from app.domain.value_objects.cell import CellValue
 
 
 class OperationStatus(StrEnum):
+    PREVIEWED = "previewed"  # waiting for approval; no cell has changed yet
     APPLIED = "applied"
     COMMITTED = "committed"
     FAILED = "failed"
     REVERTED = "reverted"
+    REJECTED = "rejected"
+
+
+# Writes cells (surgical patch of the primary/target record only, SCOPE §4).
+CELL_OP_TYPES = frozenset({"cell_set", "cleaning_apply", "merge_fields", "reconcile_apply"})
+# Decisions recorded for the audit trail only: no cell changes, no undo entry.
+DECISION_OP_TYPES = frozenset({"keep_both", "mark_ignored", "choose_primary"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,6 +62,19 @@ class NewOperation:
     # transaction) and validation issues it fixes (marked ``resolved``).
     proposal_ids: tuple[str, ...] = ()
     issue_ids: tuple[str, ...] = ()
+    # Phase 7: overwrites non-empty cells (merge/reconcile) -> preview + approval first.
+    destructive: bool = False
+    group_id: str | None = None  # merge_fields: the match group it resolves
+    primary_record_uid: str | None = None
+    reconciliation_item_ids: tuple[str, ...] = ()
+    context: dict[str, Any] | None = None  # who/what the values came from (FR-09.06)
+
+
+@dataclass(frozen=True, slots=True)
+class OperationFilter:
+    status: str | None = None
+    op_type: str | None = None
+    file_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,6 +90,8 @@ class Operation:
     created_at: str
     revision: int
     save_id: str | None = None
+    destructive: bool = False
+    applied_at: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

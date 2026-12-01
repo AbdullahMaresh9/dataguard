@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal, get_args
+from typing import Any, Literal, cast, get_args
 
 from pydantic import Field
 
@@ -15,6 +15,7 @@ from app.domain.entities.matching import (
     GroupAction,
     GroupCounts,
     GroupDetail,
+    GroupStatus,
     MatchGroup,
     MatchingProfile,
     MatchingRun,
@@ -28,6 +29,7 @@ from app.domain.rules.matching import (
     BlockMethod,
     Comparator,
     ConflictPolicy,
+    DuplicateKind,
     FieldRole,
     GroupType,
     MatchClass,
@@ -35,6 +37,7 @@ from app.domain.rules.matching import (
     MissingPolicy,
     Normalization,
     Thresholds,
+    duplicate_kind,
 )
 
 ComparatorDto = Literal[
@@ -54,14 +57,20 @@ ConflictDto = Literal["none", "conflict_if_different"]
 BlockMethodDto = Literal["exact", "first_token", "last_token", "prefix"]
 MatchClassDto = Literal["exact", "high", "medium", "low", "none", "conflicting"]
 GroupTypeDto = Literal["pair", "one_to_many", "many_to_one", "many_to_many", "duplicate_cluster"]
-GroupStatusDto = Literal["open", "ignored"]
+GroupStatusDto = Literal["open", "ignored", "kept_both", "resolved"]
+DuplicateKindDto = Literal["exact", "by_id", "partial", "fuzzy"]
+CohesionDto = Literal["ok", "low_cohesion"]
 CandidateStatusDto = Literal["candidate", "confirmed", "rejected"]
-GroupActionDto = Literal["ignore", "reopen", "confirm_pair", "reject_pair", "reset_pair"]
+GroupActionDto = Literal[
+    "ignore", "reopen", "confirm_pair", "reject_pair", "reset_pair", "keep_both", "choose_primary"
+]
 
 assert set(get_args(ComparatorDto)) == {c.value for c in Comparator}
 assert set(get_args(MatchClassDto)) == {c.value for c in MatchClass}
 assert set(get_args(GroupTypeDto)) == {g.value for g in GroupType}
 assert set(get_args(GroupActionDto)) == {a.value for a in GroupAction}
+assert set(get_args(GroupStatusDto)) == {s.value for s in GroupStatus}
+assert set(get_args(DuplicateKindDto)) == {k.value for k in DuplicateKind}
 
 
 class NormalizationDto(ApiModel):
@@ -351,6 +360,7 @@ class CandidateDto(ApiModel):
     reasons: list[FieldReasonDto]
     flags: list[str]
     status: CandidateStatusDto
+    duplicate_kind: DuplicateKindDto
 
     @classmethod
     def of(cls, c: Candidate) -> CandidateDto:
@@ -365,6 +375,7 @@ class CandidateDto(ApiModel):
             reasons=[FieldReasonDto.model_validate(r) for r in c.reasons],
             flags=list(c.flags),
             status=c.status.value,
+            duplicate_kind=duplicate_kind(c.classification, c.score, c.reasons).value,
         )
 
 
@@ -380,6 +391,10 @@ class MatchGroupDto(ApiModel):
     candidate_count: int
     status: GroupStatusDto
     best: CandidateDto | None
+    cohesion: CohesionDto | None
+    primary_record_uid: str | None
+    status_reason: str | None
+    decision_op_id: str | None
 
     @classmethod
     def of(cls, g: MatchGroup) -> MatchGroupDto:
@@ -395,6 +410,10 @@ class MatchGroupDto(ApiModel):
             candidate_count=g.candidate_count,
             status=g.status.value,
             best=CandidateDto.of(g.best) if g.best else None,
+            cohesion=cast("CohesionDto | None", g.cohesion),
+            primary_record_uid=g.primary_record_uid,
+            status_reason=g.status_reason,
+            decision_op_id=g.decision_op_id,
         )
 
 
@@ -452,4 +471,5 @@ class GroupDetailDto(ApiModel):
 class GroupDecisionRequest(ApiModel):
     action: GroupActionDto
     candidate_id: str | None = Field(default=None, max_length=64)
+    record_uid: str | None = Field(default=None, max_length=64)
     reason: str | None = Field(default=None, max_length=500)

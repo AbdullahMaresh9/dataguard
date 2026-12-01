@@ -116,6 +116,21 @@
         "title": "ApplySuggestionRequest",
         "type": "object"
       },
+      "ApproveRequest": {
+        "properties": {
+          "confirmationToken": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Confirmationtoken",
+            "type": "string"
+          }
+        },
+        "required": [
+          "confirmationToken"
+        ],
+        "title": "ApproveRequest",
+        "type": "object"
+      },
       "AuditEntryDto": {
         "properties": {
           "actor": {
@@ -435,6 +450,16 @@
             "title": "Coverage",
             "type": "number"
           },
+          "duplicateKind": {
+            "enum": [
+              "exact",
+              "by_id",
+              "partial",
+              "fuzzy"
+            ],
+            "title": "Duplicatekind",
+            "type": "string"
+          },
           "flags": {
             "items": {
               "type": "string"
@@ -487,7 +512,8 @@
           "classification",
           "reasons",
           "flags",
-          "status"
+          "status",
+          "duplicateKind"
         ],
         "title": "CandidateDto",
         "type": "object"
@@ -858,6 +884,53 @@
           "t"
         ],
         "title": "CellValueDto",
+        "type": "object"
+      },
+      "ChoosePrimaryOperationRequest": {
+        "properties": {
+          "matchGroupId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Matchgroupid",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "recordUid": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Recorduid",
+            "type": "string"
+          },
+          "type": {
+            "const": "choose_primary",
+            "title": "Type",
+            "type": "string"
+          },
+          "workspaceId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Workspaceid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "workspaceId",
+          "matchGroupId",
+          "recordUid"
+        ],
+        "title": "ChoosePrimaryOperationRequest",
         "type": "object"
       },
       "CleaningProfileDto": {
@@ -1433,6 +1506,36 @@
         "title": "FieldListDto",
         "type": "object"
       },
+      "FieldPairDto": {
+        "properties": {
+          "header": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Header"
+          },
+          "leftCol": {
+            "title": "Leftcol",
+            "type": "integer"
+          },
+          "rightCol": {
+            "title": "Rightcol",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "leftCol",
+          "rightCol",
+          "header"
+        ],
+        "title": "FieldPairDto",
+        "type": "object"
+      },
       "FieldReasonDto": {
         "properties": {
           "comparator": {
@@ -1579,6 +1682,50 @@
         "title": "GroupCountsDto",
         "type": "object"
       },
+      "GroupDecisionOperationRequest": {
+        "description": "DB-only decisions: no cell changes (SCOPE §4).",
+        "properties": {
+          "matchGroupId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Matchgroupid",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "type": {
+            "enum": [
+              "keep_both",
+              "mark_ignored"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "workspaceId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Workspaceid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "workspaceId",
+          "matchGroupId"
+        ],
+        "title": "GroupDecisionOperationRequest",
+        "type": "object"
+      },
       "GroupDecisionRequest": {
         "properties": {
           "action": {
@@ -1587,7 +1734,9 @@
               "reopen",
               "confirm_pair",
               "reject_pair",
-              "reset_pair"
+              "reset_pair",
+              "keep_both",
+              "choose_primary"
             ],
             "title": "Action",
             "type": "string"
@@ -1615,6 +1764,18 @@
               }
             ],
             "title": "Reason"
+          },
+          "recordUid": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recorduid"
           }
         },
         "required": [
@@ -1875,6 +2036,76 @@
           "workspaceId"
         ],
         "title": "HistoryStepRequest",
+        "type": "object"
+      },
+      "ImpactCellDto": {
+        "properties": {
+          "location": {
+            "$ref": "#/components/schemas/ImpactLocationDto"
+          },
+          "newValue": {
+            "$ref": "#/components/schemas/CellValueDto-Output"
+          },
+          "oldValue": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CellValueDto-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "location",
+          "oldValue",
+          "newValue"
+        ],
+        "title": "ImpactCellDto",
+        "type": "object"
+      },
+      "ImpactLocationDto": {
+        "properties": {
+          "col": {
+            "title": "Col",
+            "type": "integer"
+          },
+          "fileId": {
+            "title": "Fileid",
+            "type": "string"
+          },
+          "recordUid": {
+            "title": "Recorduid",
+            "type": "string"
+          },
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          },
+          "row": {
+            "title": "Row",
+            "type": "integer"
+          },
+          "sheet": {
+            "title": "Sheet",
+            "type": "string"
+          },
+          "worksheetId": {
+            "title": "Worksheetid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fileId",
+          "worksheetId",
+          "sheet",
+          "recordUid",
+          "row",
+          "col",
+          "ref"
+        ],
+        "title": "ImpactLocationDto",
         "type": "object"
       },
       "ImportHistoryEntryDto": {
@@ -2142,6 +2373,35 @@
           "status"
         ],
         "title": "IssuePatch",
+        "type": "object"
+      },
+      "ItemStatusRequest": {
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "skipped"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "ItemStatusRequest",
         "type": "object"
       },
       "JobAccepted": {
@@ -2639,6 +2899,32 @@
             "title": "Classification",
             "type": "string"
           },
+          "cohesion": {
+            "anyOf": [
+              {
+                "enum": [
+                  "ok",
+                  "low_cohesion"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cohesion"
+          },
+          "decisionOpId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decisionopid"
+          },
           "groupType": {
             "enum": [
               "pair",
@@ -2666,6 +2952,17 @@
             "title": "Minpairscore",
             "type": "number"
           },
+          "primaryRecordUid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primaryrecorduid"
+          },
           "rightCount": {
             "title": "Rightcount",
             "type": "integer"
@@ -2677,10 +2974,23 @@
           "status": {
             "enum": [
               "open",
-              "ignored"
+              "ignored",
+              "kept_both",
+              "resolved"
             ],
             "title": "Status",
             "type": "string"
+          },
+          "statusReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statusreason"
           }
         },
         "required": [
@@ -2694,7 +3004,11 @@
           "rightCount",
           "candidateCount",
           "status",
-          "best"
+          "best",
+          "cohesion",
+          "primaryRecordUid",
+          "statusReason",
+          "decisionOpId"
         ],
         "title": "MatchGroupDto",
         "type": "object"
@@ -3044,6 +3358,123 @@
         "title": "MatchingRunRequest",
         "type": "object"
       },
+      "MergeFieldSourceDto": {
+        "description": "Where the value of one field of the primary record comes from. ``col`` is the primary\nrecord's column; ``secondaryCol`` overrides the mapped column of the secondary record.",
+        "properties": {
+          "col": {
+            "maximum": 16384.0,
+            "minimum": 1.0,
+            "title": "Col",
+            "type": "integer"
+          },
+          "secondaryCol": {
+            "anyOf": [
+              {
+                "maximum": 16384.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Secondarycol"
+          },
+          "source": {
+            "enum": [
+              "primary",
+              "secondary",
+              "custom"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CellValueDto-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "col",
+          "source"
+        ],
+        "title": "MergeFieldSourceDto",
+        "type": "object"
+      },
+      "MergeOperationRequest": {
+        "properties": {
+          "fieldSources": {
+            "items": {
+              "$ref": "#/components/schemas/MergeFieldSourceDto"
+            },
+            "maxItems": 512,
+            "title": "Fieldsources",
+            "type": "array"
+          },
+          "matchGroupId": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matchgroupid"
+          },
+          "primaryRecordUid": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Primaryrecorduid",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "secondaryRecordUid": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Secondaryrecorduid",
+            "type": "string"
+          },
+          "type": {
+            "const": "merge_fields",
+            "title": "Type",
+            "type": "string"
+          },
+          "workspaceId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Workspaceid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "workspaceId",
+          "primaryRecordUid",
+          "secondaryRecordUid",
+          "fieldSources"
+        ],
+        "title": "MergeOperationRequest",
+        "type": "object"
+      },
       "NormalizationDto": {
         "properties": {
           "arabic": {
@@ -3098,13 +3529,40 @@
       },
       "OperationDto": {
         "properties": {
+          "appliedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Appliedat"
+          },
           "approval": {
             "title": "Approval",
             "type": "string"
           },
+          "confirmationToken": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmationtoken"
+          },
           "createdAt": {
             "title": "Createdat",
             "type": "string"
+          },
+          "destructive": {
+            "default": false,
+            "title": "Destructive",
+            "type": "boolean"
           },
           "fileId": {
             "anyOf": [
@@ -3120,6 +3578,16 @@
           "id": {
             "title": "Id",
             "type": "string"
+          },
+          "impact": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OperationImpactDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "itemCount": {
             "title": "Itemcount",
@@ -3139,6 +3607,20 @@
           "revision": {
             "title": "Revision",
             "type": "integer"
+          },
+          "risks": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/OperationRiskDto"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risks"
           },
           "saveId": {
             "anyOf": [
@@ -3177,6 +3659,67 @@
           "revision"
         ],
         "title": "OperationDto",
+        "type": "object"
+      },
+      "OperationImpactDto": {
+        "properties": {
+          "cellsChanged": {
+            "title": "Cellschanged",
+            "type": "integer"
+          },
+          "fileId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fileid"
+          },
+          "sample": {
+            "items": {
+              "$ref": "#/components/schemas/ImpactCellDto"
+            },
+            "title": "Sample",
+            "type": "array"
+          }
+        },
+        "required": [
+          "fileId",
+          "cellsChanged",
+          "sample"
+        ],
+        "title": "OperationImpactDto",
+        "type": "object"
+      },
+      "OperationPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OperationDto"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextcursor"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "title": "OperationPage",
         "type": "object"
       },
       "OperationRequest": {
@@ -3228,6 +3771,63 @@
           "workspaceId"
         ],
         "title": "OperationRequest",
+        "type": "object"
+      },
+      "OperationRiskDto": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "col": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Col"
+          },
+          "level": {
+            "title": "Level",
+            "type": "string"
+          },
+          "reasonKey": {
+            "title": "Reasonkey",
+            "type": "string"
+          },
+          "row": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row"
+          },
+          "sheet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet"
+          }
+        },
+        "required": [
+          "code",
+          "level",
+          "reasonKey",
+          "sheet"
+        ],
+        "title": "OperationRiskDto",
         "type": "object"
       },
       "OriginalCellDto": {
@@ -3562,6 +4162,414 @@
         "title": "ReasonDto",
         "type": "object"
       },
+      "ReconItemDto": {
+        "properties": {
+          "candidateId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Candidateid"
+          },
+          "category": {
+            "enum": [
+              "only_source",
+              "only_target",
+              "identical",
+              "partial",
+              "missing_fields",
+              "conflict",
+              "duplicate"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "groupId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Groupid"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "leftRecordUid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leftrecorduid"
+          },
+          "leftRow": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leftrow"
+          },
+          "operationId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operationid"
+          },
+          "rightRecordUid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rightrecorduid"
+          },
+          "rightRow": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rightrow"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "sessionId": {
+            "title": "Sessionid",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "resolved",
+              "applied",
+              "skipped"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "sessionId",
+          "seq",
+          "category",
+          "leftRecordUid",
+          "rightRecordUid",
+          "leftRow",
+          "rightRow",
+          "candidateId",
+          "groupId",
+          "score",
+          "status",
+          "operationId"
+        ],
+        "title": "ReconItemDto",
+        "type": "object"
+      },
+      "ReconItemPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReconItemViewDto"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextcursor"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "title": "ReconItemPage",
+        "type": "object"
+      },
+      "ReconItemViewDto": {
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/ReconItemDto"
+          },
+          "left": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecordValuesDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "right": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecordValuesDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "states": {
+            "items": {
+              "enum": [
+                "equal",
+                "different",
+                "missing_left",
+                "missing_right",
+                "both_missing"
+              ],
+              "type": "string"
+            },
+            "title": "States",
+            "type": "array"
+          }
+        },
+        "required": [
+          "item",
+          "left",
+          "right",
+          "states"
+        ],
+        "title": "ReconItemViewDto",
+        "type": "object"
+      },
+      "ReconcileEntryDto": {
+        "properties": {
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/ReconcileFieldDto"
+            },
+            "maxItems": 512,
+            "title": "Fields",
+            "type": "array"
+          },
+          "itemId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Itemid",
+            "type": "string"
+          },
+          "referenceSide": {
+            "enum": [
+              "left",
+              "right"
+            ],
+            "title": "Referenceside",
+            "type": "string"
+          }
+        },
+        "required": [
+          "itemId",
+          "referenceSide",
+          "fields"
+        ],
+        "title": "ReconcileEntryDto",
+        "type": "object"
+      },
+      "ReconcileFieldDto": {
+        "description": "One field of the corrected record: ``reference`` copies the reference record's value,\n``keep`` leaves it (same as omitting it), ``custom`` writes ``value``.",
+        "properties": {
+          "col": {
+            "maximum": 16384.0,
+            "minimum": 1.0,
+            "title": "Col",
+            "type": "integer"
+          },
+          "referenceCol": {
+            "anyOf": [
+              {
+                "maximum": 16384.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Referencecol"
+          },
+          "source": {
+            "enum": [
+              "reference",
+              "keep",
+              "custom"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CellValueDto-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "col",
+          "source"
+        ],
+        "title": "ReconcileFieldDto",
+        "type": "object"
+      },
+      "ReconcileOperationRequest": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/ReconcileEntryDto"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Entries",
+            "type": "array"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "type": {
+            "const": "reconcile_apply",
+            "title": "Type",
+            "type": "string"
+          },
+          "workspaceId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Workspaceid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "workspaceId",
+          "entries"
+        ],
+        "title": "ReconcileOperationRequest",
+        "type": "object"
+      },
+      "ReconciliationSessionDto": {
+        "properties": {
+          "categories": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Categories",
+            "type": "object"
+          },
+          "createdAt": {
+            "title": "Createdat",
+            "type": "string"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/FieldPairDto"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "items": {
+            "title": "Items",
+            "type": "integer"
+          },
+          "runId": {
+            "title": "Runid",
+            "type": "string"
+          },
+          "sourceWorksheetId": {
+            "title": "Sourceworksheetid",
+            "type": "string"
+          },
+          "statusCounts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Statuscounts",
+            "type": "object"
+          },
+          "targetWorksheetId": {
+            "title": "Targetworksheetid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "runId",
+          "sourceWorksheetId",
+          "targetWorksheetId",
+          "fields",
+          "categories",
+          "statusCounts",
+          "items",
+          "createdAt"
+        ],
+        "title": "ReconciliationSessionDto",
+        "type": "object"
+      },
       "RecordValuesDto": {
         "properties": {
           "recordUid": {
@@ -3645,6 +4653,24 @@
           "interruptedImports"
         ],
         "title": "RecoveryReportDto",
+        "type": "object"
+      },
+      "RejectRequest": {
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "title": "RejectRequest",
         "type": "object"
       },
       "RejectedUploadDto": {
@@ -6974,7 +8000,9 @@
                 {
                   "enum": [
                     "open",
-                    "ignored"
+                    "ignored",
+                    "kept_both",
+                    "resolved"
                   ],
                   "type": "string"
                 },
@@ -7066,8 +8094,92 @@
         ]
       }
     },
+    "/api/v1/matching/runs/{run_id}/reconciliation": {
+      "get": {
+        "operationId": "getRunReconciliation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationSessionDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Run Session",
+        "tags": [
+          "reconciliation"
+        ]
+      },
+      "post": {
+        "description": "Builds (once) the reconciliation of a completed two-sheet matching run.",
+        "operationId": "createReconciliation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationSessionDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Session",
+        "tags": [
+          "reconciliation"
+        ]
+      }
+    },
     "/api/v1/operations": {
       "post": {
+        "description": "``cell_set`` applies at once. ``merge_fields`` / ``reconcile_apply`` return a *previewed*\noperation (impact + confirmationToken) that changes nothing until approved. ``keep_both`` /\n``mark_ignored`` / ``choose_primary`` are decisions on a match group: no cell changes.",
         "operationId": "createOperation",
         "parameters": [
           {
@@ -7091,7 +8203,35 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/OperationRequest"
+                "discriminator": {
+                  "mapping": {
+                    "cell_set": "#/components/schemas/OperationRequest",
+                    "choose_primary": "#/components/schemas/ChoosePrimaryOperationRequest",
+                    "keep_both": "#/components/schemas/GroupDecisionOperationRequest",
+                    "mark_ignored": "#/components/schemas/GroupDecisionOperationRequest",
+                    "merge_fields": "#/components/schemas/MergeOperationRequest",
+                    "reconcile_apply": "#/components/schemas/ReconcileOperationRequest"
+                  },
+                  "propertyName": "type"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/OperationRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/MergeOperationRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ReconcileOperationRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/GroupDecisionOperationRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ChoosePrimaryOperationRequest"
+                  }
+                ],
+                "title": "Body"
               }
             }
           },
@@ -7109,7 +8249,7 @@
             "description": "Successful Response"
           },
           "409": {
-            "description": "Blocked by a preservation risk, or risks need acknowledgement"
+            "description": "Blocked by a preservation risk, risks need acknowledgement, or a differing field has no source (UNRESOLVED_CONFLICT)"
           },
           "412": {
             "description": "If-Match does not match"
@@ -7175,6 +8315,328 @@
         "tags": [
           "files",
           "operations"
+        ]
+      }
+    },
+    "/api/v1/operations/{operation_id}/approve": {
+      "post": {
+        "operationId": "approveOperation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "operation_id",
+            "required": true,
+            "schema": {
+              "title": "Operation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "CONFIRMATION_MISMATCH: token wrong or data changed since the preview"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Approve Operation",
+        "tags": [
+          "files",
+          "operations"
+        ]
+      }
+    },
+    "/api/v1/operations/{operation_id}/reject": {
+      "post": {
+        "operationId": "rejectOperation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "operation_id",
+            "required": true,
+            "schema": {
+              "title": "Operation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reject Operation",
+        "tags": [
+          "files",
+          "operations"
+        ]
+      }
+    },
+    "/api/v1/reconciliation/items/{item_id}/status": {
+      "post": {
+        "description": "Leave an item unchanged on purpose (``skipped``, BR-08) or reopen it.",
+        "operationId": "setReconciliationItemStatus",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemStatusRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconItemDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Item Status",
+        "tags": [
+          "reconciliation"
+        ]
+      }
+    },
+    "/api/v1/reconciliation/{session_id}": {
+      "get": {
+        "operationId": "getReconciliation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationSessionDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Session",
+        "tags": [
+          "reconciliation"
+        ]
+      }
+    },
+    "/api/v1/reconciliation/{session_id}/items": {
+      "get": {
+        "operationId": "listReconciliationItems",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "only_source",
+                    "only_target",
+                    "identical",
+                    "partial",
+                    "missing_fields",
+                    "conflict",
+                    "duplicate"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "open",
+                    "resolved",
+                    "applied",
+                    "skipped"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconItemPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Items",
+        "tags": [
+          "reconciliation"
         ]
       }
     },
@@ -9839,6 +11301,129 @@
         "summary": "Open Workspace",
         "tags": [
           "workspaces"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/operations": {
+      "get": {
+        "operationId": "listOperations",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 30,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Type"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fileId",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Fileid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Operations",
+        "tags": [
+          "files",
+          "operations"
         ]
       }
     },

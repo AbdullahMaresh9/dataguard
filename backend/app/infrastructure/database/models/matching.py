@@ -1,4 +1,4 @@
-"""ORM models for matching (migration w0005; DATABASE.md §4.5)."""
+"""ORM models for matching (w0005) and reconciliation (w0006); DATABASE.md §4.5."""
 
 from __future__ import annotations
 
@@ -83,6 +83,9 @@ class MatchGroupRow(WorkspaceBase):
     status_reason: Mapped[str | None] = mapped_column(String, nullable=True)
     decided_at: Mapped[str | None] = mapped_column(String, nullable=True)
     decision_op_id: Mapped[str | None] = mapped_column(ForeignKey("operations.id"), nullable=True)
+    primary_record_uid: Mapped[str | None] = mapped_column(
+        ForeignKey("records.uid", ondelete="SET NULL"), nullable=True
+    )
 
 
 class MatchCandidateRow(WorkspaceBase):
@@ -107,4 +110,53 @@ class MatchCandidateRow(WorkspaceBase):
     flags_json: Mapped[str | None] = mapped_column(String, nullable=True)
     status: Mapped[str] = mapped_column(String, nullable=False)
     status_reason: Mapped[str | None] = mapped_column(String, nullable=True)
+    decided_at: Mapped[str | None] = mapped_column(String, nullable=True)
+
+
+class ReconciliationSessionRow(WorkspaceBase):
+    __tablename__ = "reconciliation_sessions"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    run_id: Mapped[str] = mapped_column(
+        ForeignKey("matching_runs.id", ondelete="CASCADE"), nullable=False, unique=True
+    )
+    source_worksheet_id: Mapped[str] = mapped_column(
+        ForeignKey("worksheets.id", ondelete="CASCADE"), nullable=False
+    )
+    target_worksheet_id: Mapped[str] = mapped_column(
+        ForeignKey("worksheets.id", ondelete="CASCADE"), nullable=False
+    )
+    fields_json: Mapped[str] = mapped_column(String, nullable=False)
+    stats_json: Mapped[str] = mapped_column(String, nullable=False)
+    created_at: Mapped[str] = mapped_column(String, nullable=False)
+
+
+class ReconciliationItemRow(WorkspaceBase):
+    __tablename__ = "reconciliation_items"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    session_id: Mapped[str] = mapped_column(
+        ForeignKey("reconciliation_sessions.id", ondelete="CASCADE"), nullable=False
+    )
+    seq: Mapped[int] = mapped_column(Integer, nullable=False)
+    category: Mapped[str] = mapped_column(String, nullable=False)
+    left_record_uid: Mapped[str | None] = mapped_column(
+        ForeignKey("records.uid", ondelete="CASCADE"), nullable=True
+    )
+    right_record_uid: Mapped[str | None] = mapped_column(
+        ForeignKey("records.uid", ondelete="CASCADE"), nullable=True
+    )
+    left_row: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    right_row: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    candidate_id: Mapped[str | None] = mapped_column(
+        ForeignKey("match_candidates.id", ondelete="SET NULL"), nullable=True
+    )
+    group_id: Mapped[str | None] = mapped_column(
+        ForeignKey("match_groups.id", ondelete="SET NULL"), nullable=True
+    )
+    score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    diff_json: Mapped[str | None] = mapped_column(String, nullable=True)
+    resolution_json: Mapped[str | None] = mapped_column(String, nullable=True)
+    status: Mapped[str] = mapped_column(String, nullable=False)
+    operation_id: Mapped[str | None] = mapped_column(ForeignKey("operations.id"), nullable=True)
     decided_at: Mapped[str | None] = mapped_column(String, nullable=True)

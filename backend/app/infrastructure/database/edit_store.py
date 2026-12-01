@@ -48,6 +48,7 @@ from app.domain.rules.search import search_text
 from app.domain.rules.view import fts_query, numeric_operand
 from app.domain.value_objects.cell import CellValue, cell_from_dict, cell_ref, cell_to_dict
 from app.infrastructure.clock_ids import new_id, utc_now_iso
+from app.infrastructure.database import quality_links, reconciliation_links
 from app.infrastructure.database.audit_store import append_audit
 from app.infrastructure.database.engine import SqliteDatabase
 from app.infrastructure.database.file_store import (
@@ -72,7 +73,6 @@ from app.infrastructure.database.models.files import (
     WorksheetRow,
 )
 from app.infrastructure.database.models.workspace import WorkspaceRow
-from app.infrastructure.database.quality_links import on_history_step, on_restore
 
 VIEWS_KEPT_PER_SHEET = 4
 HISTORY_LIMIT = 20
@@ -478,7 +478,8 @@ class SqliteEditRepository:
             else:  # pragma: no cover - states are kept consistent by this class
                 raise ConcurrencyConflictError(s.execute(select(WorkspaceRow.revision)).scalar_one())
             target.history_state = "undone" if direction == "undo" else "done"
-            on_history_step(s, target.id, direction)
+            quality_links.on_history_step(s, target.id, direction)
+            reconciliation_links.on_history_step(s, target.id, direction)
             revision = _bump(s)
             return HistoryStepResult(
                 operation=Operation(
@@ -734,7 +735,8 @@ class SqliteEditRepository:
                     .where(OperationRow.id.in_(op_ids), OperationRow.status == "applied")
                     .values(status="reverted")
                 )
-                on_restore(s, op_ids)
+                quality_links.on_restore(s, op_ids)
+                reconciliation_links.on_restore(s, op_ids)
                 # The history of this file ends here: undoing past a restore is not offered.
                 s.execute(
                     update(OperationRow)

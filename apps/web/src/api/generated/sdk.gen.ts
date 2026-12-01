@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { AddValidationRuleData, AddValidationRuleErrors, AddValidationRuleResponses, ApplyCleaningProposalsData, ApplyCleaningProposalsErrors, ApplyCleaningProposalsResponses, ApplyIssueSuggestionData, ApplyIssueSuggestionErrors, ApplyIssueSuggestionResponses, BootstrapSessionData, BootstrapSessionErrors, CancelJobData, CancelJobErrors, CancelJobResponses, CreateCanonicalFieldData, CreateCanonicalFieldErrors, CreateCanonicalFieldResponses, CreateCleaningProfileData, CreateCleaningProfileErrors, CreateCleaningProfileResponses, CreateMatchingProfileData, CreateMatchingProfileErrors, CreateMatchingProfileResponses, CreateOperationData, CreateOperationErrors, CreateOperationResponses, CreateValidationProfileData, CreateValidationProfileErrors, CreateValidationProfileResponses, CreateViewData, CreateViewErrors, CreateViewResponses, CreateWorkspaceData, CreateWorkspaceErrors, CreateWorkspaceResponses, DecideCleaningProposalsData, DecideCleaningProposalsErrors, DecideCleaningProposalsResponses, DecideMatchGroupData, DecideMatchGroupErrors, DecideMatchGroupResponses, DeleteCanonicalFieldData, DeleteCanonicalFieldErrors, DeleteCanonicalFieldResponses, DeleteCleaningProfileData, DeleteCleaningProfileErrors, DeleteCleaningProfileResponses, DeleteMatchingProfileData, DeleteMatchingProfileErrors, DeleteMatchingProfileResponses, DeleteValidationProfileData, DeleteValidationProfileErrors, DeleteValidationProfileResponses, DeleteValidationRuleData, DeleteValidationRuleErrors, DeleteValidationRuleResponses, GetCellData, GetCellErrors, GetCellResponses, GetCleaningCountsData, GetCleaningCountsErrors, GetCleaningCountsResponses, GetCleaningProfileData, GetCleaningProfileErrors, GetCleaningProfileResponses, GetCleaningRunData, GetCleaningRunErrors, GetCleaningRunResponses, GetFileData, GetFileErrors, GetFileHistoryData, GetFileHistoryErrors, GetFileHistoryResponses, GetFileResponses, GetHealthData, GetHealthResponses, GetHistoryData, GetHistoryErrors, GetHistoryResponses, GetJobData, GetJobErrors, GetJobResponses, GetManifestData, GetManifestErrors, GetManifestResponses, GetMatchGroupCountsData, GetMatchGroupCountsErrors, GetMatchGroupCountsResponses, GetMatchGroupData, GetMatchGroupErrors, GetMatchGroupResponses, GetMatchingProfileData, GetMatchingProfileErrors, GetMatchingProfileResponses, GetMatchingRunData, GetMatchingRunErrors, GetMatchingRunResponses, GetOperationData, GetOperationErrors, GetOperationResponses, GetRiskData, GetRiskErrors, GetRiskResponses, GetRowsData, GetRowsErrors, GetRowsResponses, GetSaveData, GetSaveErrors, GetSaveResponses, GetSystemInfoData, GetSystemInfoResponses, GetValidationCountsData, GetValidationCountsErrors, GetValidationCountsResponses, GetValidationProfileData, GetValidationProfileErrors, GetValidationProfileResponses, GetValidationRunData, GetValidationRunErrors, GetValidationRunResponses, GetViewRowsData, GetViewRowsErrors, GetViewRowsResponses, GetWorksheetData, GetWorksheetErrors, GetWorksheetResponses, GetWorkspaceData, GetWorkspaceErrors, GetWorkspaceResponses, ListAuditData, ListAuditErrors, ListAuditResponses, ListCanonicalFieldsData, ListCanonicalFieldsErrors, ListCanonicalFieldsResponses, ListCleaningProfilesData, ListCleaningProfilesErrors, ListCleaningProfilesResponses, ListCleaningProposalsData, ListCleaningProposalsErrors, ListCleaningProposalsResponses, ListCleaningRunsData, ListCleaningRunsErrors, ListCleaningRunsResponses, ListColumnMappingsData, ListColumnMappingsErrors, ListColumnMappingsResponses, ListFilesData, ListFilesErrors, ListFilesResponses, ListMatchGroupsData, ListMatchGroupsErrors, ListMatchGroupsResponses, ListMatchingProfilesData, ListMatchingProfilesErrors, ListMatchingProfilesResponses, ListMatchingRunsData, ListMatchingRunsErrors, ListMatchingRunsResponses, ListValidationIssuesData, ListValidationIssuesErrors, ListValidationIssuesResponses, ListValidationProfilesData, ListValidationProfilesErrors, ListValidationProfilesResponses, ListValidationRunsData, ListValidationRunsErrors, ListValidationRunsResponses, ListWorksheetsData, ListWorksheetsErrors, ListWorksheetsResponses, ListWorkspacesData, ListWorkspacesErrors, ListWorkspacesResponses, LocateCellData, LocateCellErrors, LocateCellResponses, OpenWorkspaceData, OpenWorkspaceErrors, OpenWorkspaceResponses, PreviewCleaningData, PreviewCleaningErrors, PreviewCleaningResponses, PreviewRestoreOriginalData, PreviewRestoreOriginalErrors, PreviewRestoreOriginalResponses, PutColumnMappingsData, PutColumnMappingsErrors, PutColumnMappingsResponses, RedoData, RedoErrors, RedoResponses, RemoveFileData, RemoveFileErrors, RemoveFileResponses, RestoreOriginalData, RestoreOriginalErrors, RestoreOriginalResponses, SaveFileData, SaveFileErrors, SaveFileResponses, SearchWorksheetData, SearchWorksheetErrors, SearchWorksheetResponses, SetWorksheetHeaderData, SetWorksheetHeaderErrors, SetWorksheetHeaderResponses, ShutdownServerData, ShutdownServerErrors, ShutdownServerResponses, StartCleaningRunData, StartCleaningRunErrors, StartCleaningRunResponses, StartIntegrityCheckData, StartIntegrityCheckErrors, StartIntegrityCheckResponses, StartMatchingRunData, StartMatchingRunErrors, StartMatchingRunResponses, StartValidationRunData, StartValidationRunErrors, StartValidationRunResponses, SuggestMatchingColumnsData, SuggestMatchingColumnsErrors, SuggestMatchingColumnsResponses, UndoData, UndoErrors, UndoResponses, UpdateCleaningProfileData, UpdateCleaningProfileErrors, UpdateCleaningProfileResponses, UpdateMatchingProfileData, UpdateMatchingProfileErrors, UpdateMatchingProfileResponses, UpdateValidationIssueData, UpdateValidationIssueErrors, UpdateValidationIssueResponses, UpdateValidationProfileData, UpdateValidationProfileErrors, UpdateValidationProfileResponses, UpdateValidationRuleData, UpdateValidationRuleErrors, UpdateValidationRuleResponses, UpdateWorkspaceData, UpdateWorkspaceErrors, UpdateWorkspaceResponses, UploadFilesData, UploadFilesErrors, UploadFilesResponses, VerifyAuditData, VerifyAuditErrors, VerifyAuditResponses } from './types.gen';
+import type { AddValidationRuleData, AddValidationRuleErrors, AddValidationRuleResponses, ApplyCleaningProposalsData, ApplyCleaningProposalsErrors, ApplyCleaningProposalsResponses, ApplyIssueSuggestionData, ApplyIssueSuggestionErrors, ApplyIssueSuggestionResponses, ApproveOperationData, ApproveOperationErrors, ApproveOperationResponses, BootstrapSessionData, BootstrapSessionErrors, CancelJobData, CancelJobErrors, CancelJobResponses, CreateCanonicalFieldData, CreateCanonicalFieldErrors, CreateCanonicalFieldResponses, CreateCleaningProfileData, CreateCleaningProfileErrors, CreateCleaningProfileResponses, CreateMatchingProfileData, CreateMatchingProfileErrors, CreateMatchingProfileResponses, CreateOperationData, CreateOperationErrors, CreateOperationResponses, CreateReconciliationData, CreateReconciliationErrors, CreateReconciliationResponses, CreateValidationProfileData, CreateValidationProfileErrors, CreateValidationProfileResponses, CreateViewData, CreateViewErrors, CreateViewResponses, CreateWorkspaceData, CreateWorkspaceErrors, CreateWorkspaceResponses, DecideCleaningProposalsData, DecideCleaningProposalsErrors, DecideCleaningProposalsResponses, DecideMatchGroupData, DecideMatchGroupErrors, DecideMatchGroupResponses, DeleteCanonicalFieldData, DeleteCanonicalFieldErrors, DeleteCanonicalFieldResponses, DeleteCleaningProfileData, DeleteCleaningProfileErrors, DeleteCleaningProfileResponses, DeleteMatchingProfileData, DeleteMatchingProfileErrors, DeleteMatchingProfileResponses, DeleteValidationProfileData, DeleteValidationProfileErrors, DeleteValidationProfileResponses, DeleteValidationRuleData, DeleteValidationRuleErrors, DeleteValidationRuleResponses, GetCellData, GetCellErrors, GetCellResponses, GetCleaningCountsData, GetCleaningCountsErrors, GetCleaningCountsResponses, GetCleaningProfileData, GetCleaningProfileErrors, GetCleaningProfileResponses, GetCleaningRunData, GetCleaningRunErrors, GetCleaningRunResponses, GetFileData, GetFileErrors, GetFileHistoryData, GetFileHistoryErrors, GetFileHistoryResponses, GetFileResponses, GetHealthData, GetHealthResponses, GetHistoryData, GetHistoryErrors, GetHistoryResponses, GetJobData, GetJobErrors, GetJobResponses, GetManifestData, GetManifestErrors, GetManifestResponses, GetMatchGroupCountsData, GetMatchGroupCountsErrors, GetMatchGroupCountsResponses, GetMatchGroupData, GetMatchGroupErrors, GetMatchGroupResponses, GetMatchingProfileData, GetMatchingProfileErrors, GetMatchingProfileResponses, GetMatchingRunData, GetMatchingRunErrors, GetMatchingRunResponses, GetOperationData, GetOperationErrors, GetOperationResponses, GetReconciliationData, GetReconciliationErrors, GetReconciliationResponses, GetRiskData, GetRiskErrors, GetRiskResponses, GetRowsData, GetRowsErrors, GetRowsResponses, GetRunReconciliationData, GetRunReconciliationErrors, GetRunReconciliationResponses, GetSaveData, GetSaveErrors, GetSaveResponses, GetSystemInfoData, GetSystemInfoResponses, GetValidationCountsData, GetValidationCountsErrors, GetValidationCountsResponses, GetValidationProfileData, GetValidationProfileErrors, GetValidationProfileResponses, GetValidationRunData, GetValidationRunErrors, GetValidationRunResponses, GetViewRowsData, GetViewRowsErrors, GetViewRowsResponses, GetWorksheetData, GetWorksheetErrors, GetWorksheetResponses, GetWorkspaceData, GetWorkspaceErrors, GetWorkspaceResponses, ListAuditData, ListAuditErrors, ListAuditResponses, ListCanonicalFieldsData, ListCanonicalFieldsErrors, ListCanonicalFieldsResponses, ListCleaningProfilesData, ListCleaningProfilesErrors, ListCleaningProfilesResponses, ListCleaningProposalsData, ListCleaningProposalsErrors, ListCleaningProposalsResponses, ListCleaningRunsData, ListCleaningRunsErrors, ListCleaningRunsResponses, ListColumnMappingsData, ListColumnMappingsErrors, ListColumnMappingsResponses, ListFilesData, ListFilesErrors, ListFilesResponses, ListMatchGroupsData, ListMatchGroupsErrors, ListMatchGroupsResponses, ListMatchingProfilesData, ListMatchingProfilesErrors, ListMatchingProfilesResponses, ListMatchingRunsData, ListMatchingRunsErrors, ListMatchingRunsResponses, ListOperationsData, ListOperationsErrors, ListOperationsResponses, ListReconciliationItemsData, ListReconciliationItemsErrors, ListReconciliationItemsResponses, ListValidationIssuesData, ListValidationIssuesErrors, ListValidationIssuesResponses, ListValidationProfilesData, ListValidationProfilesErrors, ListValidationProfilesResponses, ListValidationRunsData, ListValidationRunsErrors, ListValidationRunsResponses, ListWorksheetsData, ListWorksheetsErrors, ListWorksheetsResponses, ListWorkspacesData, ListWorkspacesErrors, ListWorkspacesResponses, LocateCellData, LocateCellErrors, LocateCellResponses, OpenWorkspaceData, OpenWorkspaceErrors, OpenWorkspaceResponses, PreviewCleaningData, PreviewCleaningErrors, PreviewCleaningResponses, PreviewRestoreOriginalData, PreviewRestoreOriginalErrors, PreviewRestoreOriginalResponses, PutColumnMappingsData, PutColumnMappingsErrors, PutColumnMappingsResponses, RedoData, RedoErrors, RedoResponses, RejectOperationData, RejectOperationErrors, RejectOperationResponses, RemoveFileData, RemoveFileErrors, RemoveFileResponses, RestoreOriginalData, RestoreOriginalErrors, RestoreOriginalResponses, SaveFileData, SaveFileErrors, SaveFileResponses, SearchWorksheetData, SearchWorksheetErrors, SearchWorksheetResponses, SetReconciliationItemStatusData, SetReconciliationItemStatusErrors, SetReconciliationItemStatusResponses, SetWorksheetHeaderData, SetWorksheetHeaderErrors, SetWorksheetHeaderResponses, ShutdownServerData, ShutdownServerErrors, ShutdownServerResponses, StartCleaningRunData, StartCleaningRunErrors, StartCleaningRunResponses, StartIntegrityCheckData, StartIntegrityCheckErrors, StartIntegrityCheckResponses, StartMatchingRunData, StartMatchingRunErrors, StartMatchingRunResponses, StartValidationRunData, StartValidationRunErrors, StartValidationRunResponses, SuggestMatchingColumnsData, SuggestMatchingColumnsErrors, SuggestMatchingColumnsResponses, UndoData, UndoErrors, UndoResponses, UpdateCleaningProfileData, UpdateCleaningProfileErrors, UpdateCleaningProfileResponses, UpdateMatchingProfileData, UpdateMatchingProfileErrors, UpdateMatchingProfileResponses, UpdateValidationIssueData, UpdateValidationIssueErrors, UpdateValidationIssueResponses, UpdateValidationProfileData, UpdateValidationProfileErrors, UpdateValidationProfileResponses, UpdateValidationRuleData, UpdateValidationRuleErrors, UpdateValidationRuleResponses, UpdateWorkspaceData, UpdateWorkspaceErrors, UpdateWorkspaceResponses, UploadFilesData, UploadFilesErrors, UploadFilesResponses, VerifyAuditData, VerifyAuditErrors, VerifyAuditResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -222,7 +222,23 @@ export const getMatchGroupCounts = <ThrowOnError extends boolean = false>(option
 export const listMatchGroups = <ThrowOnError extends boolean = false>(options: Options<ListMatchGroupsData, ThrowOnError>): RequestResult<ListMatchGroupsResponses, ListMatchGroupsErrors, ThrowOnError> => (options.client ?? client).get<ListMatchGroupsResponses, ListMatchGroupsErrors, ThrowOnError>({ url: '/api/v1/matching/runs/{run_id}/groups', ...options });
 
 /**
+ * Get Run Session
+ */
+export const getRunReconciliation = <ThrowOnError extends boolean = false>(options: Options<GetRunReconciliationData, ThrowOnError>): RequestResult<GetRunReconciliationResponses, GetRunReconciliationErrors, ThrowOnError> => (options.client ?? client).get<GetRunReconciliationResponses, GetRunReconciliationErrors, ThrowOnError>({ url: '/api/v1/matching/runs/{run_id}/reconciliation', ...options });
+
+/**
+ * Create Session
+ *
+ * Builds (once) the reconciliation of a completed two-sheet matching run.
+ */
+export const createReconciliation = <ThrowOnError extends boolean = false>(options: Options<CreateReconciliationData, ThrowOnError>): RequestResult<CreateReconciliationResponses, CreateReconciliationErrors, ThrowOnError> => (options.client ?? client).post<CreateReconciliationResponses, CreateReconciliationErrors, ThrowOnError>({ url: '/api/v1/matching/runs/{run_id}/reconciliation', ...options });
+
+/**
  * Create Operation
+ *
+ * ``cell_set`` applies at once. ``merge_fields`` / ``reconcile_apply`` return a *previewed*
+ * operation (impact + confirmationToken) that changes nothing until approved. ``keep_both`` /
+ * ``mark_ignored`` / ``choose_primary`` are decisions on a match group: no cell changes.
  */
 export const createOperation = <ThrowOnError extends boolean = false>(options: Options<CreateOperationData, ThrowOnError>): RequestResult<CreateOperationResponses, CreateOperationErrors, ThrowOnError> => (options.client ?? client).post<CreateOperationResponses, CreateOperationErrors, ThrowOnError>({
     url: '/api/v1/operations',
@@ -237,6 +253,54 @@ export const createOperation = <ThrowOnError extends boolean = false>(options: O
  * Get Operation
  */
 export const getOperation = <ThrowOnError extends boolean = false>(options: Options<GetOperationData, ThrowOnError>): RequestResult<GetOperationResponses, GetOperationErrors, ThrowOnError> => (options.client ?? client).get<GetOperationResponses, GetOperationErrors, ThrowOnError>({ url: '/api/v1/operations/{operation_id}', ...options });
+
+/**
+ * Approve Operation
+ */
+export const approveOperation = <ThrowOnError extends boolean = false>(options: Options<ApproveOperationData, ThrowOnError>): RequestResult<ApproveOperationResponses, ApproveOperationErrors, ThrowOnError> => (options.client ?? client).post<ApproveOperationResponses, ApproveOperationErrors, ThrowOnError>({
+    url: '/api/v1/operations/{operation_id}/approve',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Reject Operation
+ */
+export const rejectOperation = <ThrowOnError extends boolean = false>(options: Options<RejectOperationData, ThrowOnError>): RequestResult<RejectOperationResponses, RejectOperationErrors, ThrowOnError> => (options.client ?? client).post<RejectOperationResponses, RejectOperationErrors, ThrowOnError>({
+    url: '/api/v1/operations/{operation_id}/reject',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Set Item Status
+ *
+ * Leave an item unchanged on purpose (``skipped``, BR-08) or reopen it.
+ */
+export const setReconciliationItemStatus = <ThrowOnError extends boolean = false>(options: Options<SetReconciliationItemStatusData, ThrowOnError>): RequestResult<SetReconciliationItemStatusResponses, SetReconciliationItemStatusErrors, ThrowOnError> => (options.client ?? client).post<SetReconciliationItemStatusResponses, SetReconciliationItemStatusErrors, ThrowOnError>({
+    url: '/api/v1/reconciliation/items/{item_id}/status',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Get Session
+ */
+export const getReconciliation = <ThrowOnError extends boolean = false>(options: Options<GetReconciliationData, ThrowOnError>): RequestResult<GetReconciliationResponses, GetReconciliationErrors, ThrowOnError> => (options.client ?? client).get<GetReconciliationResponses, GetReconciliationErrors, ThrowOnError>({ url: '/api/v1/reconciliation/{session_id}', ...options });
+
+/**
+ * List Items
+ */
+export const listReconciliationItems = <ThrowOnError extends boolean = false>(options: Options<ListReconciliationItemsData, ThrowOnError>): RequestResult<ListReconciliationItemsResponses, ListReconciliationItemsErrors, ThrowOnError> => (options.client ?? client).get<ListReconciliationItemsResponses, ListReconciliationItemsErrors, ThrowOnError>({ url: '/api/v1/reconciliation/{session_id}/items', ...options });
 
 /**
  * Get Save
@@ -633,6 +697,11 @@ export const startMatchingRun = <ThrowOnError extends boolean = false>(options: 
  * Open Workspace
  */
 export const openWorkspace = <ThrowOnError extends boolean = false>(options: Options<OpenWorkspaceData, ThrowOnError>): RequestResult<OpenWorkspaceResponses, OpenWorkspaceErrors, ThrowOnError> => (options.client ?? client).post<OpenWorkspaceResponses, OpenWorkspaceErrors, ThrowOnError>({ url: '/api/v1/workspaces/{workspace_id}/open', ...options });
+
+/**
+ * List Operations
+ */
+export const listOperations = <ThrowOnError extends boolean = false>(options: Options<ListOperationsData, ThrowOnError>): RequestResult<ListOperationsResponses, ListOperationsErrors, ThrowOnError> => (options.client ?? client).get<ListOperationsResponses, ListOperationsErrors, ThrowOnError>({ url: '/api/v1/workspaces/{workspace_id}/operations', ...options });
 
 /**
  * List Validation Profiles

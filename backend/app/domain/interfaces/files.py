@@ -25,7 +25,9 @@ from app.domain.entities.inspection import (
 )
 from app.domain.entities.operations import (
     NewOperation,
+    NewOperationItem,
     Operation,
+    OperationFilter,
     PendingItem,
     RecordView,
 )
@@ -235,6 +237,20 @@ class FileRepository(Protocol):
     def record_operation(self, workspace_id: str, op: NewOperation, expected_revision: int) -> Operation: ...
 
     def get_operation(self, workspace_id: str, operation_id: str) -> Operation: ...
+
+    def preview_operation(
+        self, workspace_id: str, op: NewOperation, token_hash: str, expected_revision: int
+    ) -> Operation: ...
+
+    def approve_operation(self, workspace_id: str, operation_id: str, token_hash: str) -> Operation: ...
+
+    def reject_operation(self, workspace_id: str, operation_id: str, reason: str | None) -> Operation: ...
+
+    def operation_preview_items(self, workspace_id: str, operation_id: str) -> list[NewOperationItem]: ...
+
+    def list_operations(
+        self, workspace_id: str, flt: OperationFilter, page: PageRequest
+    ) -> Page[Operation]: ...
 
     def pending_items(self, workspace_id: str, file_id: str) -> list[PendingItem]: ...
 

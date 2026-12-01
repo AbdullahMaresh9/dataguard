@@ -62,6 +62,16 @@ export type ApplySuggestionRequest = {
 };
 
 /**
+ * ApproveRequest
+ */
+export type ApproveRequest = {
+    /**
+     * Confirmationtoken
+     */
+    confirmationToken: string;
+};
+
+/**
  * AuditEntryDto
  */
 export type AuditEntryDto = {
@@ -223,6 +233,10 @@ export type CandidateDto = {
      * Coverage
      */
     coverage: number;
+    /**
+     * Duplicatekind
+     */
+    duplicateKind: 'exact' | 'by_id' | 'partial' | 'fuzzy';
     /**
      * Flags
      */
@@ -408,6 +422,32 @@ export type CellValueDtoOutput = {
      * T
      */
     t: 'z' | 's' | 'n' | 'b' | 'd' | 'e' | 'f';
+};
+
+/**
+ * ChoosePrimaryOperationRequest
+ */
+export type ChoosePrimaryOperationRequest = {
+    /**
+     * Matchgroupid
+     */
+    matchGroupId: string;
+    /**
+     * Reason
+     */
+    reason?: string | null;
+    /**
+     * Recorduid
+     */
+    recordUid: string;
+    /**
+     * Type
+     */
+    type: 'choose_primary';
+    /**
+     * Workspaceid
+     */
+    workspaceId: string;
 };
 
 /**
@@ -717,6 +757,24 @@ export type FieldListDto = {
 };
 
 /**
+ * FieldPairDto
+ */
+export type FieldPairDto = {
+    /**
+     * Header
+     */
+    header: string | null;
+    /**
+     * Leftcol
+     */
+    leftCol: number;
+    /**
+     * Rightcol
+     */
+    rightCol: number;
+};
+
+/**
  * FieldReasonDto
  */
 export type FieldReasonDto = {
@@ -817,13 +875,37 @@ export type GroupCountsDto = {
 };
 
 /**
+ * GroupDecisionOperationRequest
+ *
+ * DB-only decisions: no cell changes (SCOPE §4).
+ */
+export type GroupDecisionOperationRequest = {
+    /**
+     * Matchgroupid
+     */
+    matchGroupId: string;
+    /**
+     * Reason
+     */
+    reason?: string | null;
+    /**
+     * Type
+     */
+    type: 'keep_both' | 'mark_ignored';
+    /**
+     * Workspaceid
+     */
+    workspaceId: string;
+};
+
+/**
  * GroupDecisionRequest
  */
 export type GroupDecisionRequest = {
     /**
      * Action
      */
-    action: 'ignore' | 'reopen' | 'confirm_pair' | 'reject_pair' | 'reset_pair';
+    action: 'ignore' | 'reopen' | 'confirm_pair' | 'reject_pair' | 'reset_pair' | 'keep_both' | 'choose_primary';
     /**
      * Candidateid
      */
@@ -832,6 +914,10 @@ export type GroupDecisionRequest = {
      * Reason
      */
     reason?: string | null;
+    /**
+     * Recorduid
+     */
+    recordUid?: string | null;
 };
 
 /**
@@ -988,6 +1074,49 @@ export type HistoryStepRequest = {
 };
 
 /**
+ * ImpactCellDto
+ */
+export type ImpactCellDto = {
+    location: ImpactLocationDto;
+    newValue: CellValueDtoOutput;
+    oldValue: CellValueDtoOutput | null;
+};
+
+/**
+ * ImpactLocationDto
+ */
+export type ImpactLocationDto = {
+    /**
+     * Col
+     */
+    col: number;
+    /**
+     * Fileid
+     */
+    fileId: string;
+    /**
+     * Recorduid
+     */
+    recordUid: string;
+    /**
+     * Ref
+     */
+    ref: string;
+    /**
+     * Row
+     */
+    row: number;
+    /**
+     * Sheet
+     */
+    sheet: string;
+    /**
+     * Worksheetid
+     */
+    worksheetId: string;
+};
+
+/**
  * ImportHistoryEntryDto
  */
 export type ImportHistoryEntryDto = {
@@ -1138,6 +1267,20 @@ export type IssuePatch = {
      * Status
      */
     status: 'ignored' | 'open';
+};
+
+/**
+ * ItemStatusRequest
+ */
+export type ItemStatusRequest = {
+    /**
+     * Reason
+     */
+    reason?: string | null;
+    /**
+     * Status
+     */
+    status: 'open' | 'skipped';
 };
 
 /**
@@ -1415,6 +1558,14 @@ export type MatchGroupDto = {
      */
     classification: 'exact' | 'high' | 'medium' | 'low' | 'none' | 'conflicting';
     /**
+     * Cohesion
+     */
+    cohesion: 'ok' | 'low_cohesion' | null;
+    /**
+     * Decisionopid
+     */
+    decisionOpId: string | null;
+    /**
      * Grouptype
      */
     groupType: 'pair' | 'one_to_many' | 'many_to_one' | 'many_to_many' | 'duplicate_cluster';
@@ -1435,6 +1586,10 @@ export type MatchGroupDto = {
      */
     minPairScore: number;
     /**
+     * Primaryrecorduid
+     */
+    primaryRecordUid: string | null;
+    /**
      * Rightcount
      */
     rightCount: number;
@@ -1445,7 +1600,11 @@ export type MatchGroupDto = {
     /**
      * Status
      */
-    status: 'open' | 'ignored';
+    status: 'open' | 'ignored' | 'kept_both' | 'resolved';
+    /**
+     * Statusreason
+     */
+    statusReason: string | null;
 };
 
 /**
@@ -1627,6 +1786,62 @@ export type MatchingRunRequest = {
 };
 
 /**
+ * MergeFieldSourceDto
+ *
+ * Where the value of one field of the primary record comes from. ``col`` is the primary
+ * record's column; ``secondaryCol`` overrides the mapped column of the secondary record.
+ */
+export type MergeFieldSourceDto = {
+    /**
+     * Col
+     */
+    col: number;
+    /**
+     * Secondarycol
+     */
+    secondaryCol?: number | null;
+    /**
+     * Source
+     */
+    source: 'primary' | 'secondary' | 'custom';
+    value?: CellValueDtoInput | null;
+};
+
+/**
+ * MergeOperationRequest
+ */
+export type MergeOperationRequest = {
+    /**
+     * Fieldsources
+     */
+    fieldSources: Array<MergeFieldSourceDto>;
+    /**
+     * Matchgroupid
+     */
+    matchGroupId?: string | null;
+    /**
+     * Primaryrecorduid
+     */
+    primaryRecordUid: string;
+    /**
+     * Reason
+     */
+    reason?: string | null;
+    /**
+     * Secondaryrecorduid
+     */
+    secondaryRecordUid: string;
+    /**
+     * Type
+     */
+    type: 'merge_fields';
+    /**
+     * Workspaceid
+     */
+    workspaceId: string;
+};
+
+/**
  * NormalizationDto
  */
 export type NormalizationDto = {
@@ -1669,13 +1884,25 @@ export type OpenWorkspaceResponse = {
  */
 export type OperationDto = {
     /**
+     * Appliedat
+     */
+    appliedAt?: string | null;
+    /**
      * Approval
      */
     approval: string;
     /**
+     * Confirmationtoken
+     */
+    confirmationToken?: string | null;
+    /**
      * Createdat
      */
     createdAt: string;
+    /**
+     * Destructive
+     */
+    destructive?: boolean;
     /**
      * Fileid
      */
@@ -1684,6 +1911,7 @@ export type OperationDto = {
      * Id
      */
     id: string;
+    impact?: OperationImpactDto | null;
     /**
      * Itemcount
      */
@@ -1696,6 +1924,10 @@ export type OperationDto = {
      * Revision
      */
     revision: number;
+    /**
+     * Risks
+     */
+    risks?: Array<OperationRiskDto> | null;
     /**
      * Saveid
      */
@@ -1712,6 +1944,38 @@ export type OperationDto = {
      * Type
      */
     type: string;
+};
+
+/**
+ * OperationImpactDto
+ */
+export type OperationImpactDto = {
+    /**
+     * Cellschanged
+     */
+    cellsChanged: number;
+    /**
+     * Fileid
+     */
+    fileId: string | null;
+    /**
+     * Sample
+     */
+    sample: Array<ImpactCellDto>;
+};
+
+/**
+ * OperationPage
+ */
+export type OperationPage = {
+    /**
+     * Items
+     */
+    items: Array<OperationDto>;
+    /**
+     * Nextcursor
+     */
+    nextCursor: string | null;
 };
 
 /**
@@ -1738,6 +2002,36 @@ export type OperationRequest = {
      * Workspaceid
      */
     workspaceId: string;
+};
+
+/**
+ * OperationRiskDto
+ */
+export type OperationRiskDto = {
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Col
+     */
+    col?: number | null;
+    /**
+     * Level
+     */
+    level: string;
+    /**
+     * Reasonkey
+     */
+    reasonKey: string;
+    /**
+     * Row
+     */
+    row?: number | null;
+    /**
+     * Sheet
+     */
+    sheet: string | null;
 };
 
 /**
@@ -1907,6 +2201,199 @@ export type ReasonDto = {
 };
 
 /**
+ * ReconItemDto
+ */
+export type ReconItemDto = {
+    /**
+     * Candidateid
+     */
+    candidateId: string | null;
+    /**
+     * Category
+     */
+    category: 'only_source' | 'only_target' | 'identical' | 'partial' | 'missing_fields' | 'conflict' | 'duplicate';
+    /**
+     * Groupid
+     */
+    groupId: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Leftrecorduid
+     */
+    leftRecordUid: string | null;
+    /**
+     * Leftrow
+     */
+    leftRow: number | null;
+    /**
+     * Operationid
+     */
+    operationId: string | null;
+    /**
+     * Rightrecorduid
+     */
+    rightRecordUid: string | null;
+    /**
+     * Rightrow
+     */
+    rightRow: number | null;
+    /**
+     * Score
+     */
+    score: number | null;
+    /**
+     * Seq
+     */
+    seq: number;
+    /**
+     * Sessionid
+     */
+    sessionId: string;
+    /**
+     * Status
+     */
+    status: 'open' | 'resolved' | 'applied' | 'skipped';
+};
+
+/**
+ * ReconItemPage
+ */
+export type ReconItemPage = {
+    /**
+     * Items
+     */
+    items: Array<ReconItemViewDto>;
+    /**
+     * Nextcursor
+     */
+    nextCursor: string | null;
+};
+
+/**
+ * ReconItemViewDto
+ */
+export type ReconItemViewDto = {
+    item: ReconItemDto;
+    left: RecordValuesDto | null;
+    right: RecordValuesDto | null;
+    /**
+     * States
+     */
+    states: Array<'equal' | 'different' | 'missing_left' | 'missing_right' | 'both_missing'>;
+};
+
+/**
+ * ReconcileEntryDto
+ */
+export type ReconcileEntryDto = {
+    /**
+     * Fields
+     */
+    fields: Array<ReconcileFieldDto>;
+    /**
+     * Itemid
+     */
+    itemId: string;
+    /**
+     * Referenceside
+     */
+    referenceSide: 'left' | 'right';
+};
+
+/**
+ * ReconcileFieldDto
+ *
+ * One field of the corrected record: ``reference`` copies the reference record's value,
+ * ``keep`` leaves it (same as omitting it), ``custom`` writes ``value``.
+ */
+export type ReconcileFieldDto = {
+    /**
+     * Col
+     */
+    col: number;
+    /**
+     * Referencecol
+     */
+    referenceCol?: number | null;
+    /**
+     * Source
+     */
+    source: 'reference' | 'keep' | 'custom';
+    value?: CellValueDtoInput | null;
+};
+
+/**
+ * ReconcileOperationRequest
+ */
+export type ReconcileOperationRequest = {
+    /**
+     * Entries
+     */
+    entries: Array<ReconcileEntryDto>;
+    /**
+     * Reason
+     */
+    reason?: string | null;
+    /**
+     * Type
+     */
+    type: 'reconcile_apply';
+    /**
+     * Workspaceid
+     */
+    workspaceId: string;
+};
+
+/**
+ * ReconciliationSessionDto
+ */
+export type ReconciliationSessionDto = {
+    /**
+     * Categories
+     */
+    categories: {
+        [key: string]: number;
+    };
+    /**
+     * Createdat
+     */
+    createdAt: string;
+    /**
+     * Fields
+     */
+    fields: Array<FieldPairDto>;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Items
+     */
+    items: number;
+    /**
+     * Runid
+     */
+    runId: string;
+    /**
+     * Sourceworksheetid
+     */
+    sourceWorksheetId: string;
+    /**
+     * Statuscounts
+     */
+    statusCounts: {
+        [key: string]: number;
+    };
+    /**
+     * Targetworksheetid
+     */
+    targetWorksheetId: string;
+};
+
+/**
  * RecordValuesDto
  */
 export type RecordValuesDto = {
@@ -1956,6 +2443,16 @@ export type RecoveryReportDto = {
      * Quickcheckok
      */
     quickCheckOk: boolean;
+};
+
+/**
+ * RejectRequest
+ */
+export type RejectRequest = {
+    /**
+     * Reason
+     */
+    reason?: string | null;
 };
 
 /**
@@ -3984,7 +4481,7 @@ export type ListMatchGroupsData = {
         /**
          * Status
          */
-        status?: 'open' | 'ignored' | null;
+        status?: 'open' | 'ignored' | 'kept_both' | 'resolved' | null;
         /**
          * Grouptype
          */
@@ -4019,8 +4516,81 @@ export type ListMatchGroupsResponses = {
 
 export type ListMatchGroupsResponse = ListMatchGroupsResponses[keyof ListMatchGroupsResponses];
 
+export type GetRunReconciliationData = {
+    body?: never;
+    path: {
+        /**
+         * Run Id
+         */
+        run_id: string;
+    };
+    query?: never;
+    url: '/api/v1/matching/runs/{run_id}/reconciliation';
+};
+
+export type GetRunReconciliationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetRunReconciliationError = GetRunReconciliationErrors[keyof GetRunReconciliationErrors];
+
+export type GetRunReconciliationResponses = {
+    /**
+     * Successful Response
+     */
+    200: ReconciliationSessionDto;
+};
+
+export type GetRunReconciliationResponse = GetRunReconciliationResponses[keyof GetRunReconciliationResponses];
+
+export type CreateReconciliationData = {
+    body?: never;
+    path: {
+        /**
+         * Run Id
+         */
+        run_id: string;
+    };
+    query?: never;
+    url: '/api/v1/matching/runs/{run_id}/reconciliation';
+};
+
+export type CreateReconciliationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateReconciliationError = CreateReconciliationErrors[keyof CreateReconciliationErrors];
+
+export type CreateReconciliationResponses = {
+    /**
+     * Successful Response
+     */
+    201: ReconciliationSessionDto;
+};
+
+export type CreateReconciliationResponse = CreateReconciliationResponses[keyof CreateReconciliationResponses];
+
 export type CreateOperationData = {
-    body: OperationRequest;
+    /**
+     * Body
+     */
+    body: ({
+        type: 'cell_set';
+    } & OperationRequest) | ({
+        type: 'merge_fields';
+    } & MergeOperationRequest) | ({
+        type: 'reconcile_apply';
+    } & ReconcileOperationRequest) | ({
+        type: 'keep_both' | 'mark_ignored';
+    } & GroupDecisionOperationRequest) | ({
+        type: 'choose_primary';
+    } & ChoosePrimaryOperationRequest);
     headers?: {
         /**
          * If-Match
@@ -4034,7 +4604,7 @@ export type CreateOperationData = {
 
 export type CreateOperationErrors = {
     /**
-     * Blocked by a preservation risk, or risks need acknowledgement
+     * Blocked by a preservation risk, risks need acknowledgement, or a differing field has no source (UNRESOLVED_CONFLICT)
      */
     409: unknown;
     /**
@@ -4091,6 +4661,177 @@ export type GetOperationResponses = {
 };
 
 export type GetOperationResponse = GetOperationResponses[keyof GetOperationResponses];
+
+export type ApproveOperationData = {
+    body: ApproveRequest;
+    path: {
+        /**
+         * Operation Id
+         */
+        operation_id: string;
+    };
+    query?: never;
+    url: '/api/v1/operations/{operation_id}/approve';
+};
+
+export type ApproveOperationErrors = {
+    /**
+     * CONFIRMATION_MISMATCH: token wrong or data changed since the preview
+     */
+    409: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ApproveOperationError = ApproveOperationErrors[keyof ApproveOperationErrors];
+
+export type ApproveOperationResponses = {
+    /**
+     * Successful Response
+     */
+    200: OperationDto;
+};
+
+export type ApproveOperationResponse = ApproveOperationResponses[keyof ApproveOperationResponses];
+
+export type RejectOperationData = {
+    body: RejectRequest;
+    path: {
+        /**
+         * Operation Id
+         */
+        operation_id: string;
+    };
+    query?: never;
+    url: '/api/v1/operations/{operation_id}/reject';
+};
+
+export type RejectOperationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RejectOperationError = RejectOperationErrors[keyof RejectOperationErrors];
+
+export type RejectOperationResponses = {
+    /**
+     * Successful Response
+     */
+    200: OperationDto;
+};
+
+export type RejectOperationResponse = RejectOperationResponses[keyof RejectOperationResponses];
+
+export type SetReconciliationItemStatusData = {
+    body: ItemStatusRequest;
+    path: {
+        /**
+         * Item Id
+         */
+        item_id: string;
+    };
+    query?: never;
+    url: '/api/v1/reconciliation/items/{item_id}/status';
+};
+
+export type SetReconciliationItemStatusErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SetReconciliationItemStatusError = SetReconciliationItemStatusErrors[keyof SetReconciliationItemStatusErrors];
+
+export type SetReconciliationItemStatusResponses = {
+    /**
+     * Successful Response
+     */
+    200: ReconItemDto;
+};
+
+export type SetReconciliationItemStatusResponse = SetReconciliationItemStatusResponses[keyof SetReconciliationItemStatusResponses];
+
+export type GetReconciliationData = {
+    body?: never;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/reconciliation/{session_id}';
+};
+
+export type GetReconciliationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetReconciliationError = GetReconciliationErrors[keyof GetReconciliationErrors];
+
+export type GetReconciliationResponses = {
+    /**
+     * Successful Response
+     */
+    200: ReconciliationSessionDto;
+};
+
+export type GetReconciliationResponse = GetReconciliationResponses[keyof GetReconciliationResponses];
+
+export type ListReconciliationItemsData = {
+    body?: never;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: {
+        /**
+         * Category
+         */
+        category?: 'only_source' | 'only_target' | 'identical' | 'partial' | 'missing_fields' | 'conflict' | 'duplicate' | null;
+        /**
+         * Status
+         */
+        status?: 'open' | 'resolved' | 'applied' | 'skipped' | null;
+        /**
+         * Cursor
+         */
+        cursor?: string | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/v1/reconciliation/{session_id}/items';
+};
+
+export type ListReconciliationItemsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListReconciliationItemsError = ListReconciliationItemsErrors[keyof ListReconciliationItemsErrors];
+
+export type ListReconciliationItemsResponses = {
+    /**
+     * Successful Response
+     */
+    200: ReconItemPage;
+};
+
+export type ListReconciliationItemsResponse = ListReconciliationItemsResponses[keyof ListReconciliationItemsResponses];
 
 export type GetSaveData = {
     body?: never;
@@ -5732,6 +6473,57 @@ export type OpenWorkspaceResponses = {
 };
 
 export type OpenWorkspaceResponse2 = OpenWorkspaceResponses[keyof OpenWorkspaceResponses];
+
+export type ListOperationsData = {
+    body?: never;
+    path: {
+        /**
+         * Workspace Id
+         */
+        workspace_id: string;
+    };
+    query?: {
+        /**
+         * Status
+         */
+        status?: string | null;
+        /**
+         * Type
+         */
+        type?: string | null;
+        /**
+         * Fileid
+         */
+        fileId?: string | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Cursor
+         */
+        cursor?: string | null;
+    };
+    url: '/api/v1/workspaces/{workspace_id}/operations';
+};
+
+export type ListOperationsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListOperationsError = ListOperationsErrors[keyof ListOperationsErrors];
+
+export type ListOperationsResponses = {
+    /**
+     * Successful Response
+     */
+    200: OperationPage;
+};
+
+export type ListOperationsResponse = ListOperationsResponses[keyof ListOperationsResponses];
 
 export type ListValidationProfilesData = {
     body?: never;

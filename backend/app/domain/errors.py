@@ -185,3 +185,17 @@ class TooManyPairsError(DomainError):
 
     code = "TOO_MANY_PAIRS"
     message_key = "errors.matching.tooManyPairs"
+
+
+class UnresolvedConflictError(DomainError):
+    """A merge where a field differs between the two records and no source was chosen (BR-06)."""
+
+    code = "UNRESOLVED_CONFLICT"
+    message_key = "errors.merge.unresolved"
+
+
+class ConfirmationMismatchError(DomainError):
+    """The confirmation token does not match the current preview (the data changed since)."""
+
+    code = "CONFIRMATION_MISMATCH"
+    message_key = "errors.operations.confirmationMismatch"
