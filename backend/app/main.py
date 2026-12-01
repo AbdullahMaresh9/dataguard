@@ -27,7 +27,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         docs_url=None,  # Swagger UI loads assets from a CDN by default -> disabled (NFR-01)
         redoc_url=None,
         # FastAPI >=0.16x ships native OpenTelemetry hooks that can auto-add OTLP exporters from
-        # environment variables. The product must never emit telemetry (NFR-01, ADR-018): every
+        # environment variables. The product must never emit telemetry (NFR-01, ADR-017): every
         # signal is switched off explicitly so no env var can re-enable it.
         telemetry=NO_TELEMETRY,
     )

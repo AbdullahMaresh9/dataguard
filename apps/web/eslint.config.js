@@ -3,11 +3,11 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
-// Packages whose import is a hard architecture violation (ADR-012, ADR-025, NFR offline).
+// Packages whose import is a hard architecture violation (ADR-014, ADR-017, NFR-01).
 const forbiddenImports = [
   {
     group: ['ag-grid-enterprise', 'ag-grid-enterprise/*', '@ag-grid-enterprise/*'],
-    message: 'AG Grid Enterprise is forbidden (ADR-012): Community modules only.',
+    message: 'AG Grid Enterprise is forbidden (ADR-014): Community modules only.',
   },
   { group: ['axios'], message: 'Use the generated @hey-api client (src/api).' },
   {

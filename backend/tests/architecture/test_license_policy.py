@@ -1,4 +1,4 @@
-"""The license gate (scripts/check_licenses.py) must reject what ADR-028 forbids."""
+"""The license gate (scripts/check_licenses.py) must reject what ADR-032 forbids."""
 
 import importlib.util
 import sys

@@ -1,4 +1,4 @@
-"""ADR-012 / ADR-028: forbidden frontend packages must not enter the npm dependency graph."""
+"""ADR-014 / ADR-032: forbidden frontend packages must not enter the npm dependency graph."""
 
 import json
 from pathlib import Path
@@ -9,9 +9,9 @@ ROOT = Path(__file__).resolve().parents[3]
 LOCK = ROOT / "package-lock.json"
 
 FORBIDDEN = {
-    "ag-grid-enterprise": "AG Grid Enterprise requires a commercial license (ADR-012)",
-    "@ag-grid-enterprise/core": "AG Grid Enterprise requires a commercial license (ADR-012)",
-    "handsontable": "commercial license (ADR-012)",
+    "ag-grid-enterprise": "AG Grid Enterprise requires a commercial license (ADR-014)",
+    "@ag-grid-enterprise/core": "AG Grid Enterprise requires a commercial license (ADR-014)",
+    "handsontable": "commercial license (ADR-014)",
     "@sentry/browser": "telemetry is forbidden (NFR-01)",
     "@sentry/react": "telemetry is forbidden (NFR-01)",
     "posthog-js": "telemetry is forbidden (NFR-01)",

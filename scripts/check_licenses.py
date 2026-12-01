@@ -1,4 +1,4 @@
-"""Automated license gate for *runtime* dependencies (ADR-028, ROADMAP Phase 1 exit criterion).
+"""Automated license gate for *runtime* dependencies (ADR-032, ROADMAP Phase 1 exit criterion).
 
 Python: every package pinned in backend/requirements.lock (runtime only, dev tools excluded).
 npm:    the production dependency tree of apps/web (`npm ls --omit=dev --all --json`).

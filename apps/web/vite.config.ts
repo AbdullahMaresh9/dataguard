@@ -6,7 +6,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
 // Backend address used ONLY by the dev-server proxy (server side). The browser always calls
-// relative /api URLs, so nothing in the bundle references a host (ARCHITECTURE §8, ADR-018).
+// relative /api URLs, so nothing in the bundle references a host (ARCHITECTURE §8, ADR-017).
 const backend = process.env.DG_BACKEND_URL ?? 'http://127.0.0.1:8765';
 
 export default defineConfig({

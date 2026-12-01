@@ -10,6 +10,7 @@
 > **قاعدة التوثيق:** كل قرار يُصنَّف بمستوى الدليل:
 > - **[V-SPIKE]** تم التحقق منه بتجربة فعلية في Phase 0 (`spikes/phase0/out/spike_results.txt`).
 > - **[V-REG]** تم التحقق منه من بيانات السجل الرسمي (PyPI / npm / crates.io) أو من الحزمة نفسها.
+> - **[V-RUN]** تم التحقق منه بتشغيل فعلي داخل المشروع في Phase 1 (اختبار أو أداة، في بيئة Linux للتطوير).
 > - **[V-DOC]** مستند إلى الوثائق الرسمية للمكتبة (تمت قراءتها في Phase 0).
 > - **[ASSUMED]** افتراض هندسي لم يُختبر بعد ويجب التحقق منه في المرحلة المذكورة.
 
@@ -418,15 +419,40 @@ i18next 27 + react-i18next 18 (MIT). العربية افتراضية و `dir="rt
 
 ---
 
+## ADR-032 — بوابة التراخيص الآلية (Phase 1)
+
+**السياق:** أجاب صاحب المشروع (Q-02، 2026-12-01) بأن التطبيق **لن يُوزَّع تجارياً**. هذا يخفف خطر التراخيص لكنه لا يلغيه (التوزيع الداخلي ما زال توزيعاً، وقد يتغير القرار لاحقاً).
+**القرار:** الإبقاء على السياسة المحافظة: لا GPL/AGPL/LGPL/SSPL/BUSL/تجاري/مجهول في **اعتماديات التشغيل**. MPL-2.0 مسموح (ملفات المكتبة دون تعديل). أدوات التطوير التي لا تُشحن (hypothesis MPL، pyinstaller GPL+استثناء) خارج نطاق البوابة.
+**التنفيذ:** `scripts/check_licenses.py` يفحص كل حزمة في `backend/requirements.lock` (تشغيل فقط) وشجرة `npm ls --omit=dev` لـ `apps/web`، ويفشل على المرفوض أو غير المعروف، ويُنتج `docs/reports/licenses_runtime.md`. منطق الحكم مغطى باختبار `tests/architecture/test_license_policy.py`. يعمل في CI. **[V-RUN]**
+
+## ADR-033 — تعديلات سلسلة الأدوات المكتشفة أثناء Phase 1
+
+| البند | ما وُجد | القرار |
+|---|---|---|
+| ESLint | `eslint@9.39.5` يطبع تحذير "no longer supported"؛ `eslint-plugin-jsx-a11y@6.10.2` (آخر إصدار) يعلن peer `eslint ^3…^9` فقط | **ESLint 10.16.0** + `@eslint/js 10.0.1`، **بدون jsx-a11y**. تعويض إمكانية الوصول: `@axe-core/playwright` في اختبارات E2E (Phase 4+) + مراجعة يدوية. إعادة التقييم عند صدور jsx-a11y يدعم ESLint 10. |
+| TestClient | Starlette 1.10 يطلق `StarletteDeprecationWarning`: استخدام `httpx` مع TestClient مهجور، والبديل `httpx2` | **httpx2 2.17.0** (BSD-3-Clause، pydantic/httpx2) بدلاً من httpx 0.29.0 — أداة اختبار فقط. |
+| shadcn CLI 4.23.1 | المكونات المولدة تستورد `cn` من حزمة npm جديدة باسم `cn` (0.5.2، MIT، shadcn-ui) وتضيفها للاعتماديات | **رُفضت الحزمة** لحداثتها (0.x، شهر واحد) في مشروع أولويته السلامة. الاستيراد أُعيد إلى `@/lib/utils` (clsx 2.1.1 + tailwind-merge 3.7.2). عند كل `shadcn add` يجب تكرار هذا الاستبدال (يكشفه `tsc`/ESLint لعدم وجود الحزمة). |
+| shadcn RTL | `components.json` بـ `"rtl": true` | تحقق فعلي: المكونات المولدة (button/card/badge/alert) خالية من الأصناف الفيزيائية `ml/mr/pl/pr/left/right`. **[V-RUN]** |
+| TS 6 | `baseUrl` مهجور في TypeScript 6 (TS5101) | استخدام `paths` فقط بدون `baseUrl`. |
+| `@hey-api/openapi-ts` | خيار `output.format` مهجور | `output.postProcess: ['prettier']`. التوليد يعمل مع TS 6.0.3. **[V-RUN]** |
+| عميل fetch | `new Request('/api/..')` يرفض العناوين النسبية خارج المتصفح | `baseUrl = window.location.origin` (نفس الأصل دائماً، لا مضيف مُضمَّن في الحزمة). |
+| أدوات البيئة | Node **24.23.0** (LTS Krypton، تحقق SHA-256)، npm 11.21.3، uv **0.13.10**، Python 3.13.18 | مثبتة في `.nvmrc` (24) و`.python-version` (3.13) و CI. |
+
+## ADR-034 — تعطيل القياس عن بُعد المدمج في FastAPI
+
+**الدليل [V-RUN]:** `fastapi 0.165.0` يعتمد إلزامياً على `opentelemetry-api>=1.44` ويحتوي `fastapi.telemetry` الذي يُفعّل افتراضياً tracing/metrics/logs، ويمكنه **إضافة مصدّرات OTLP تلقائياً** إذا ضُبط `FASTAPI_OTEL_AUTO_CONFIGURE=true` ومتغيرات `OTEL_EXPORTER_OTLP_*` وكانت حزم المصدّر مثبتة.
+**القرار:** `create_app` يمرر `telemetry={tracing, metrics, logs, operation_spans, auto_configure: False}` صراحةً، فلا يستطيع أي متغير بيئة إعادة تفعيله. `opentelemetry-api` وحده لا يرسل شيئاً (لا SDK ولا مصدّر).
+**الاختبار:** `tests/offline/test_no_telemetry.py` — يتحقق من أن `enabled()` = False حتى مع ضبط متغيرات البيئة، ومن عدم تثبيت `opentelemetry-sdk/exporter/instrumentation` أو `sentry`. وفي الواجهة: قاعدة ESLint وفحص lockfile يمنعان `@sentry/*` و `posthog-js`.
+
 ## مصفوفة المكتبات (Library Matrix)
 
-> الإصدارات أدناه هي **أحدث إصدار مستقر في السجل بتاريخ 2026-12-01**. التثبيت الفعلي (Lockfiles) يتم في Phase 1 مع `pip-compile`/`uv lock` و `package-lock.json`. "متوافق" يعني توافق متطلبات الإصدار المعلنة فقط — لا يعني أنه اختُبر داخل المشروع.
+> الإصدارات أدناه هي **أحدث إصدار مستقر في السجل بتاريخ 2026-12-01**. **تحديث Phase 1:** التثبيت الفعلي تم في `backend/requirements*.lock` (uv، بتجزئات) و `package-lock.json`؛ هذه الملفات هي المرجع عند أي اختلاف. التثبيت الفعلي (Lockfiles) كان مقرراً في Phase 1 مع `pip-compile`/`uv lock` و `package-lock.json`. "متوافق" يعني توافق متطلبات الإصدار المعلنة فقط — لا يعني أنه اختُبر داخل المشروع.
 
 ### Backend (Python 3.13)
 
 | المكتبة | الإصدار | الترخيص | الغرض | ملاحظات التوافق |
 |---|---|---|---|---|
-| fastapi | 0.165.0 | MIT | طبقة API | py>=3.11 |
+| fastapi | 0.165.0 | MIT | طبقة API | py>=3.11؛ يجلب opentelemetry-api 1.45.2 (Apache-2.0) — معطل صراحةً ADR-034 |
 | uvicorn | 0.55.0 | BSD-3-Clause | خادم ASGI | بدون `--reload` في الإنتاج |
 | starlette | 1.10.0 | BSD-3-Clause | (اعتمادية FastAPI) | تثبيت عبر fastapi |
 | pydantic | 2.14.4 | MIT | المخططات والتحقق | |
@@ -462,7 +488,7 @@ i18next 27 + react-i18next 18 (MIT). العربية افتراضية و `dir="rt
 | pytest-benchmark | 5.3.1 | BSD-2-Clause |
 | hypothesis | 6.170.27 | MPL-2.0 (أداة تطوير فقط، لا تُشحن) |
 | schemathesis | 4.34.4 | MIT (اختبار عقود OpenAPI) |
-| httpx | 0.29.0 | BSD-3-Clause (TestClient) |
+| httpx2 | 2.17.0 | BSD-3-Clause (نقل TestClient — ADR-033؛ حلّ محل httpx 0.29.0) |
 | import-linter | 2.17 | BSD-2-Clause |
 | ruff | 0.17.6 | MIT |
 | mypy | 2.4.1 | MIT |
@@ -500,7 +526,10 @@ i18next 27 + react-i18next 18 (MIT). العربية افتراضية و `dir="rt
 | jsdom | 31.0.1 | MIT | node >=22.22.2 |
 | @playwright/test | 1.65.1 | Apache-2.0 | |
 | @axe-core/playwright | 4.14.1 | MPL-2.0 | فحص إمكانية الوصول (أداة تطوير) |
-| eslint / typescript-eslint | 10.16.0 / 8.74.0 | MIT | peer TS <6.1 |
+| eslint / @eslint/js / typescript-eslint | 10.16.0 / 10.0.1 / 8.74.0 | MIT | peer TS <6.1؛ بدون jsx-a11y (ADR-033) |
+| eslint-plugin-react-hooks | 7.1.1 | MIT | |
+| @testing-library/jest-dom / user-event / dom | 8.0.0 / 14.6.13 / 10.4.2 | MIT | |
+| clsx / tailwind-merge | 2.1.1 / 3.7.2 | MIT | دالة `cn` المحلية (ADR-033) |
 | prettier | 3.10.1 | MIT | |
 
 ### Desktop (Rust)
@@ -526,3 +555,6 @@ i18next 27 + react-i18next 18 (MIT). العربية افتراضية و `dir="rt
 | TypeScript 7.x | خارج نطاق peer لـ typescript-eslint |
 | openapi-typescript 7.x | peer TS ^5 |
 | Pandas `to_excel` كوسيلة حفظ | يفقد التنسيقات والبنية (اشتراط صريح) |
+| `cn` (npm 0.5.x) | حديثة جداً (0.x) — ADR-033 |
+| eslint-plugin-jsx-a11y 6.10.2 | لا يدعم ESLint 10 (peer) — ADR-033 |
+| eslint 9.x | غير مدعوم من المطورين — ADR-033 |
