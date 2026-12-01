@@ -19,7 +19,7 @@ const BUSY: ReadonlySet<SourceFileDto['status']> = new Set(['new', 'analyzing'])
 export const filesKey = (workspaceId: string) => ['files', workspaceId] as const;
 
 /** Current workspace revision as an If-Match value (optimistic concurrency, API_CONTRACTS §2). */
-async function ifMatch(workspaceId: string): Promise<string> {
+export async function ifMatch(workspaceId: string): Promise<string> {
   const ws = (await getWorkspace({ path: { workspace_id: workspaceId }, throwOnError: true })).data;
   return `"${ws.revision ?? 0}"`;
 }

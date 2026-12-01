@@ -125,7 +125,17 @@ function HeaderControl({ sheet, workspaceId }: { sheet: WorksheetDto; workspaceI
   );
 }
 
-function CellDetail({ worksheetId, cellRef }: { worksheetId: string; cellRef: string }) {
+export function CellDetail({
+  worksheetId,
+  cellRef,
+  headingLevel = 3,
+}: {
+  worksheetId: string;
+  cellRef: string;
+  /** Keeps the document outline valid where the panel is used (axe heading-order). */
+  headingLevel?: 2 | 3;
+}) {
+  const Heading = headingLevel === 2 ? 'h2' : 'h3';
   const { t } = useTranslation();
   const cell = useCell(worksheetId, cellRef);
   if (cell.isError) return <ProblemMessage error={cell.error} />;
@@ -152,9 +162,9 @@ function CellDetail({ worksheetId, cellRef }: { worksheetId: string; cellRef: st
   );
   return (
     <section aria-labelledby="cell-title" className="space-y-2 rounded-md border p-3 text-sm">
-      <h3 id="cell-title" className="font-medium">
+      <Heading id="cell-title" className="font-medium">
         {t('inspector.cell.title')} <bdi dir="ltr">{cellRef}</bdi>
-      </h3>
+      </Heading>
       <dl className="space-y-1">
         {line(t('inspector.cell.original'), original)}
         {edited && line(t('inspector.cell.current'), current)}

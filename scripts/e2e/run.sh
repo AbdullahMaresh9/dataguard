@@ -1,0 +1,37 @@
+#!/bin/bash
+# Phase 4 E2E runner: starts a fresh backend that serves the built frontend, then runs one script.
+#
+#   scripts/e2e/run.sh [phase4|phase4_scale]
+#
+# Environment:
+#   PW_DIR    directory with `playwright` + `axe-core` installed (default /tmp/pw)
+#   FIXTURES  directory with the fixtures from scripts/gen_fixtures.py (+ students_500k.xlsx for the
+#             scale run; see docs/reports/PHASE4_REPORT.md) (default ~/.cache/e2e-fx)
+#   DATA_DIR  throw-away data dir (default ~/.cache/e2e-data — deleted on every run)
+# Prerequisite: `npm run build` (apps/web/dist) and the backend venv.
+set -u
+REPO="$(cd "$(dirname "$0")/../.." && pwd)"
+PW_DIR="${PW_DIR:-/tmp/pw}"
+FIXTURES="${FIXTURES:-$HOME/.cache/e2e-fx}"
+DATA_DIR="${DATA_DIR:-$HOME/.cache/e2e-data}"
+SHOTS="$REPO/docs/reports/phase4-e2e"
+LOG="$(mktemp)"
+
+if [ -f "$DATA_DIR.pid" ]; then kill "$(cat "$DATA_DIR.pid")" 2>/dev/null; sleep 3; fi
+rm -rf "$DATA_DIR"
+cd "$REPO/backend" || exit 2
+DG_DATA_DIR="$DATA_DIR" DG_WEB_DIST_DIR="$REPO/apps/web/dist" DG_PORT=8765 \
+  nohup .venv/bin/python -m app --no-browser >"$LOG" 2>&1 &
+echo $! >"$DATA_DIR.pid"
+for _ in $(seq 1 40); do grep -q "otp=" "$LOG" && break; sleep 1; done
+URL=$(grep -o "http://127.0.0.1:8765/auth/bootstrap?otp=[^ ]*" "$LOG" | head -1)
+[ -n "$URL" ] || { cat "$LOG"; exit 2; }
+
+mkdir -p "$SHOTS"
+cd "$PW_DIR" || exit 2
+PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-$PW_DIR/browsers}" \
+  timeout 900 node "$REPO/scripts/e2e/${1:-phase4}.mjs" "$URL" "$FIXTURES" "$SHOTS"
+status=$?
+kill "$(cat "$DATA_DIR.pid")" 2>/dev/null
+rm -f "$DATA_DIR.pid"
+exit $status

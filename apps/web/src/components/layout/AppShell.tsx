@@ -13,10 +13,13 @@ export function AppShell({
   children,
   page,
   onNavigate,
+  wide = false,
 }: {
   children: ReactNode;
   page: Page;
   onNavigate: (page: Page) => void;
+  /** Full-width content (the grid editor). */
+  wide?: boolean;
 }) {
   const { t } = useTranslation();
   return (
@@ -47,7 +50,9 @@ export function AppShell({
           ))}
         </nav>
       </header>
-      <main className="mx-auto max-w-5xl px-6 py-8">{children}</main>
+      <main className={wide ? 'mx-auto max-w-[1600px] px-4 py-6' : 'mx-auto max-w-5xl px-6 py-8'}>
+        {children}
+      </main>
     </div>
   );
 }

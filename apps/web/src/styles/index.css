@@ -62,3 +62,51 @@
     @apply bg-background text-foreground font-sans antialiased;
   }
 }
+
+/* ---------------------------------------------------------------- grid editor (Phase 4)
+ * Markers never rely on colour alone (NFR-05.2): edited cells also get a bar on the inline-start
+ * edge, stale formula results get a ⟳ glyph, original values are shown in italics. */
+.dg-edited,
+.dg-legend.dg-edited {
+  background-color: color-mix(in oklab, var(--warning) 16%, transparent);
+  box-shadow: inset 3px 0 0 var(--warning);
+}
+[dir='rtl'] .dg-edited {
+  box-shadow: inset -3px 0 0 var(--warning);
+}
+.dg-original {
+  font-style: italic;
+  box-shadow: inset 3px 0 0 var(--muted-foreground);
+}
+[dir='rtl'] .dg-original {
+  box-shadow: inset -3px 0 0 var(--muted-foreground);
+}
+.dg-stale::after {
+  content: ' ⟳';
+  color: var(--warning);
+}
+.dg-stale-mark {
+  color: var(--warning);
+}
+.dg-formula {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+}
+.dg-ltr {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.dg-row-header {
+  color: var(--muted-foreground);
+  background-color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.dg-header-row {
+  font-weight: 600;
+}
+.dg-legend {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  vertical-align: middle;
+  border-radius: 2px;
+}

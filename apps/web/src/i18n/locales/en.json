@@ -198,7 +198,9 @@
       "remove": "Remove",
       "confirmRemove": "Confirm removal",
       "cancel": "Cancel",
-      "removeHint": "The file is removed from the workspace only; nothing is deleted from your computer."
+      "removeHint": "The file is removed from the workspace only; nothing is deleted from your computer.",
+      "edit": "Open editor",
+      "view": "View"
     },
     "status": {
       "new": "New",
@@ -394,6 +396,134 @@
       "sheetNotEditable": "The sheet cannot be edited",
       "tableHeader": "Excel table header",
       "unsupportedValueType": "Unsupported value type"
+    }
+  },
+  "editor": {
+    "title": "Editor",
+    "back": "Back to files",
+    "toolbar": "Editing tools",
+    "pending": "Unsaved edits: {{count}}",
+    "undo": "Undo",
+    "redo": "Redo",
+    "readOnly": "Read-only: this sheet or file format cannot be edited.",
+    "keys": "Enter/F2 edit · Delete clear · Ctrl+C copy · Ctrl+Z / Ctrl+Y undo/redo · Ctrl+F search · Ctrl+G go to",
+    "rowCount": "Rows in view: {{count}}",
+    "rowHeader": "#",
+    "gridLabel": "Sheet {{name}}",
+    "chartsheet": "Chart sheets have no cells to show.",
+    "legend": {
+      "edited": "Edited cell",
+      "stale": "Cached formula result (recalculated when the file is opened in Excel)"
+    },
+    "goto": {
+      "label": "Go to cell",
+      "submit": "Go",
+      "invalid": "Enter a cell reference such as B12."
+    },
+    "search": {
+      "label": "Search this sheet",
+      "submit": "Search",
+      "prev": "Previous result",
+      "next": "Next result",
+      "none": "No results for “{{q}}”.",
+      "position": "Result {{pos}} of {{total}}: {{ref}}"
+    },
+    "display": {
+      "label": "Display",
+      "formulas": "Show formulas",
+      "original": "Show original values",
+      "editedOnly": "Edited rows only"
+    },
+    "status": {
+      "edited": "{{ref}} changed (not saved yet).",
+      "copied": "{{ref}} copied.",
+      "outsideView": "{{ref}} is outside the current view; clear the filters to reach it.",
+      "saving": "Applying the change…",
+      "cancelled": "Edit cancelled; nothing was changed.",
+      "copyFailed": "Copy failed: the browser denied clipboard access.",
+      "at": "Active cell: {{ref}}"
+    },
+    "menu": {
+      "copy": "Copy value",
+      "copyRef": "Copy cell reference",
+      "edit": "Edit cell",
+      "clear": "Clear cell",
+      "showOriginal": "Show original values",
+      "showCurrent": "Show current values"
+    },
+    "risk": {
+      "title": "Confirm the change to {{ref}}",
+      "description": "This change needs your confirmation:",
+      "cancel": "Cancel",
+      "confirm": "Apply anyway"
+    },
+    "save": {
+      "button": "Save",
+      "done": "Saved: a new verified version of the file is active.",
+      "running": "Saving…"
+    },
+    "restore": {
+      "button": "Restore original",
+      "title": "Restore the original file?",
+      "description": "The working copy is replaced by the file exactly as it was imported. Every edit to this file is lost and its undo history is cleared. The imported original itself is never modified.",
+      "editedCells": "Edited cells that will be lost: {{count}}",
+      "pending": "Unsaved edits that will be discarded: {{count}}",
+      "version": "Current version: {{no}}",
+      "nothing": "The file already matches the original.",
+      "reason": "Reason (optional)",
+      "cancel": "Cancel",
+      "confirm": "Restore original",
+      "done": "The original file was restored."
+    },
+    "history": {
+      "next": "Next step: {{name}}",
+      "undo": {
+        "reverted": "Undone (cells: {{count}}).",
+        "compensation": "Undone as a new unsaved change (cells: {{count}}); save to write it to the file."
+      },
+      "redo": {
+        "reverted": "Redone (cells: {{count}}).",
+        "compensation": "Redone as a new unsaved change (cells: {{count}}); save to write it to the file."
+      }
+    },
+    "ag": {
+      "loadingOoo": "Loading…",
+      "noRowsToShow": "No rows to show",
+      "filterOoo": "Filter…",
+      "contains": "Contains",
+      "notContains": "Does not contain",
+      "equals": "Equals",
+      "notEqual": "Does not equal",
+      "startsWith": "Starts with",
+      "endsWith": "Ends with",
+      "blank": "Blank",
+      "notBlank": "Not blank",
+      "gt": "Greater than (number/date)",
+      "gte": "Greater than or equal",
+      "lt": "Less than (number/date)",
+      "lte": "Less than or equal",
+      "applyFilter": "Apply",
+      "resetFilter": "Reset",
+      "clearFilter": "Clear",
+      "cancelFilter": "Cancel",
+      "ariaFilterInput": "Filter input",
+      "ariaFilteringOperator": "Filtering operator",
+      "ariaFilterValue": "Filter value",
+      "ariaFilterList": "Filter list",
+      "ariaColumn": "Column",
+      "ariaRowSelect": "Press space to select this row",
+      "ariaSearch": "Search",
+      "ariaSortableColumn": "Press Enter to sort",
+      "ariaMenuColumn": "Press Alt+Down to open the column menu",
+      "ariaFilterColumn": "Press Ctrl+Enter to open the filter",
+      "ariaColumnFiltered": "Column filtered",
+      "ariaFilterMenuOpen": "Open the filter menu",
+      "columnFilter": "Column filter",
+      "sortAscending": "Sort ascending",
+      "sortDescending": "Sort descending",
+      "sortUnSort": "Clear sort",
+      "ariaLabelColumnMenu": "Column menu",
+      "ariaLabelColumnFilter": "Column filter"
     }
   }
 }

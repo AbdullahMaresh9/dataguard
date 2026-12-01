@@ -38,6 +38,26 @@ export default tseslint.config(
     },
   },
   {
+    // The grid library is reachable only through the GridAdapter (ADR-014), so it can be swapped
+    // without touching features.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/features/grid/adapter/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            ...forbiddenImports,
+            {
+              group: ['ag-grid-community', 'ag-grid-community/*', 'ag-grid-react', 'ag-grid-react/*'],
+              message: 'Import the grid through features/grid/adapter (ADR-014).',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['*.config.{ts,js}'],
     languageOptions: { globals: globals.node },
   },

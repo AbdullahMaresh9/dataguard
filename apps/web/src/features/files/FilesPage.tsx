@@ -1,4 +1,4 @@
-import { FileSpreadsheet, LoaderCircle, Search, Trash2, Upload } from 'lucide-react';
+import { FileSpreadsheet, LoaderCircle, Search, Table2, Trash2, Upload } from 'lucide-react';
 import { useRef, useState, type DragEvent, type SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -177,11 +177,13 @@ function FileRow({
   workspaceId,
   selected,
   onInspect,
+  onOpenEditor,
 }: {
   file: SourceFileDto;
   workspaceId: string;
   selected: boolean;
   onInspect: (id: string | null) => void;
+  onOpenEditor?: (id: string) => void;
 }) {
   const { t, i18n } = useTranslation();
   const [confirming, setConfirming] = useState(false);
@@ -236,6 +238,19 @@ function FileRow({
             <Search aria-hidden />
             {t('files.list.inspect')}
           </Button>
+          {onOpenEditor && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={!ready}
+              onClick={() => {
+                onOpenEditor(file.id);
+              }}
+            >
+              <Table2 aria-hidden />
+              {file.format === 'xls' ? t('files.list.view') : t('files.list.edit')}
+            </Button>
+          )}
           {!confirming ? (
             <Button
               size="sm"
@@ -283,7 +298,7 @@ function FileRow({
   );
 }
 
-export function FilesPage() {
+export function FilesPage({ onOpenEditor }: { onOpenEditor?: (fileId: string) => void } = {}) {
   const { t } = useTranslation();
   const workspace = useActiveWorkspace((s) => s.workspace);
   const [inspecting, setInspecting] = useState<string | null>(null);
@@ -326,6 +341,7 @@ export function FilesPage() {
                   workspaceId={workspace.id}
                   selected={inspecting === f.id}
                   onInspect={setInspecting}
+                  onOpenEditor={onOpenEditor}
                 />
               ))}
             </ul>

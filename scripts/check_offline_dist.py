@@ -26,6 +26,15 @@ ALLOWED_INERT_URLS: dict[str, str] = {
     "http://www.w3.org/1999/xhtml": "XML namespace identifier (React DOM)",
     "https://react.dev/errors/": "React production error message text, not requested",
     "https://react.i18next.com/latest/usetranslation-hook": "react-i18next console warning text",
+    "https://www.ag-grid.com": "AG Grid console warning/licence text (ag-grid-community), never requested",
+}
+
+# Inert strings whose exact text depends on the minifier (variable names inside template literals).
+ALLOWED_INERT_PATTERNS: dict[str, str] = {
+    # AG Grid theming: Google-Fonts URL template, used only when a theme sets `googleFont` and the
+    # grid option `loadThemeGoogleFonts` is on. Neither is used (GridAdapter: fontFamily "inherit"),
+    # and the CSP (font-src/style-src 'self') would block it anyway. Phase 4 spike, ADR-014.
+    r"https://\$\{[A-Za-z_$][\w$]*\}/css2\?family=\$\{encodeURIComponent": "AG Grid Google-Fonts template",
 }
 
 URL_RE = re.compile(r"""https?://[^\s"'`()<>\\,;]+""")
@@ -91,7 +100,9 @@ def scan(dist: Path) -> list[Finding]:
                     findings.append(Finding(rel, f"missing local asset: {ref}"))
             text = css
         for url in sorted(set(URL_RE.findall(text))):
-            if url not in ALLOWED_INERT_URLS:
+            if url not in ALLOWED_INERT_URLS and not any(
+                re.fullmatch(pattern, url) for pattern in ALLOWED_INERT_PATTERNS
+            ):
                 findings.append(Finding(rel, f"absolute URL not on allowlist: {url}"))
     return findings
 

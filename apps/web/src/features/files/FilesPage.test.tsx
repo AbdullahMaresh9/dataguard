@@ -74,6 +74,27 @@ describe('FilesPage', () => {
     expect(screen.queryByText('old.csv')).not.toBeInTheDocument();
   });
 
+  it('opens the editor for ready files; XLS opens read-only; analysing files cannot be opened', async () => {
+    server(() =>
+      json({
+        items: [
+          file,
+          { ...file, id: '02F', displayName: 'قديم.xls', format: 'xls' },
+          { ...file, id: '03F', displayName: 'جديد.xlsx', status: 'analyzing' },
+        ],
+      }),
+    );
+    const onOpenEditor = vi.fn();
+    renderWithQuery(<FilesPage onOpenEditor={onOpenEditor} />);
+    const list = await screen.findByRole('list', { name: 'قائمة الملفات' });
+    const rowOf = (name: string) => within(list).getByText(name).closest('li') as HTMLElement;
+    await userEvent.click(within(rowOf('الطلاب.xlsx')).getByRole('button', { name: 'فتح المحرر' }));
+    expect(onOpenEditor).toHaveBeenCalledWith('01F');
+    await userEvent.click(within(rowOf('قديم.xls')).getByRole('button', { name: 'عرض' }));
+    expect(onOpenEditor).toHaveBeenLastCalledWith('02F');
+    expect(within(rowOf('جديد.xlsx')).getByRole('button', { name: 'فتح المحرر' })).toBeDisabled();
+  });
+
   it('uploads as multipart "files" and reports duplicates and rejections with the reason', async () => {
     const calls = server((req) => {
       if (req.method === 'POST' && path(req) === '/api/v1/workspaces/01WS/files')
