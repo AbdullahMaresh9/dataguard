@@ -18,7 +18,7 @@ from app.domain.entities.inspection import (
     SheetInfo,
     SheetRow,
 )
-from app.domain.errors import FileNotEditableError, PreservationRiskBlockedError
+from app.domain.errors import CorruptFileError, FileNotEditableError, PreservationRiskBlockedError
 from app.domain.value_objects.cell import CellValue
 from app.infrastructure.excel import csv_io
 from app.infrastructure.excel.container import SafetyLimits, probe
@@ -148,7 +148,9 @@ class ExcelEngine:
             )
             sink.end_sheet(info)
             sheets.append(info)
-        flags = (RiskFlag("READ_ONLY_FORMAT", RiskLevel.WARN, "risk.workbook.xlsReadOnly"),)
+        if not sheets:  # every real workbook has at least one sheet: the BIFF stream is damaged
+            raise CorruptFileError("legacy workbook has no sheets", {"reason": "xls_no_sheets"})
+        flags = (RiskFlag("READ_ONLY_FORMAT", RiskLevel.BLOCK, "risk.workbook.xlsReadOnly"),)
         manifest = {
             "manifestVersion": MANIFEST_VERSION,
             "generator": GENERATOR,

@@ -30,3 +30,6 @@ spikes/**/out/*.xlsx
 Thumbs.db
 .vscode/
 .idea/
+
+# Generated test fixtures (scripts/gen_fixtures.py)
+fixtures-out/

@@ -83,6 +83,10 @@ def _looks_like_text(path: Path) -> bool:
 
 def _probe_cfb(path: Path) -> FileFormat:
     """Compound File: legacy XLS, or an OOXML file encrypted with a password."""
+    # Header + at least one FAT sector + one directory sector, in whole 512-byte sectors.
+    size = path.stat().st_size
+    if size < 3 * 512 or size % 512:
+        raise CorruptFileError("truncated compound file", {"reason": "truncated"})
     has_workbook = False
     tail = b""
     with path.open("rb") as fh:

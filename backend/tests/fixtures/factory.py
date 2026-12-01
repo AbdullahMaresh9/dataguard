@@ -15,6 +15,8 @@ from pathlib import Path
 
 import xlsxwriter
 
+from tests.fixtures.xls_builder import legacy_students
+
 FIXED = dt.datetime(2026, 1, 1, 12, 0, 0)
 
 STUDENTS = [
@@ -269,7 +271,7 @@ def encrypted(path: Path) -> Path:
         + "EncryptedPackage".encode("utf-16-le")
         + b"\x00" * 100
     )
-    path.write_bytes(body)
+    path.write_bytes(body.ljust(2048, b"\x00"))  # whole 512-byte sectors, like a real CFB
     return path
 
 
@@ -340,4 +342,5 @@ BUILDERS: dict[str, Callable[[Path], Path]] = {
     "csv_utf16le.csv": lambda p: csv_file(p, encoding="utf-16-le", bom=True),
     "csv_cp1256.csv": lambda p: csv_file(p, encoding="cp1256"),
     "csv_semicolon_lf.csv": lambda p: csv_file(p, delimiter=";", newline="\n"),
+    "legacy_students.xls": legacy_students,
 }
