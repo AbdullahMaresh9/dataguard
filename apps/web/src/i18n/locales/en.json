@@ -44,7 +44,8 @@
     "system": "System status",
     "files": "Files",
     "cleaning": "Cleaning",
-    "validation": "Validation"
+    "validation": "Validation",
+    "matching": "Matching"
   },
   "auth": {
     "required": "Local sign-in required",
@@ -174,6 +175,10 @@
     "quality": {
       "runNotReady": "The run has not finished yet.",
       "profileNameTaken": "A rule profile with this name already exists."
+    },
+    "matching": {
+      "blockingRequired": "Too many records for an all-to-all comparison: add a blocking key or a primary field.",
+      "tooManyPairs": "Too many pairs: use more specific blocking keys."
     }
   },
   "files": {
@@ -962,5 +967,237 @@
   },
   "cleaning": {
     "scanning": "Scanning cells…"
+  },
+  "matching": {
+    "title": "Matching and duplicates",
+    "intro": "Compare two sheets to find matching records, or one sheet with itself to find duplicates. No cell is changed: results are candidates for review only.",
+    "warning": {
+      "title": "High similarity does not mean the same person",
+      "body": "The score only measures how alike the values of the chosen fields are. Two different people can share a name and a birth date. Review every candidate, and add a distinguishing field (such as the national ID) with \"conflict if different\" whenever you can."
+    },
+    "colRef": "{{side}}: {{col}}",
+    "side": {
+      "source": "Source",
+      "target": "Target"
+    },
+    "rowRef": "{{sheet}} — row {{row}}",
+    "pairText": "{{left}} ↔ {{right}}",
+    "profile": {
+      "label": "Matching profile",
+      "new": "New matching profile",
+      "edit": "Edit matching profile",
+      "name": "Name",
+      "missing": "Missing values",
+      "source": "Source sheet",
+      "target": "Target sheet",
+      "sameSheet": "Same sheet (find duplicates)",
+      "duplicatesHint": "Duplicates: records of the sheet are compared with each other; each pair appears once.",
+      "matchHint": "Two-sheet match: for each field choose the source column and the matching target column.",
+      "save": "Save profile",
+      "delete": "Delete profile"
+    },
+    "missing": {
+      "skip": "Skip a missing field (lowers coverage)",
+      "penalize": "Count a missing field as zero"
+    },
+    "rules": {
+      "title": "Compared fields",
+      "add": "Add field",
+      "none": "No fields yet. Add one or use the suggestions.",
+      "remove": "Remove field",
+      "required": "Required",
+      "conflict": "Conflict if different",
+      "taaMarbuta": "ة = ه",
+      "leadingZeros": "Ignore leading zeros",
+      "tolerance": "Allowed difference",
+      "col": {
+        "column": "Column",
+        "source": "Source column",
+        "target": "Target column",
+        "comparator": "Comparison",
+        "role": "Role",
+        "weight": "Weight",
+        "options": "Options"
+      }
+    },
+    "comparator": {
+      "exact": "Literal match",
+      "normalized_exact": "Match after normalisation",
+      "identifier": "Identifier (letters and digits only)",
+      "ratio": "Character similarity",
+      "token_sort": "Similarity ignoring word order",
+      "token_set": "Similarity ignoring extra words",
+      "partial": "Partial match",
+      "date_equal": "Same date",
+      "numeric_tolerance": "Number within a tolerance"
+    },
+    "role": {
+      "primary": "Primary",
+      "secondary": "Secondary",
+      "excluded": "Excluded"
+    },
+    "suggest": {
+      "button": "Suggest columns",
+      "title": "Suggested columns",
+      "hint": "Suggestions only; nothing is saved automatically. Pick what fits, then save the profile.",
+      "use": "Use selected",
+      "none": "No clear matching columns were found.",
+      "reason": {
+        "same_field": "Same canonical field ({{field}})",
+        "header_similar": "Similar header {{score}}%",
+        "values_overlap": "Shared values {{pct}}%",
+        "types_differ": "Different types ({{left}} / {{right}})"
+      }
+    },
+    "thresholds": {
+      "title": "Classification thresholds",
+      "minCoverage": "Minimum coverage",
+      "hint": "Coverage = weight of present fields ÷ weight of all fields. Below the minimum coverage a pair is at most Low."
+    },
+    "blocking": {
+      "title": "Blocking",
+      "hint": "Only records sharing a key are compared, which cuts the number of comparisons. Left empty, keys are derived from the primary fields.",
+      "field": "Field",
+      "method": "Key",
+      "length": "Characters",
+      "remove": "Remove key",
+      "add": "Add key",
+      "maxBlockSize": "Max block size",
+      "window": "Window for large blocks",
+      "methods": {
+        "exact": "Whole value",
+        "first_token": "First name part",
+        "last_token": "Last name part",
+        "prefix": "First characters"
+      }
+    },
+    "run": {
+      "start": "Run matching",
+      "needProfile": "Create and save a matching profile first."
+    },
+    "failure": {
+      "BLOCKING_REQUIRED": "Too many records for an all-to-all comparison: add a blocking key or a primary field.",
+      "TOO_MANY_PAIRS": "Too many pairs after blocking: use more specific keys."
+    },
+    "stats": {
+      "title": "Blocking and comparison statistics",
+      "full": "Full comparison (few records).",
+      "keys": "Keys: {{keys}}",
+      "keysAuto": "Automatic keys from the primary fields: {{keys}}",
+      "records": "Records",
+      "possible": "All possible pairs",
+      "comparisons": "Comparisons made",
+      "reduction": "Saved",
+      "blocks": "Blocks",
+      "largest": "Largest block",
+      "withoutKey": "Records without a key",
+      "candidates": "Candidates",
+      "groups": "Groups",
+      "oversized_one": "One block is over the limit",
+      "oversized_other": "{{count}} blocks are over the limit",
+      "oversized_zero": "No oversized blocks",
+      "oversized_two": "{{count}} blocks are over the limit",
+      "oversized_few": "{{count}} blocks are over the limit",
+      "oversized_many": "{{count}} blocks are over the limit",
+      "oversizedHint": "A value shared by very many records (such as a common name), so these blocks were not fully compared and some matches may be missed. Add a narrower key, or set “Window for large blocks” (20 is a good start) to compare each record with its nearest records inside the block.",
+      "oversizedItem": "{{key}} = \"{{value}}\": {{size}} records ({{handled}})",
+      "handled": {
+        "window": "compared with a window",
+        "skipped": "not compared"
+      },
+      "truncated": "The strongest {{stored}} of {{total}} candidates were stored."
+    },
+    "counts": {
+      "byClass": "By classification",
+      "byType": "By group type",
+      "byStatus": "By status"
+    },
+    "class": {
+      "exact": "Exact",
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low",
+      "none": "No match",
+      "conflicting": "Conflicting"
+    },
+    "groupType": {
+      "pair": "Pair",
+      "one_to_many": "One to many",
+      "many_to_one": "Many to one",
+      "many_to_many": "Many to many",
+      "duplicate_cluster": "Duplicate cluster"
+    },
+    "groupStatus": {
+      "open": "Open",
+      "ignored": "Ignored"
+    },
+    "candidateStatus": {
+      "candidate": "Candidate",
+      "confirmed": "Confirmed",
+      "rejected": "Rejected"
+    },
+    "flag": {
+      "CONFLICT": "Conflict in {{col}}",
+      "INSUFFICIENT_EVIDENCE": "Insufficient evidence",
+      "AMBIGUOUS": "Ambiguous (more than one option)"
+    },
+    "reasonKey": {
+      "similar": "similar",
+      "different": "different",
+      "below_threshold": "below the field threshold",
+      "missing_skipped": "missing — skipped",
+      "missing_penalized": "missing — counted as zero",
+      "conflict": "conflict",
+      "equal": "equal",
+      "required_missing": "missing — required field"
+    },
+    "reason": {
+      "col": {
+        "field": "Field",
+        "left": "Source",
+        "right": "Target",
+        "comparator": "Comparison",
+        "similarity": "Similarity",
+        "contribution": "Contribution"
+      }
+    },
+    "results": {
+      "title": "Matching results",
+      "none": "No groups match these filters.",
+      "superseded": "This is an older result replaced by a newer run; view only.",
+      "col": {
+        "class": "Classification",
+        "score": "Score",
+        "type": "Type",
+        "pair": "Best pair",
+        "status": "Status"
+      }
+    },
+    "group": {
+      "title": "Group details",
+      "hint": "Each candidate explains every field: both values, the comparison and the similarity.",
+      "candidate": "Candidate",
+      "coverage": "Coverage {{pct}}",
+      "reasons": "Score reasons",
+      "records": "Record values",
+      "row": "Row",
+      "show": "Show",
+      "more_one": "+ one more candidate",
+      "more_other": "+ {{count}} more candidates",
+      "more_zero": "",
+      "more_two": "+ {{count}} more candidates",
+      "more_few": "+ {{count}} more candidates",
+      "more_many": "+ {{count}} more candidates",
+      "ambiguous": "More than one record matches the same record: none is chosen automatically.",
+      "readOnly": "Older result: decisions are only available on the latest run."
+    },
+    "decision": {
+      "confirm": "Same record",
+      "reject": "Not the same record",
+      "reset": "Clear decision",
+      "ignore": "Ignore group",
+      "reopen": "Reopen",
+      "note": "Decisions are review labels only and change no data."
+    }
   }
 }

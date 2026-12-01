@@ -40,6 +40,9 @@ class MatchSpec:
     default_missing: MissingPolicy
     full_compare_limit: int  # all-to-all comparison allowed up to this many pairs (no keys)
     max_pairs: int
+    # per blocking key: index (into ``fields``) of the field the key comes from; the sorted
+    # neighbourhood inside an oversized block orders records by that field's full value
+    key_fields: Sequence[int] = ()
 
 
 @dataclass(frozen=True, slots=True)

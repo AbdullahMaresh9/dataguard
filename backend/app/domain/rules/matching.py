@@ -284,6 +284,58 @@ def default_comparator(inferred_type: str | None) -> Comparator:
     }.get(inferred_type or "", Comparator.TOKEN_SORT)
 
 
+def suggested_role(kind: str) -> FieldRole:
+    return FieldRole.PRIMARY if kind in ("identifier", "name") else FieldRole.SECONDARY
+
+
+def suggested_conflict(kind: str) -> ConflictPolicy:
+    """Only a person's own identifier is evidence against identity; phones are often shared."""
+    return ConflictPolicy.CONFLICT_IF_DIFFERENT if kind == "identifier" else ConflictPolicy.NONE
+
+
+_KIND_HINTS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("email", ("بريد", "ايميل", "email", "e-mail", "mail")),
+    ("phone", ("هاتف", "جوال", "موبايل", "تلفون", "phone", "mobile", "tel")),
+    ("date", ("تاريخ", "ميلاد", "date", "birth", "dob")),
+    ("identifier", ("رقم", "هوية", "وطني", "قيد", "كود", "رمز", "id", "no", "number", "code", "national")),
+    ("name", ("اسم", "name")),
+)
+_DIGITS_ONLY = re.compile(r"^[0-9]+$")
+
+
+def field_kind(header: str | None, values: Iterable[str]) -> str:
+    """What a column holds, for matching suggestions: the header's wording, checked against a
+    sample of its (prepared) values. Values win when they clearly disagree with the header."""
+    sample = [v for v in values if v][:300]
+    words = normalize_text(header or "", Normalization(punctuation=True)).split()
+
+    def mentions(key: str) -> bool:
+        key = normalize_text(key, Normalization())
+        if key.isascii() and len(key) < 4:  # "id", "no", "tel": whole words only
+            return key in words
+        return any(key in w for w in words)  # Arabic: "الاسم", "الهاتف" (with the article)
+
+    hinted = next((kind for kind, keys in _KIND_HINTS if any(mentions(k) for k in keys)), None)
+    if not sample:
+        return hinted or "text"
+    n = len(sample)
+    dates = sum(1 for v in sample if _iso_date(None, v) is not None)
+    digits = sum(1 for v in sample if _DIGITS_ONLY.match(v.replace(" ", "").replace("-", "").lstrip("+")))
+    emails = sum(1 for v in sample if "@" in v and "." in v.split("@")[-1])
+    if emails >= 0.8 * n:
+        return "email"
+    if dates >= 0.8 * n and (hinted in (None, "date") or digits < 0.8 * n):
+        return "date"
+    if digits >= 0.8 * n:
+        return "phone" if hinted == "phone" else "identifier"
+    codes = sum(1 for v in sample if " " not in v.strip() and v.replace("-", "").replace("/", "").isalnum())
+    if hinted == "identifier" and codes >= 0.8 * n:
+        return "identifier"  # alphanumeric codes such as "A12"
+    if hinted in ("identifier", "phone", "date", "email"):
+        return "text"  # the values contradict the header
+    return hinted or "text"
+
+
 def default_blocking(fields: Sequence[MatchField]) -> tuple[BlockingKey, ...]:
     """Blocking keys derived from the primary fields when the profile defines none."""
     keys: list[BlockingKey] = []

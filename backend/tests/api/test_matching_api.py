@@ -267,7 +267,17 @@ def test_column_suggestions_are_explained(client: TestClient, pair: dict[str, An
     for s in items:
         assert s["reasons"], s
     by_src = {s["sourceCol"]: s for s in items}
-    assert by_src[2]["comparator"] in ("token_sort", "token_set")
+    assert (by_src[1]["comparator"], by_src[1]["role"], by_src[1]["conflictPolicy"]) == (
+        "identifier",
+        "primary",
+        "conflict_if_different",
+    )
+    assert (by_src[2]["comparator"], by_src[2]["role"]) == ("token_sort", "primary")
+    assert by_src[3]["comparator"] == "date_equal"
+    assert (by_src[4]["comparator"], by_src[4]["conflictPolicy"]) == (
+        "identifier",
+        "none",
+    )  # phones are shared
     # nothing was saved
     assert _ok(client.get(f"{API}/workspaces/{pair['ws']}/matching/profiles"))["items"] == []
     r = client.post(

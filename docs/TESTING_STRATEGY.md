@@ -47,13 +47,15 @@
 | Idempotence | `normalize(normalize(x)) == normalize(x)` لكل قاعدة تطبيع |
 | No-op safety | قاعدة معطلة لا تغير أي قيمة |
 | Preservation of line breaks | `collapse_spaces` لا يحذف `\n` داخل النص متعدد الأسطر |
-| Missing-data monotonicity | جعل حقل فارغاً **لا يرفع** الدرجة ولا التصنيف أبداً |
+| Missing-data monotonicity | إضافة حقل فارغ لا يرفع الدرجة ولا التصنيف؛ وجعل حقل `penalize` فارغاً لا يرفعهما. لحقول `skip` قد ترتفع الدرجة لكن لا `exact` ولا أعلى من `low` تحت `minCoverage` (ADR-020، توضيح Phase 6) |
 | Symmetry | `score(a,b) == score(b,a)` للمقارنات المتماثلة |
 | Exact requires full coverage | لا `exact` إذا كان أي حقل ناقصاً |
 | Conflict override | اختلاف حقل `conflict_if_different` الحاضر ⇒ ليس `exact/high/medium` |
 | Reference shift round-trip | `shift(delete r) ∘ shift(insert r)` يعيد المراجع غير المتأثرة كما هي |
 | CellValue codec | `decode(encode(v)) == v` لكل الأنواع بما فيها أرقام 17 خانة |
 | Address codec | `ref → (row,col) → ref` لكل العناوين حتى `XFD1048576` |
+
+**الدقة والاسترجاع للمطابقة (Phase 6):** `test_precision_recall_on_labelled_data` يولّد بيانات معلمة حتمية (600 مصدر، 450 هدف، 300 زوج حقيقي بضوضاء: تبديل أجزاء الاسم، ه/ة، معرف ناقص 15%، هاتف ناقص 30%) ويؤكد: دقة ≥ 0.97 عند Medium فما فوق (المقيس: صفر إيجابيات كاذبة)، واسترجاع المرشحين ≥ 0.99، واسترجاع Medium+ ≥ 0.8، و**كل** زوج حقيقي دون Medium هو `Low` + `INSUFFICIENT_EVIDENCE` (فقد المعرف ⇒ تغطية 0.5 < 0.6) — أي لا يضيع زوج حقيقي بصمت. الاختبار يؤكد هذا السلوك بدلاً من استرجاع ≥ 0.9 عند Medium+ (كان افتراضاً خاطئاً). الأرقام في PHASE6_REPORT §2.
 
 ---
 
@@ -160,6 +162,7 @@
 | 500,000 | 99.2 ث | 72.2 ث | 432MB | 778MB |
 
   وعلى 10k عبر الـ API: أول كتلة 33ms؛ حفظ 1,000 خلية 3.1 ث. اختبار `tests/performance` يحرس 10k بعتبات واسعة فقط حتى يُحدَّد الجهاز المرجعي.
+- **أول قياس للمطابقة Phase 6** (`scripts/perf_phase6.py`، profile 4 حقول، مفاتيح تلقائية؛ نفس البيئة غير المرجعية — **ليست عتبات**): 100k×100k: 10¹⁰ زوج ممكن ⇐ 3.4M مقارنة بنافذة 20 (39 ث، ذروة 425MB، استرجاع 0.967)؛ 100k تكرار ذاتي: 5.6M مقارنة (17.9 ث، 361MB). الجدول الكامل في PHASE6_REPORT §4.
 
 ---
 

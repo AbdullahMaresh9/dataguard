@@ -419,6 +419,20 @@ Trigger: `current_version_id` يجب أن ينتمي لنفس `source_file_id`.
 
 `UNIQUE(run_id, left_record_uid, right_record_uid)`, `CHECK(left_record_uid <> right_record_uid)`، وللتكرار الذاتي `CHECK(left_record_uid < right_record_uid)` يُفرض في طبقة التطبيق. فهارس: `(run_id, classification)`, `(left_record_uid)`, `(right_record_uid)`.
 
+#### انحرافات موثّقة (Phase 6 — الترحيل `w0005`)
+- **مرجع العمود:** `matching_rules` تأخذ `source_col` و`target_col` (موضع العمود في ورقتي الملف الشخصي) بدلاً من `source_column_id`/`target_column_id` — نفس سبب Phase 5 (§4.4). `UNIQUE(profile_id, source_col)`. في التكرار الذاتي (`target_worksheet_id` = NULL) يكون `target_col = source_col`.
+- **أعمدة إضافية:**
+  - `matching_profiles`: `description` و`archived` (حذف ملف له تشغيلات يؤرشفه كما في Phase 5).
+  - `matching_rules`: `params_json` (مثل `tolerance` للمقارن الرقمي) و`order_index`.
+  - `match_groups` و`match_candidates`: `seq` (ترقيم keyset)، و`status_reason`، و`decided_at`.
+  - `match_groups`: `left_count` و`right_count` و`candidate_count`.
+  - `match_candidates`: `left_row` و`right_row` (رقم الصف في كل طرف ⇒ الانتقال إلى الخلية دون قراءة السجل).
+- **`thresholds_json`:** المفاتيح `high`,`medium`,`low`,`minCoverage` (لا `exact`: التطابق التام شرط لا عتبة — ADR-020).
+- **`blocking_json`:** `{keys:[{sourceCol, method, length}], maxBlockSize, window}` (`window` = Sorted Neighborhood داخل الكتل الكبيرة فقط؛ بلا مفاتيح تُشتق تلقائياً من الحقول الأساسية).
+- **`matching_runs.status`** يضيف `superseded` (تشغيل أحدث لنفس الملف الشخصي اكتمل)؛ النتائج تبقى للعرض للقراءة فقط. التشغيلات العالقة بعد عطل تُعلَّم `failed` (`interrupted`) كما في Phase 5. `stats_json` يحفظ إحصاءات Blocking كاملة (انظر API §9 انحرافات) ورمز الفشل `code` عند الفشل.
+- **حالات المجموعة المستخدمة في v1:** `open` و`ignored` فقط. القيم `kept_both`/`resolved`/`split` و`cohesion_flag` و`decision_op_id` محجوزة للمرحلة 7 (لا عمليات في المطابقة — اختبار L). قرار الزوج (`confirmed`/`rejected`) على مستوى `match_candidates.status`.
+- **التخزين والذاكرة:** حتى 200,000 مرشح لكل تشغيل (الأقوى أولاً، `truncated` في الإحصاءات)؛ المجموعات والشروح تُكتب على دفعات من 2,000 مجموعة.
+
 ### 4.6 العمليات والمعاملات
 
 #### `operations` (Operations)

@@ -32,7 +32,8 @@ _SCORERS: dict[Comparator, Any] = {
     Comparator.TOKEN_SET: fuzz.token_set_ratio,
     Comparator.PARTIAL: fuzz.partial_ratio,
 }
-SCORE_CHUNK = 500_000  # pairs scored at once (bounds memory)
+SCORE_CHUNK = 100_000  # pairs scored at once (bounds memory)
+COMPACT_EVERY = 4_000_000  # pending candidate codes merged (np.unique) every this many
 TOP_OVERSIZED = 10
 
 IntArray = NDArray[np.int64]
@@ -92,8 +93,13 @@ class RapidFuzzEngine:
             li = np.repeat(np.arange(n_left, dtype=np.int64), n_right)
             ri = np.tile(np.arange(n_right, dtype=np.int64), n_left)
             return li, ri
-        chunks_l: list[IntArray] = []
-        chunks_r: list[IntArray] = []
+        # Candidate pairs are kept as one int64 code each (left * width + right) and deduplicated
+        # incrementally, so memory stays ~8 bytes per distinct pair (Phase 6 perf: the earlier
+        # (left, right) arrays + concatenate + unique held several copies at once).
+        width = np.int64(max(n_right, n_left if self_match else 1, 1))
+        pending: list[IntArray] = []
+        pending_len = 0
+        merged = np.zeros(0, dtype=np.int64)
         total = 0
         blocks = 0
         largest = 0
@@ -101,8 +107,17 @@ class RapidFuzzEngine:
         oversized_count = 0
         keyed_left = np.zeros(n_left, dtype=bool)
         keyed_right = np.zeros(n_right, dtype=bool)
-        sort_left = self._sort_values(spec.left)
-        sort_right = sort_left if self_match or spec.right is None else self._sort_values(spec.right)
+
+        def compact() -> None:
+            nonlocal merged, pending, pending_len
+            merged = _sorted_unique(np.concatenate([merged, *pending]))
+            pending, pending_len = [], 0
+            if len(merged) > spec.max_pairs:
+                raise TooManyPairsError(
+                    "blocking produces too many candidate pairs: use narrower keys",
+                    {"pairs": len(merged), "limit": spec.max_pairs},
+                )
+
         for k, label in enumerate(spec.key_labels):
             cancel()
             index: dict[str, tuple[list[int], list[int]]] = {}
@@ -132,23 +147,25 @@ class RapidFuzzEngine:
                         del oversized[TOP_OVERSIZED:]
                     if not spec.window:
                         continue
-                    li, ri = self._window_pairs(ls, rs, sort_left, sort_right, spec.window, self_match)
+                    codes = self._window_codes(spec, k, ls, rs, spec.window, width)
                 elif self_match:
-                    arr = np.asarray(ls, dtype=np.int64)
+                    arr = np.asarray(ls, dtype=np.int64)  # ascending: arr[a] < arr[b]
                     a, b = np.triu_indices(len(arr), k=1)
-                    li, ri = arr[a], arr[b]
+                    codes = arr[a] * width + arr[b]
                 else:
                     la = np.asarray(ls, dtype=np.int64)
                     ra = np.asarray(rs, dtype=np.int64)
-                    li, ri = np.repeat(la, len(ra)), np.tile(ra, len(la))
-                total += len(li)
+                    codes = (la[:, None] * width + ra[None, :]).ravel()
+                total += len(codes)
                 if total > spec.max_pairs * 2:
                     raise TooManyPairsError(
                         "blocking produces too many candidate pairs: use narrower keys",
                         {"limit": spec.max_pairs},
                     )
-                chunks_l.append(li)
-                chunks_r.append(ri)
+                pending.append(codes)
+                pending_len += len(codes)
+                if pending_len >= COMPACT_EVERY:
+                    compact()
         stats.update(
             fullComparison=False,
             blocks=blocks,
@@ -158,52 +175,46 @@ class RapidFuzzEngine:
             pairsBeforeDedup=total,
             recordsWithoutKey=int((~keyed_left).sum()) + (0 if self_match else int((~keyed_right).sum())),
         )
-        if not chunks_l:
-            return np.zeros(0, dtype=np.int64), np.zeros(0, dtype=np.int64)
-        left_all = np.concatenate(chunks_l)
-        right_all = np.concatenate(chunks_r)
-        if self_match:  # canonical order: smaller row index on the left
-            left_all, right_all = np.minimum(left_all, right_all), np.maximum(left_all, right_all)
-        width = np.int64(max(n_right, 1))
-        codes = np.unique(left_all * width + right_all)  # dedupe + sort by (left, right)
-        if len(codes) > spec.max_pairs:
-            raise TooManyPairsError(
-                "blocking produces too many candidate pairs: use narrower keys",
-                {"pairs": len(codes), "limit": spec.max_pairs},
-            )
-        return codes // width, codes % width
+        compact()  # dedupe + sort by (left, right)
+        return merged // width, merged % width
 
     @staticmethod
-    def _sort_values(columns: Sequence[Sequence[str]]) -> list[str]:
-        n = len(columns[0]) if columns else 0
-        return ["\x1f".join(col[i] for col in columns) for i in range(n)]
+    def _window_codes(
+        spec: MatchSpec, k: int, ls: list[int], rs: list[int], window: int, width: np.int64
+    ) -> IntArray:
+        """Sorted neighbourhood inside one oversized block: records are ordered by the full value
+        of the field the key comes from (its words sorted when the field is compared regardless of
+        word order, so "محمد علي احمد" sits next to "محمد احمد علي"), then by every compared
+        field, and each record is compared with the next ``window - 1`` records."""
+        self_match = spec.right is None
+        kf = spec.key_fields[k] if k < len(spec.key_fields) else 0
+        left_cols = spec.left
+        right_cols = spec.left if spec.right is None else spec.right
 
-    @staticmethod
-    def _window_pairs(
-        ls: list[int],
-        rs: list[int],
-        sort_left: list[str],
-        sort_right: list[str],
-        window: int,
-        self_match: bool,
-    ) -> tuple[IntArray, IntArray]:
-        """Sorted neighbourhood inside one oversized block: compare records within ``window``."""
-        items = [(sort_left[i], 0, i) for i in ls]
+        unordered = spec.fields[kf].comparator in (Comparator.TOKEN_SORT, Comparator.TOKEN_SET)
+
+        def sort_key(cols: Sequence[Sequence[str]], i: int) -> tuple[str, ...]:
+            head = " ".join(sorted(cols[kf][i].split())) if unordered else cols[kf][i]
+            return (head, *(c[i] for c in cols))
+
+        items = [(sort_key(left_cols, i), 0, i) for i in ls]
         if not self_match:
-            items += [(sort_right[j], 1, j) for j in rs]
+            items += [(sort_key(right_cols, j), 1, j) for j in rs]
         items.sort()
-        out_l: list[int] = []
-        out_r: list[int] = []
-        for p, (_v, side_p, idx_p) in enumerate(items):
-            for q in range(p + 1, min(p + window, len(items))):
-                _w, side_q, idx_q = items[q]
-                if self_match:
-                    out_l.append(min(idx_p, idx_q))
-                    out_r.append(max(idx_p, idx_q))
-                elif side_p != side_q:
-                    out_l.append(idx_p if side_p == 0 else idx_q)
-                    out_r.append(idx_q if side_p == 0 else idx_p)
-        return np.asarray(out_l, dtype=np.int64), np.asarray(out_r, dtype=np.int64)
+        idx = np.fromiter((it[2] for it in items), dtype=np.int64, count=len(items))
+        side = np.fromiter((it[1] for it in items), dtype=np.int8, count=len(items))
+        out: list[IntArray] = []
+        for d in range(1, min(window, len(items))):
+            a, b = idx[:-d], idx[d:]
+            if self_match:
+                out.append(np.minimum(a, b) * width + np.maximum(a, b))
+            else:
+                sa, sb = side[:-d], side[d:]
+                cross = sa != sb
+                left = np.where(sa == 0, a, b)[cross]
+                right = np.where(sa == 0, b, a)[cross]
+                out.append(left * width + right)
+        return np.concatenate(out) if out else np.zeros(0, dtype=np.int64)
 
     # ------------------------------------------------------------------ scoring
     def _score(
@@ -236,6 +247,18 @@ class RapidFuzzEngine:
                 )
             progress(0.3 + 0.6 * min(1.0, (start + len(li)) / max(total, 1)))
         return kept, total
+
+
+def _sorted_unique(codes: IntArray) -> IntArray:
+    """``np.unique`` for a fresh int64 array, sorting in place: peak about 1.2x the input instead of
+    the ~8x measured for ``np.unique`` on 4M codes (Phase 6 perf, numpy 2.x)."""
+    if len(codes) < 2:
+        return codes
+    codes.sort()
+    keep = np.empty(len(codes), dtype=bool)
+    keep[0] = True
+    np.not_equal(codes[1:], codes[:-1], out=keep[1:])
+    return codes[keep]
 
 
 class _FieldArrays:

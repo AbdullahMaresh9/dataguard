@@ -1,7 +1,7 @@
 #!/bin/bash
 # E2E runner: starts a fresh backend that serves the built frontend, then runs one script.
 #
-#   scripts/e2e/run.sh [phase4|phase4_scale|phase5]
+#   scripts/e2e/run.sh [phase4|phase4_scale|phase5|phase6]
 #
 # Environment:
 #   PW_DIR    directory with `playwright` + `axe-core` installed (default /tmp/pw)

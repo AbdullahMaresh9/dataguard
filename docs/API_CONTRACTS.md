@@ -75,7 +75,9 @@
 | `WORKSPACE_UNAVAILABLE` | 409 | مجلد/قاعدة المساحة مفقودة أو فشل `quick_check` (Phase 2) |
 | `WORKSPACE_ARCHIVED` | 409 | عملية غير مسموحة على مساحة مؤرشفة |
 | `RUN_NOT_READY` | 409 | تشغيل تحقق/تنظيف لم يكتمل أو فشل أو أُلغي أو حلّ محله تشغيل أحدث (Phase 5) |
-| `PROFILE_NAME_TAKEN` | 409 | اسم ملف تحقق/تنظيف مستخدم في المساحة (Phase 5) |
+| `PROFILE_NAME_TAKEN` | 409 | اسم ملف تحقق/تنظيف/مطابقة مستخدم في المساحة (Phase 5، والمطابقة في Phase 6) |
+| `BLOCKING_REQUIRED` | 422 | مطابقة بلا مفاتيح تجميع والأزواج الممكنة > 1,000,000 (`params.pairs`, `params.limit`) (Phase 6) |
+| `TOO_MANY_PAIRS` | 422 | مفاتيح التجميع تولّد أكثر من 10,000,000 زوج مرشح؛ يُعلَّم التشغيل `failed` مع `stats.code` (Phase 6) |
 | `INTEGRITY_VIOLATION` | 500 | بايتات/بيانات لا تطابق المسجل (لا تُتجاهل بصمت) |
 | `INTERNAL_ERROR` | 500 | بدون تفاصيل حساسة |
 
@@ -324,6 +326,15 @@ type MatchCandidate = {
   flags: string[];   // "INSUFFICIENT_EVIDENCE", "CONFLICT:national_id"
 };
 ```
+
+### انحرافات موثّقة — §9 كما نُفذ في Phase 6
+- **النطاق:** المطابقة بين ورقتين والتكرار داخل ورقة واحدة (`targetWorksheetId: null`) بنفس الملف الشخصي ونفس المسارات. مسارات `/duplicates/*` و`/reconciliation/*` للمرحلة 7.
+- **المجموعات متداخلة تحت المساحة:** `GET/POST /workspaces/{wsId}/matching/profiles` (إنشاء ⇒ `201`)، `POST …/matching/column-suggestions`، `GET/POST …/matching/runs`. الكيانات بمسارات مسطحة: `GET/PUT/DELETE /matching/profiles/{id}` (الحذف ⇒ `{deleted, archived}`)، `GET /matching/runs/{id}`، `GET /matching/runs/{id}/groups?classification=&status=&groupType=&cursor=&limit=`، `GET /matching/runs/{id}/counts` ⇒ `{byClassification, byGroupType, byStatus, candidatesByStatus}`، `GET /matching/groups/{id}` ⇒ المجموعة + المرشحون بالشرح + `records[{recordUid, worksheetId, row, values[]}]` (القيم الحالية كاملة جنباً إلى جنب).
+- **الملف الشخصي:** القواعد `rules[{sourceCol, targetCol, comparator, role, weight, required, fieldThreshold?, normalization, missingPolicy?, conflictPolicy, tolerance}]`؛ `blocking: {keys[{sourceCol, method, length}], maxBlockSize, window?}`؛ لا `purpose` في الطلب (يُشتق). التحديث `PUT` بالجسم كاملاً مع `version` في الجسم (بدلاً من `If-Match`) ⇒ `412 CONCURRENCY_CONFLICT` عند عدم التطابق.
+- **اقتراح الأعمدة:** `{sourceWorksheetId, targetWorksheetId?}` ⇒ `items[{sourceCol, targetCol, score, comparator, role, conflictPolicy, reasons[{key, params}]}]`. نوع العمود يُستنتج من عنوانه وعينة من قيمه (معرف/هاتف/تاريخ/بريد/اسم/نص) فيُقترح المقارن والدور، و`conflict_if_different` للمعرّفات فقط. **لا يُحفظ شيء**: الواجهة تعرض الاقتراحات كخيارات ويختار المستخدم.
+- **التشغيل:** `POST …/matching/runs {profileId}` ⇒ `202 {runId, jobId}` + `Location`. إحصاءات `stats`: `recordsLeft/Right`، `possiblePairs`، `comparisons`، `reductionPct`، `blocks`، `largestBlock`، `oversizedBlocks`، `oversized[{key, value, size, handled: "skipped"|"window"}]`، `recordsWithoutKey`، `pairsBeforeDedup`، `fullComparison`، `blockingKeys`، `keyLabels` (مثل `B:first_token`)، `defaultBlocking` (المفاتيح مشتقة تلقائياً)، `candidates`، `storedCandidates`، `truncated`، `byClassification`، `groups`، `groupsByType`. عند الفشل `{error, code?}`.
+- **القرار:** `POST /matching/groups/{id}/decision {action, candidateId?, reason?}` مع `action` ∈ `ignore`|`reopen` (المجموعة) و`confirm_pair`|`reject_pair`|`reset_pair` (مرشح من المجموعة، `candidateId` إلزامي). القرارات غير مدمرة: لا `If-Match`، لا عمليات، لا تغيير في `revision` (اختبار L)، وتُدقق كلها؛ تتطلب تشغيلاً مكتملاً (`RUN_NOT_READY` لتشغيل حلّ محله آخر). `keep_both`/`split` للمرحلة 7.
+- **عدم تطابق الخلية:** النتائج لقطة وقت التشغيل؛ تعديل الخلايا لاحقاً لا يغيّرها (أعد التشغيل). تفاصيل المجموعة تعرض القيم **الحالية**.
 
 ---
 

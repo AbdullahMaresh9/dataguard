@@ -401,16 +401,21 @@ export function SheetSelect({
   files,
   value,
   onChange,
+  label,
+  emptyLabel,
 }: {
   id: string;
   files: { id: string; name: string }[];
   value: string | null;
   onChange: (worksheetId: string | null) => void;
+  label?: string;
+  /** Text of the empty choice (default: "choose a sheet"). */
+  emptyLabel?: string;
 }) {
   const { t } = useTranslation();
   return (
     <label className="grid gap-1 text-sm" htmlFor={id}>
-      <span>{t('quality.target.sheet')}</span>
+      <span>{label ?? t('quality.target.sheet')}</span>
       <NativeSelect
         id={id}
         value={value ?? ''}
@@ -418,7 +423,7 @@ export function SheetSelect({
           onChange(e.target.value || null);
         }}
       >
-        <option value="">{t('quality.target.chooseSheet')}</option>
+        <option value="">{emptyLabel ?? t('quality.target.chooseSheet')}</option>
         {files.map((f) => (
           <FileSheets key={f.id} fileId={f.id} name={f.name} />
         ))}

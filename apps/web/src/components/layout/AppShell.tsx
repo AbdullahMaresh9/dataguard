@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { LanguageSwitcher } from './LanguageSwitcher';
 
 /** Pages that exist so far. Navigation entries are added only when the module is implemented. */
-export const PAGES = ['workspaces', 'files', 'cleaning', 'validation', 'system'] as const;
+export const PAGES = ['workspaces', 'files', 'cleaning', 'validation', 'matching', 'system'] as const;
 export type Page = (typeof PAGES)[number];
 
 export function AppShell({

@@ -63,11 +63,14 @@ from app.domain.rules.matching import (
     check_config,
     default_blocking,
     default_comparator,
+    field_kind,
     group_class,
     group_pairs,
     normalize_text,
     prepare,
     score_pair,
+    suggested_conflict,
+    suggested_role,
 )
 
 KIND = "matching"
@@ -192,6 +195,8 @@ class MatchingService:
         rcols = [c for c in right.columns if c.header or c.non_empty]
         lsample = self._sample(workspace_id, left, lcols)
         rsample = self._sample(workspace_id, right, rcols)
+        lkind = {c.col_index: field_kind(c.header, lsample[c.col_index]) for c in lcols}
+        rkind = {c.col_index: field_kind(c.header, rsample[c.col_index]) for c in rcols}
         scored: list[tuple[float, int, int, tuple[dict[str, Any], ...]]] = []
         for lc in lcols:
             for rc in rcols:
@@ -215,9 +220,9 @@ class MatchingService:
                     if overlap >= 20:
                         reasons.append({"key": "values_overlap", "params": {"pct": round(overlap)}})
                     score = max(score, 0.9 * overlap)
-                lt, rt = lc.inferred_type, rc.inferred_type
-                comparable = {lt, rt} in ({"identifier", "phone"}, {"identifier", "number"})
-                if lt and rt and lt != rt and not comparable and not {lt, rt} & {"empty", "mixed"}:
+                lt, rt = lkind[lc.col_index], rkind[rc.col_index]
+                comparable = {lt, rt} in ({"identifier", "phone"}, {"name", "text"})
+                if lt != rt and not comparable:
                     score *= 0.5
                     reasons.append({"key": "types_differ", "params": {"left": lt, "right": rt}})
                 if score >= SUGGEST_MIN:
@@ -225,23 +230,21 @@ class MatchingService:
         scored.sort(key=lambda x: (-x[0], x[1], x[2]))
         used_l: set[int] = set()
         used_r: set[int] = set()
-        types = {c.col_index: c.inferred_type for c in lcols}
         out: list[ColumnSuggestion] = []
         for score, lcol, rcol, why in scored:
             if lcol in used_l or rcol in used_r:
                 continue
             used_l.add(lcol)
             used_r.add(rcol)
-            kind = types.get(lcol)
-            identifier = kind in ("identifier", "phone", "email")
+            kind = lkind[lcol]
             out.append(
                 ColumnSuggestion(
                     lcol,
                     rcol,
                     round(score, 1),
                     default_comparator(kind),
-                    FieldRole.PRIMARY if identifier else FieldRole.SECONDARY,
-                    ConflictPolicy.CONFLICT_IF_DIFFERENT if kind == "identifier" else ConflictPolicy.NONE,
+                    suggested_role(kind),
+                    suggested_conflict(kind),
                     why,
                 )
             )
@@ -376,6 +379,7 @@ class MatchingService:
                 + (f"({key.length})" if key.method.value == "prefix" else "")
                 for key in keys
             ],
+            key_fields=[pos[key.source_col] for key in keys],
             max_block_size=profile.blocking.max_block_size,
             window=profile.blocking.window,
             thresholds=profile.thresholds,
@@ -387,31 +391,44 @@ class MatchingService:
             spec, ctx.raise_if_cancelled, lambda p: ctx.report(0.2 + 0.6 * p, "matching.comparing")
         )
         by_class: dict[str, int] = {c.value: 0 for c in MatchClass if c is not MatchClass.NONE}
-        kept: list[tuple[ScoredPair, float]] = []
+        kept: list[tuple[ScoredPair, float, MatchClass]] = []
         for pair in output.pairs:
             ps = score_pair(fields, pair.sims, profile.thresholds, profile.missing_policy)
             if ps.classification is MatchClass.NONE:
                 continue
             by_class[ps.classification.value] += 1
-            kept.append((pair, ps.score))
+            kept.append((pair, ps.score, ps.classification))
         truncated = len(kept) > MAX_STORED_RESULTS
         if truncated:  # keep the strongest candidates, deterministically
             kept.sort(key=lambda x: (-x[1], x[0].left, x[0].right))
             kept = kept[:MAX_STORED_RESULTS]
             kept.sort(key=lambda x: (x[0].left, x[0].right))
         ctx.raise_if_cancelled()
-        stored = [p for p, _ in kept]
+        stored = [p for p, _, _ in kept]
         groups = group_pairs([(p.left, p.right) for p in stored], self_match)
-        new_groups: list[NewGroup] = []
+
+        # Pass 1 (light): order every group and its candidates from the scores already computed.
+        # Pass 2 (per batch): explain the candidates (per-field reasons) and store the batch, so
+        # memory holds one batch of explanations, not the whole run (Phase 6 perf: ~4 KB each).
+        def member_key(idx: int) -> tuple[float, int, int, int]:
+            p, score, cls = kept[idx]
+            return (-score, -CLASS_RANK[cls], left.rows[p.left], right.rows[p.right])
+
+        plan: list[tuple[GroupType, list[int]]] = []
         by_type: dict[str, int] = {}
         for g in groups:
-            ambiguous = g.group_type not in (GroupType.PAIR,) and len(g.members) > 1
+            plan.append((g.group_type, sorted(g.members, key=member_key)))
+            by_type[g.group_type.value] = by_type.get(g.group_type.value, 0) + 1
+        plan.sort(key=lambda gm: member_key(gm[1][0])[0:1] + member_key(gm[1][0])[2:])
+        del groups
+
+        def explain(group_type: GroupType, members: list[int]) -> NewGroup:
+            ambiguous = group_type is not GroupType.PAIR and len(members) > 1
             cands: list[NewCandidate] = []
-            for idx in g.members:
+            for idx in members:
                 p = stored[idx]
                 values = [(left.values[k][p.left], right.values[k][p.right]) for k in range(len(fields))]
                 ps = score_pair(fields, p.sims, profile.thresholds, profile.missing_policy, values)
-                flags = ps.flags + ((FLAG_AMBIGUOUS,) if ambiguous else ())
                 cands.append(
                     NewCandidate(
                         left.uids[p.left],
@@ -422,36 +439,35 @@ class MatchingService:
                         ps.coverage,
                         ps.classification,
                         [r.to_dict() for r in ps.reasons],
-                        flags,
+                        ps.flags + ((FLAG_AMBIGUOUS,) if ambiguous else ()),
                     )
                 )
-            cands.sort(key=lambda c: (-c.score, -CLASS_RANK[c.classification], c.left_row, c.right_row))
-            by_type[g.group_type.value] = by_type.get(g.group_type.value, 0) + 1
-            new_groups.append(
-                NewGroup(
-                    g.group_type,
-                    group_class(c.classification for c in cands),
-                    max(c.score for c in cands),
-                    min(c.score for c in cands),
-                    len({c.left_uid for c in cands}),
-                    len({c.right_uid for c in cands}),
-                    tuple(cands),
-                )
+            return NewGroup(
+                group_type,
+                group_class(c.classification for c in cands),
+                max(c.score for c in cands),
+                min(c.score for c in cands),
+                len({c.left_uid for c in cands}),
+                len({c.right_uid for c in cands}),
+                tuple(cands),
             )
-        new_groups.sort(key=lambda g: (-g.max_score, g.candidates[0].left_row, g.candidates[0].right_row))
-        for i in range(0, len(new_groups), GROUP_BATCH):
+
+        for i in range(0, len(plan), GROUP_BATCH):
             ctx.raise_if_cancelled()
-            self._matching.add_groups(workspace_id, run_id, new_groups[i : i + GROUP_BATCH])
-            ctx.report(0.8 + 0.2 * min(1.0, (i + GROUP_BATCH) / max(1, len(new_groups))), "matching.storing")
+            batch = [explain(gt, members) for gt, members in plan[i : i + GROUP_BATCH]]
+            self._matching.add_groups(workspace_id, run_id, batch)
+            ctx.report(0.8 + 0.2 * min(1.0, (i + GROUP_BATCH) / max(1, len(plan))), "matching.storing")
         return {
             **output.stats,
             "fields": len(fields),
             "blockingKeys": len(keys),
+            "keyLabels": list(spec.key_labels),
+            "defaultBlocking": not profile.blocking.keys and bool(keys),
             "candidates": sum(by_class.values()),
             "storedCandidates": len(stored),
             "truncated": truncated,
             "byClassification": by_class,
-            "groups": len(new_groups),
+            "groups": len(plan),
             "groupsByType": by_type,
         }
 

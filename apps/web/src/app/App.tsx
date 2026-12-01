@@ -22,6 +22,9 @@ const CleaningPage = lazy(() =>
 const ValidationPage = lazy(() =>
   import('@/features/quality/ValidationPage').then((m) => ({ default: m.ValidationPage })),
 );
+const MatchingPage = lazy(() =>
+  import('@/features/matching/MatchingPage').then((m) => ({ default: m.MatchingPage })),
+);
 
 /** The editor is opened from the files page or from an issue / proposal (with a target cell). */
 interface Editing {
@@ -77,12 +80,14 @@ export function App() {
               setEditing({ fileId });
             }}
           />
-        ) : page === 'cleaning' || page === 'validation' ? (
+        ) : page === 'cleaning' || page === 'validation' || page === 'matching' ? (
           <Suspense fallback={<p role="status">{loadingText}</p>}>
             {page === 'cleaning' ? (
               <CleaningPage onOpenCell={openCell} />
-            ) : (
+            ) : page === 'validation' ? (
               <ValidationPage onOpenCell={openCell} />
+            ) : (
+              <MatchingPage onOpenCell={openCell} />
             )}
           </Suspense>
         ) : (

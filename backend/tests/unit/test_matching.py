@@ -32,6 +32,7 @@ from app.domain.rules.matching import (
     block_key,
     check_config,
     default_blocking,
+    field_kind,
     group_class,
     group_pairs,
     normalize_text,
@@ -293,6 +294,26 @@ def test_block_keys_and_defaults() -> None:
     assert default_blocking([other]) == ()
 
 
+@pytest.mark.parametrize(
+    ("header", "values", "kind"),
+    [
+        ("الرقم الوطني", ["1001", "1002"], "identifier"),  # short ids: import inference says "text"
+        ("Student No", ["A12", "B7"], "identifier"),
+        ("الاسم", ["احمد علي"], "name"),
+        ("تاريخ الميلاد", ["2001-01-15", "15/02/2002"], "date"),  # not a phone number
+        ("الهاتف", ["0771234567"], "phone"),
+        ("رقم الهاتف", ["0771234567"], "phone"),
+        ("البريد", ["a@b.ye"], "email"),
+        ("ملاحظات", ["تسجيل أول"], "text"),
+        ("تاريخ", ["غير معروف"], "text"),  # values contradict the header
+        ("", ["1001", "1002"], "identifier"),
+        ("الاسم", [], "name"),
+    ],
+)
+def test_field_kind_for_suggestions(header: str, values: list[str], kind: str) -> None:
+    assert field_kind(header, values) == kind
+
+
 def test_group_pairs_types() -> None:
     pairs = [(0, 0), (1, 1), (1, 2), (3, 4), (5, 4), (6, 6), (7, 6), (7, 7)]
     groups = group_pairs(pairs, self_match=False)
@@ -337,6 +358,7 @@ def _spec(
         MissingPolicy.SKIP,
         full_limit,
         max_pairs,
+        [pos[k.source_col] for k in keys],
     )
 
 
@@ -461,6 +483,39 @@ def test_oversized_blocks_are_reported_and_windowed() -> None:
     win = _spec(FIELDS, same, same, (BlockingKey(1, BlockMethod.EXACT),), max_block=10, window=3)
     out = ENGINE.match(win, _noop, _ignore)
     assert 0 < out.stats["comparisons"] < n * n
+
+
+def test_window_orders_by_the_key_field_not_the_first_column() -> None:
+    """Inside an oversized name block the neighbours must be the closest *names*: the ids are
+    assigned so that sorting by id would put each duplicate far from its original."""
+    n = 40
+    names = [f"محمد {chr(0x0628 + i % 20)}{i:02d} الحميري" for i in range(n)]
+    ids = [str(100_000 + (i * 17) % n * 1000) for i in range(n)]
+    left = [[*ids, ""], [*names, names[7]], [""] * (n + 1)]  # last record: id missing, copy of 7
+    keys = (BlockingKey(2, BlockMethod.FIRST_TOKEN),)
+    out = ENGINE.match(_spec(FIELDS, left, None, keys, max_block=10, window=2), _noop, _ignore)
+    assert out.stats["oversized"][0]["handled"] == "window"
+    assert out.stats["comparisons"] == n  # n + 1 records, window 2 -> n adjacent pairs
+    assert (7, n) in {(p.left, p.right) for p in out.pairs}
+
+
+def test_window_puts_word_order_variants_side_by_side() -> None:
+    n = 30
+    names = [f"محمد {chr(0x0628 + i % 25)}ا{i:02d} الحميري" for i in range(n)]
+    swapped = "محمد الحميري " + names[4].split()[1]  # same words and first word, another order
+    left = [[str(i) for i in range(n)] + [""], [*names, swapped], [""] * (n + 1)]
+    keys = (BlockingKey(2, BlockMethod.FIRST_TOKEN),)
+    spec = _spec(FIELDS, left, None, keys, max_block=10, window=2)
+    assert (4, n) in {(p.left, p.right) for p in ENGINE.match(spec, _noop, _ignore).pairs}
+
+
+def test_window_two_sheets_pairs_only_cross_side() -> None:
+    left = [["1", "2", "3"], ["علي احمد", "علي حسن", "علي سالم"], ["", "", ""]]
+    right = [["9", "3"], ["علي حسن", "علي سالم"], ["", ""]]
+    keys = (BlockingKey(2, BlockMethod.FIRST_TOKEN),)
+    out = ENGINE.match(_spec(FIELDS, left, right, keys, max_block=3, window=2), _noop, _ignore)
+    assert out.stats["oversized"][0]["handled"] == "window"
+    assert {(p.left, p.right) for p in out.pairs} >= {(1, 0), (2, 1)}
 
 
 def test_missing_values_never_block_together() -> None:
