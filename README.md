@@ -3,6 +3,13 @@
 Offline-first platform for Excel data quality, matching, duplicate detection and reconciliation.
 Arabic-first (RTL) UI with English. Original workbooks are never modified; all edits go to audited working copies.
 
+**V1 scope** (`docs/SCOPE_V1.md`): a local **web app that runs without internet** — no desktop app.
+It is shipped as a ready folder with `DataGuardExcel.exe`, which starts the local server and opens the browser.
+In scope: files and workspaces, inspection, grid view and cell editing, cleaning, validation, matching,
+duplicate detection, reconciliation, corrected-file export, and the audit log.
+Out of scope: backups/checkpoints, reports/dashboard, and row move/delete/insert. Undo/Redo, the untouched original
+and atomic saving are kept.
+
 > **Status: Phase 1 (repository & environment foundation).** No business features exist yet.
 > The only screen shows the real result of `GET /api/v1/system/health` and `/system/info`.
 > See `docs/IMPLEMENTATION_ROADMAP.md` and `docs/reports/PHASE1_REPORT.md`.
@@ -13,7 +20,6 @@ Arabic-first (RTL) UI with English. Original workbooks are never modified; all e
 |---|---|
 | `backend/` | FastAPI (Python 3.13), layered: `api → application → domain`, `infrastructure` behind interfaces |
 | `apps/web/` | React 19 + Vite 8 + TypeScript 6 + Tailwind 4 + shadcn/ui (RTL) + i18next (ar default, en) |
-| `apps/desktop/` | Tauri 2 shell — placeholder until Phase 12 |
 | `shared/contracts/openapi.json` | API contract exported from the backend; the TS client is generated from it |
 | `scripts/` | dev runners, OpenAPI export, offline dist check, license gate (`windows/` for PowerShell) |
 | `docs/` | SRS, architecture, database, API contracts, Excel preservation, testing, roadmap, ADRs |
@@ -42,6 +48,7 @@ Windows: `scripts\windows\setup.ps1`, then `scripts\windows\dev.ps1`.
 |---|---|---|
 | Development | `scripts/dev.sh` (backend + Vite with `/api` proxy) | http://127.0.0.1:5173 |
 | Local web (built UI served by the backend) | `npm run build && backend/.venv/bin/python -m app` | http://127.0.0.1:8765 |
+| Packaged folder (Phase 9, not built yet) | `DataGuardExcel.exe` | opens the default browser automatically |
 
 The backend only ever binds `127.0.0.1`. Interactive API docs (Swagger/ReDoc) are disabled because
 they load assets from a CDN; the contract is at `/api/v1/openapi.json`.

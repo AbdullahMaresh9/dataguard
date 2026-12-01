@@ -59,7 +59,7 @@ export type SystemInfoResponse = {
     /**
      * Mode
      */
-    mode: 'web' | 'desktop' | 'test';
+    mode: 'web' | 'test';
     /**
      * Platform
      */

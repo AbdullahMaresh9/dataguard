@@ -19,7 +19,7 @@ class SqliteInfo(ApiModel):
 class SystemInfoResponse(ApiModel):
     app_version: str
     api_version: str
-    mode: Literal["web", "desktop", "test"]
+    mode: Literal["web", "test"]
     bind_host: str
     python_version: str
     platform: str

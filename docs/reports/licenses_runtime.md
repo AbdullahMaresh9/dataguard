@@ -39,7 +39,6 @@
 | python | tzdata | 2026.6 | Apache-2.0 | ok |
 | python | uvicorn | 0.55.0 | BSD-3-Clause | ok |
 | python | xlrd | 2.0.2 | BSD License | ok |
-| python | xlsxwriter | 3.3.5 | BSD-2-Clause | ok |
 | npm | @floating-ui/core | 1.8.0 | MIT | ok |
 | npm | @floating-ui/dom | 1.8.0 | MIT | ok |
 | npm | @floating-ui/react-dom | 2.1.9 | MIT | ok |

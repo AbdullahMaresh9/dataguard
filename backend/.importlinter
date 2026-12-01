@@ -27,7 +27,6 @@ forbidden_modules =
     openpyxl
     lxml
     defusedxml
-    xlsxwriter
     python_calamine
     xlrd
     pandas
@@ -41,6 +40,14 @@ forbidden_modules =
     app.workers
     app.security
     app.core
+
+[importlinter:contract:no-report-writer]
+name = No report or new-workbook writer in the app (ADR-038; xlsxwriter is a test-only tool)
+type = forbidden
+source_modules =
+    app
+forbidden_modules =
+    xlsxwriter
 
 [importlinter:contract:application-no-web]
 name = Application layer does not depend on the web framework or on infrastructure

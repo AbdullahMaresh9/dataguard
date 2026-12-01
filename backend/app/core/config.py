@@ -26,7 +26,7 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_prefix="DG_", extra="ignore", frozen=True)
 
-    mode: Literal["web", "desktop", "test"] = "web"
+    mode: Literal["web", "test"] = "web"
     host: Literal["127.0.0.1"] = LOOPBACK_HOST
     port: int = Field(default=8765, ge=1024, le=65535)
     data_dir: Path = _REPO_ROOT / "data"

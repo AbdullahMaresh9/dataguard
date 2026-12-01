@@ -21,7 +21,7 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 /**
  * Get Health
  *
- * Readiness probe used by the launcher / Tauri shell. Exposes no user data.
+ * Readiness probe used by the launcher (DataGuardExcel.exe, ADR-035). Exposes no user data.
  */
 export const getHealth = <ThrowOnError extends boolean = false>(options?: Options<GetHealthData, ThrowOnError>): RequestResult<GetHealthResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetHealthResponses, unknown, ThrowOnError>({ url: '/api/v1/system/health', ...options });
 

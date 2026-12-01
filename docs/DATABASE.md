@@ -78,9 +78,8 @@ erDiagram
     OPERATIONS ||--o{ OPERATION_ITEMS : contains
     OPERATIONS ||--o| OPERATIONS : reverts
     RECORDS ||--o{ OPERATION_ITEMS : targets
-    CHECKPOINTS ||--o{ CHECKPOINT_VERSIONS : pins
-    WORKBOOK_VERSIONS ||--o{ CHECKPOINT_VERSIONS : pinned
-    COMMIT_TRANSACTIONS ||--o{ OPERATIONS : commits
+    SOURCE_FILES ||--o{ SAVE_JOURNAL : saves
+    SAVE_JOURNAL ||--o{ OPERATIONS : commits
     OPERATIONS ||--o{ AUDIT_LOGS : audited
     EXPORT_JOBS }o--|| WORKBOOK_VERSIONS : from
     JOBS ||--o| EXPORT_JOBS : runs
@@ -99,7 +98,7 @@ erDiagram
 |---|---|---|
 | id | TEXT | PK (= معرف السجل في catalog) |
 | name | TEXT | NN |
-| settings_json | TEXT | NN, json_valid (حدود الحجم، سياسة الاحتفاظ، العتبات الافتراضية) |
+| settings_json | TEXT | NN, json_valid (حدود الحجم، العتبات الافتراضية، مجلد التصدير) |
 | revision | INTEGER | NN DEFAULT 0 — يزيد مع كل تغيير بيانات؛ يُستخدم للتزامن المتفائل (`If-Match`) |
 | ops_seq | INTEGER | NN DEFAULT 0 — آخر رقم تسلسلي للعمليات |
 
@@ -111,7 +110,6 @@ erDiagram
 | id | TEXT | PK |
 | display_name | TEXT | NN |
 | original_filename | TEXT | NN |
-| original_path | TEXT | NULL (معروف في Desktop فقط) |
 | format | TEXT | NN CHECK IN (`xlsx`,`xlsm`,`csv`,`xls`) |
 | sha256 | TEXT | NN, CHECK length=64 |
 | size_bytes | INTEGER | NN CHECK ≥ 0 |
@@ -147,22 +145,25 @@ erDiagram
 | source_file_id | TEXT | NN FK→source_files |
 | version_no | INTEGER | NN CHECK ≥ 1 |
 | parent_version_id | TEXT | NULL FK→workbook_versions |
-| kind | TEXT | NN CHECK IN (`initial_copy`,`committed`,`restored`) |
+| kind | TEXT | NN CHECK IN (`initial_copy`,`committed`,`restored_original`) |
 | relpath | TEXT | NN U |
 | sha256 | TEXT | NN |
 | size_bytes | INTEGER | NN |
 | verification_status | TEXT | NN CHECK IN (`passed`,`failed`,`not_applicable`) |
 | verification_report_json | TEXT | NULL |
-| commit_tx_id | TEXT | NULL FK→commit_transactions |
+| save_id | TEXT | NULL FK→save_journal |
+| purged_at | TEXT | NULL (وقت حذف الملف المادي بعد استبداله) |
 
 `UNIQUE(source_file_id, version_no)`.
+
+> **الاحتفاظ (ADR-037):** لكل ملف صف واحد فقط لإصدار حالي فعلي على القرص (+ `initial_copy` إن لم يُحفظ بعد). بعد نجاح الحفظ يُحذف ملف الإصدار السابق ويُعلَّم صفه `purged_at` — يبقى الصف لأن سجل التدقيق يشير إليه. `version_no` يستمر في الزيادة.
 
 #### `working_copies`
 | العمود | النوع | القيود |
 |---|---|---|
 | source_file_id | TEXT | PK, FK→source_files |
 | current_version_id | TEXT | NN FK→workbook_versions |
-| base_version_id | TEXT | NN FK→workbook_versions (v0001) |
+| base_version_id | TEXT | NN FK→workbook_versions (v0001 = نسخة الأصل؛ يُستخدم لـ "استعادة الأصل") |
 | updated_at | TEXT | NN |
 
 Trigger: `current_version_id` يجب أن ينتمي لنفس `source_file_id`.
@@ -241,19 +242,17 @@ Trigger: `current_version_id` يجب أن ينتمي لنفس `source_file_id`.
 |---|---|---|
 | uid | TEXT | PK (ULID — Stable Record Identifier) |
 | worksheet_id | TEXT | NN FK→worksheets |
-| origin_row | INTEGER | NULL (رقم الصف في الأصل؛ NULL للسجلات المُدرجة) |
-| current_row | INTEGER | NULL (NULL للسجلات المحذوفة/المنقولة خارجاً) |
-| status | TEXT | NN CHECK IN (`active`,`deleted`,`moved_out`,`inserted`,`merged_away`) |
-| original_values | TEXT | NULL (JSON مصفوفة `CellValue` — NULL للمُدرج) |
+| origin_row | INTEGER | NN (رقم الصف في الأصل) |
+| current_row | INTEGER | NN (= `origin_row` دائماً في V1 — لا عمليات هيكلية، ADR-036؛ يُبقى العمود لتوافق مستقبلي) |
+| original_values | TEXT | NN (JSON مصفوفة `CellValue`) |
 | current_values | TEXT | NN (JSON مصفوفة `CellValue`) |
-| origin_row_hash | TEXT | NULL (SHA-256 للقيم الأصلية) |
-| created_by_op_id | TEXT | NULL FK→operations |
+| origin_row_hash | TEXT | NN (SHA-256 للقيم الأصلية) |
 | search_text | TEXT | NN (نص مطبع للبحث) |
 
 فهارس:
-- `UNIQUE(worksheet_id, origin_row) WHERE origin_row IS NOT NULL`
-- `UNIQUE(worksheet_id, current_row) WHERE status IN ('active','inserted')`
-- `INDEX(worksheet_id, status)`
+- `UNIQUE(worksheet_id, origin_row)`
+- `CHECK(current_row = origin_row)` (يُزال فقط إن أُضيفت عمليات هيكلية في إصدار لاحق بقرار موثق)
+- عدد صفوف `records` لكل ورقة لا يتغير بعد الاستيراد (اختبار D′)
 - جدول FTS5 خارجي المحتوى `records_fts(search_text, content='records', content_rowid=...)` [يتطلب التحقق من توفر FTS5 في Python الخاص بـ Windows — Phase 2].
 
 > **القيم:** كل خلية مُرمّزة `{"t":"s|n|b|d|e|f|z","raw":"...","f":"=...","s":3}` (`z` = فارغة؛ `raw` نص حرفي كما في XML لمنع فقدان الدقة). انظر `API_CONTRACTS.md §3`.
@@ -415,7 +414,7 @@ Trigger: `current_version_id` يجب أن ينتمي لنفس `source_file_id`.
 |---|---|---|
 | id | TEXT | PK (Operation ID) |
 | seq | INTEGER | NN U (تسلسل أحادي الاتجاه) |
-| op_type | TEXT | NN CHECK IN (`cell_set`,`fill_empty`,`batch_clean`,`row_delete`,`row_restore`,`row_move`,`row_copy`,`row_transfer`,`merge_records`,`keep_both`,`ignore_match`,`set_reference_record`,`compensation`,`checkpoint_restore`) |
+| op_type | TEXT | NN CHECK IN (`cell_set`,`merge_fields`,`cleaning_apply`,`reconcile_apply`,`keep_both`,`mark_ignored`,`choose_primary`,`compensation`,`restore_original`) — SCOPE_V1 §4 |
 | status | TEXT | NN CHECK IN (`draft`,`previewed`,`applied`,`committing`,`committed`,`failed`,`reverted`,`rolled_back`,`rejected`) |
 | destructive | INTEGER | NN |
 | approval | TEXT | NN CHECK IN (`not_required`,`pending`,`approved`,`rejected`) |
@@ -425,13 +424,15 @@ Trigger: `current_version_id` يجب أن ينتمي لنفس `source_file_id`.
 | reason | TEXT | NULL (سبب التغيير — FR-14) |
 | source_context_json | TEXT | NULL (`{"cleaningRunId":…}` أو `{"matchGroupId":…}`) |
 | reverts_op_id | TEXT | NULL FK→operations |
-| commit_tx_id | TEXT | NULL FK→commit_transactions |
+| save_id | TEXT | NULL FK→save_journal (آخر حفظ كتب عناصرها) |
 | idempotency_key | TEXT | NULL U |
 | validation_result_json | TEXT | NULL (نتيجة التحقق بعد التنفيذ) |
 | error_json | TEXT | NULL |
 | applied_at / committed_at | TEXT | NULL |
 
-فهارس: `(status)`, `(commit_tx_id)`.
+فهارس: `(status)`, `(save_id)`.
+
+> `keep_both` / `mark_ignored` / `choose_primary` لا تنتج `operation_items` ولا تكتب في الملف؛ تحدّث `match_groups` فقط وتُدقق. `restore_original` عملية مدمرة تتطلب تأكيداً: تعيد `current_values = original_values` لكل سجلات الملف وتنشئ إصداراً `restored_original` (نسخة بايتية من v0001).
 
 #### `operation_items` (OperationItems)
 | العمود | النوع | القيود |
@@ -439,36 +440,35 @@ Trigger: `current_version_id` يجب أن ينتمي لنفس `source_file_id`.
 | id | TEXT | PK |
 | operation_id | TEXT | NN FK→operations |
 | item_seq | INTEGER | NN |
-| kind | TEXT | NN CHECK IN (`cell_set`,`row_insert`,`row_delete`,`row_restore`,`row_move_out`,`row_move_in`) |
+| kind | TEXT | NN CHECK IN (`cell_set`) — تعديل خلية موجودة فقط (ADR-036) |
 | source_file_id | TEXT | NN FK→source_files |
 | worksheet_id | TEXT | NN FK→worksheets |
 | record_uid | TEXT | NN FK→records |
-| col_index | INTEGER | NULL (لعناصر الخلايا) |
-| before_location_json | TEXT | NULL (`{"sheet":"…","row":25,"col":2,"ref":"B25"}`) |
-| after_location_json | TEXT | NULL |
-| old_value | TEXT | NULL (CellValue أو صف كامل) |
-| new_value | TEXT | NULL |
+| col_index | INTEGER | NN |
+| location_json | TEXT | NN (`{"sheet":"…","row":25,"col":2,"ref":"B25"}` — الموقع ثابت قبل/بعد) |
+| old_value | TEXT | NN (CellValue) |
+| new_value | TEXT | NN (CellValue) |
 | status | TEXT | NN CHECK IN (`pending`,`applied`,`committed`,`reverted`,`failed`) |
 
 `UNIQUE(operation_id, item_seq)`؛ `INDEX(source_file_id, status)` (لجمع العناصر المعلقة لكل ملف عند الـ Commit)؛ `INDEX(record_uid)`.
 
-#### `commit_transactions`
+#### `save_journal` (يحل محل `commit_transactions` و `checkpoints` — ADR-037)
 | العمود | النوع | القيود |
 |---|---|---|
 | id | TEXT | PK |
-| state | TEXT | NN CHECK IN (`preparing`,`prepared`,`committed`,`aborted`) |
-| kind | TEXT | NN CHECK IN (`checkpoint`,`commit`,`restore`) |
-| files_json | TEXT | NN (لكل ملف: base_version, staged_relpath, expected_sha256) |
+| source_file_id | TEXT | NN FK→source_files (ملف واحد لكل حفظ) |
+| kind | TEXT | NN CHECK IN (`save`,`restore_original`) |
+| state | TEXT | NN CHECK IN (`writing`,`verified`,`committed`,`aborted`) |
+| base_version_id | TEXT | NN FK→workbook_versions |
+| staged_relpath | TEXT | NULL |
+| expected_sha256 | TEXT | NULL |
+| new_version_id | TEXT | NULL FK→workbook_versions |
 | error_json | TEXT | NULL |
 | updated_at | TEXT | NN |
 
-#### `checkpoints` (Checkpoints)
-`id` PK, `label` NN, `kind` CHECK IN (`manual`,`auto_pre_destructive`,`auto_pre_export`,`auto_pre_restore`), `ops_seq_at` INTEGER NN, `commit_tx_id` FK, `created_at`.
+`INDEX(state)` — Recovery عند الإقلاع يعالج كل صف بحالة `writing|verified` (`ARCHITECTURE.md §8`). هذا هو "سجل الحفظ البسيط لكل ملف".
 
-#### `checkpoint_versions`
-`checkpoint_id` FK (CASCADE), `source_file_id` FK, `version_id` FK→workbook_versions؛ `PRIMARY KEY(checkpoint_id, source_file_id)`.
-
-> لاستعادة Checkpoint نحتاج أيضاً حالة Record Store: تُعاد بناؤها من `original_values` + إعادة تطبيق عناصر العمليات حتى `ops_seq_at` (Replay)، أو من لقطة `records` مضغوطة تُحفظ مع كل Checkpoint يدوي (القرار النهائي في Phase 9 بعد قياس الأداء).
+> **محذوف (SCOPE_V1 S-3):** جداول `checkpoints` و `checkpoint_versions` و `commit_transactions` متعددة الملفات.
 
 ### 4.7 التدقيق والتصدير والمهام
 
@@ -478,7 +478,7 @@ Trigger: `current_version_id` يجب أن ينتمي لنفس `source_file_id`.
 | id | TEXT | PK |
 | seq | INTEGER | NN U |
 | at | TEXT | NN |
-| event_type | TEXT | NN (`operation.applied`, `operation.committed`, `operation.reverted`, `file.imported`, `file.removed`, `export.completed`, `checkpoint.restored`, …) |
+| event_type | TEXT | NN (`operation.applied`, `operation.committed`, `operation.reverted`, `file.imported`, `file.removed`, `file.restored_original`, `export.completed`, `decision.recorded`, …) |
 | actor | TEXT | NN (`local-user`) |
 | operation_id | TEXT | NULL FK→operations |
 | operation_item_id | TEXT | NULL FK→operation_items |
@@ -499,11 +499,12 @@ Triggers: `BEFORE UPDATE ON audit_logs → RAISE(ABORT,'audit log is append-only
 | العمود | النوع | القيود |
 |---|---|---|
 | id | TEXT | PK |
-| export_type | TEXT | NN CHECK IN (`corrected_workbook`,`separate_workbooks`,`reconciled_workbook`,`duplicates_report`,`validation_report`,`cleaning_report`,`matching_report`,`audit_report`) |
+| export_type | TEXT | NN CHECK IN (`corrected_workbook`,`xls_converted`) — لا تقارير (ADR-038)؛ الملف الموحد مؤجل (Q-13) |
 | format | TEXT | NN CHECK IN (`xlsx`,`xlsm`,`csv`) |
 | source_version_id | TEXT | NULL FK→workbook_versions |
 | params_json | TEXT | NN |
-| target_path | TEXT | NULL (المسار النهائي — Desktop/مجلد مضبوط) |
+| target | TEXT | NN CHECK IN (`download`,`export_folder`) |
+| target_path | TEXT | NULL (المسار النهائي عند `export_folder` فقط) |
 | temp_relpath | TEXT | NULL |
 | status | TEXT | NN CHECK IN (`queued`,`running`,`verifying`,`completed`,`failed`,`cancelled`) |
 | verification_report_json | TEXT | NULL |
@@ -523,8 +524,8 @@ Triggers: `BEFORE UPDATE ON audit_logs → RAISE(ABORT,'audit log is append-only
 
 | حالة الاستخدام | حدود المعاملة |
 |---|---|
-| تطبيق عملية (قبل الحفظ) | معاملة واحدة: `operations` + `operation_items` + `records.current_values/current_row/status` + `audit_logs` + `workspace.revision/ops_seq` |
-| Commit متعدد الملفات | خطوة 7 في `ARCHITECTURE.md §8`: `workbook_versions` + `working_copies` + `operations` + `operation_items` + `audit_logs` + `commit_transactions` |
+| تطبيق عملية (قبل الحفظ) | معاملة واحدة: `operations` + `operation_items` + `records.current_values` + `audit_logs` + `workspace.revision/ops_seq` |
+| حفظ ملف واحد | خطوة 7 في `ARCHITECTURE.md §8`: `workbook_versions` + `working_copies` + `operations` + `operation_items` + `audit_logs` + `save_journal` |
 | تشغيل تحقق/تنظيف/مطابقة | كتابة النتائج على دفعات (Batch inserts) داخل معاملات متوسطة الحجم؛ التشغيل يُعلَّم `completed` في النهاية فقط؛ التشغيل السابق يُعلَّم `superseded` |
 | استيراد السجلات | دفعات من 5,000 صف لكل معاملة (يُضبط بالقياس)؛ الملف لا يصبح `analyzed` إلا بعد اكتمال الكل |
 
@@ -536,7 +537,7 @@ Triggers: `BEFORE UPDATE ON audit_logs → RAISE(ABORT,'audit log is append-only
 
 - `backend/app/infrastructure/database/migrations/catalog/` و `…/workspace/`.
 - كل ترحيل: Upgrade **و** Downgrade (حيث أمكن)، واختبار آلي: إنشاء قاعدة من الصفر ← head ← downgrade ← upgrade.
-- قبل الترحيل: نسخة احتياطية عبر `sqlite3.Connection.backup()` إلى `data/backups/<ws>-<rev>-<timestamp>.db`.
+- قبل الترحيل: نسخة مؤقتة من القاعدة عبر `sqlite3.Connection.backup()` إلى `staging/` تُحذف فور نجاح الترحيل و `integrity_check` (حماية تقنية للترقية فقط — ليست ميزة نسخ احتياطي؛ لا مجلد `backups/` — ADR-037).
 - إصدار المخطط يُسجل في `alembic_version` وفي `catalog.workspace_registry.schema_revision`.
 - اختبار "مخطط ORM = مخطط الترحيلات" (`alembic check`) في CI.
 
@@ -552,4 +553,4 @@ Triggers: `BEFORE UPDATE ON audit_logs → RAISE(ABORT,'audit log is append-only
 | سلسلة Hash في `audit_logs` | أمر "تحقق من سجل التدقيق" + اختبار |
 | `working_copies.current_version` ملفه موجود و sha256 مطابق | عند الفتح (lazy) وقبل Commit/Export |
 | ملفات `vault/originals` مطابقة لـ `source_files.sha256` | عند الفتح (عينات) + أمر فحص كامل |
-| لا `commit_transactions` عالقة | Recovery عند الإقلاع |
+| لا صفوف `save_journal` عالقة (`writing`/`verified`) ولا ملفات مؤقتة يتيمة في `staging/` | Recovery عند الإقلاع |

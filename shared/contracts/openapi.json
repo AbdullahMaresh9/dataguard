@@ -67,7 +67,6 @@
           "mode": {
             "enum": [
               "web",
-              "desktop",
               "test"
             ],
             "title": "Mode",
@@ -108,7 +107,7 @@
   "paths": {
     "/api/v1/system/health": {
       "get": {
-        "description": "Readiness probe used by the launcher / Tauri shell. Exposes no user data.",
+        "description": "Readiness probe used by the launcher (DataGuardExcel.exe, ADR-035). Exposes no user data.",
         "operationId": "getHealth",
         "responses": {
           "200": {

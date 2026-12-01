@@ -2,7 +2,7 @@
 
 | البند | القيمة |
 |---|---|
-| الإصدار | `v1` — مسودة Phase 0 (**غير منفذة بعد**) |
+| الإصدار | `v1` — مسودة (منفذ منها `/system/health` و `/system/info` فقط — Phase 1). النطاق وفق `SCOPE_V1.md` |
 | مصدر الحقيقة بعد التنفيذ | OpenAPI المولّد من FastAPI ← `shared/contracts/openapi.json` ← عميل TS مولّد بـ `@hey-api/openapi-ts` (ADR-031) |
 | الأساس | `http://127.0.0.1:<port>/api/v1` |
 
@@ -19,7 +19,7 @@
 | الزمن | ISO-8601 UTC. |
 | الأرقام الحرجة | قيم الخلايا تُرسل دائماً مع `raw` نصي (انظر §3) — لا تعتمد الواجهة على JSON number لقيم الخلايا. |
 | الإصدارات | المسار `/api/v1`. تغيير غير متوافق ⇒ `/api/v2`. |
-| المصادقة | Web: Cookie `dg_session` (HttpOnly, SameSite=Strict) + Header `X-DataGuard-CSRF` لكل طلب غير GET. Desktop: `Authorization: Bearer <token>`. |
+| المصادقة | Web: Cookie `dg_session` (HttpOnly, SameSite=Strict) + Header `X-DataGuard-CSRF` لكل طلب غير GET. لا وضع Desktop ولا Bearer (ADR-035). |
 | فحوص الشبكة | Host allowlist، Origin allowlist (ADR-017). الفشل ⇒ `403 HOST_NOT_ALLOWED` / `ORIGIN_NOT_ALLOWED`. |
 | التزامن | الطلبات المغيرة لبيانات المساحة ترسل `If-Match: "<workspaceRevision>"`. عدم التطابق ⇒ `412 CONCURRENCY_CONFLICT`. الاستجابات تعيد `ETag: "<revision>"`. |
 | عدم التكرار | `POST` المغيّرة تقبل `Idempotency-Key` (ULID من الواجهة)؛ تكرار المفتاح يعيد نفس النتيجة. |
@@ -42,7 +42,7 @@
   "code": "PRESERVATION_RISK_BLOCKED",
   "messageKey": "errors.preservation.blocked",
   "params": { "feature": "sparklines", "sheet": "الطلاب" },
-  "details": [ { "feature": "x14:sparklineGroups", "risk": "BLOCK", "reasonKey": "risk.structural.unsupported_feature" } ],
+  "details": [ { "feature": "x14:sparklineGroups", "risk": "BLOCK", "reasonKey": "risk.cell_edit.unsupported_feature" } ],
   "traceId": "01JF…"
 }
 ```
@@ -63,9 +63,11 @@
 | `FILE_TOO_LARGE` | 413 | |
 | `UNSAFE_ARCHIVE` | 422 | Zip bomb / Path traversal / XML خطير |
 | `DUPLICATE_FILE` | 409 | نفس الـ sha256 موجود فعلاً (مع `existingFileId`) |
-| `PATH_NOT_ALLOWED` | 403 | مسار خارج الجذور المسموحة |
+| `PATH_NOT_ALLOWED` | 403 | مجلد التصدير المضبوط خارج الجذور المسموحة |
 | `JOB_NOT_CANCELLABLE` | 409 | |
 | `EXPORT_VERIFICATION_FAILED` | 500 | الملف الناتج فشل في التحقق (لم يُعتمد) |
+| `UNSAVED_CHANGES` | 409 | تصدير ملف به تغييرات غير محفوظة |
+| `SAVE_IN_PROGRESS` | 409 | حفظ آخر جارٍ لنفس الملف |
 | `HOST_NOT_ALLOWED` / `ORIGIN_NOT_ALLOWED` / `UNAUTHORIZED` | 403/403/401 | |
 | `INTERNAL_ERROR` | 500 | بدون تفاصيل حساسة |
 
@@ -119,8 +121,8 @@ type Page<T> = { items: T[]; nextCursor?: string; total?: number };
 |---|---|---|---|
 | GET | `/system/health` | جاهزية الخادم (بدون مصادقة؛ لا يكشف بيانات) | `{status:"ready"\|"starting", version}` |
 | GET | `/system/info` | الوضع، الإصدارات، مسار البيانات، حدود الإعدادات | `SystemInfo` |
-| POST | `/system/shutdown` | إيقاف منظم (يرفض إن كانت هناك معاملة Commit جارية ⇒ 409) | `202` |
-| GET | `/auth/bootstrap?otp=` | Web فقط: يستهلك OTP لمرة واحدة، يضبط Cookie، يعيد توجيه إلى `/` | `303` |
+| POST | `/system/shutdown` | إيقاف منظم (يرفض إن كان هناك حفظ جارٍ ⇒ 409) | `202` |
+| GET | `/auth/bootstrap?otp=` | يستهلك OTP لمرة واحدة، يضبط Cookie، يعيد توجيه إلى `/` | `303` |
 | GET | `/system/offline-check` | تقرير ذاتي: لا اتصالات صادرة، CSP مفعلة، الأصول محلية | `OfflineReport` |
 
 ---
@@ -136,17 +138,16 @@ type Page<T> = { items: T[]; nextCursor?: string; total?: number };
 | POST | `/workspaces/{wsId}/open` | فتح (ترحيل + فحص + Recovery) | — | `{workspace, recovery: RecoveryReport}` |
 | GET | `/workspaces/{wsId}/session` | حالة الجلسة المحفوظة | — | `UiState` |
 | PUT | `/workspaces/{wsId}/session` | حفظ حالة الجلسة | `UiState` | `204` |
-| POST | `/workspaces/{wsId}/files` | رفع ملف/ملفات (Web) — multipart `files[]` | multipart | `202 {files: SourceFile[], jobId}` |
-| POST | `/workspaces/{wsId}/files/import-paths` | استيراد من مسارات (Desktop) | `{paths: string[]}` | `202 {files, jobId}` |
+| POST | `/workspaces/{wsId}/files` | رفع ملف/ملفات — multipart `files[]` (الطريقة الوحيدة للاستيراد؛ لا استيراد بالمسارات — ADR-035) | multipart | `202 {files: SourceFile[], jobId}` |
 | GET | `/workspaces/{wsId}/files` | قائمة الملفات | `?status=` | `Page<SourceFile>` |
 | GET | `/files/{fileId}` | تفاصيل الملف | — | `SourceFile` |
 | DELETE | `/files/{fileId}` | إزالة من المساحة (الأصل لا يُحذف) — **يتطلب تأكيداً** | `{confirm:true}` + If-Match | `200 SourceFile(status=removed)` |
-| POST | `/files/{fileId}/replace` | استبدال بنسخة جديدة — معاينة الأثر ثم تأكيد | multipart/paths + `confirmationToken?` | `200 ReplacePreview` أو `202 {jobId}` |
+| POST | `/files/{fileId}/replace` | استبدال بنسخة جديدة — معاينة الأثر ثم تأكيد | multipart + `confirmationToken?` | `200 ReplacePreview` أو `202 {jobId}` |
 | GET | `/files/{fileId}/history` | تاريخ الاستيراد | — | `ImportHistoryEntry[]` |
 
 ```ts
 type SourceFile = {
-  id: string; displayName: string; originalFilename: string; originalPath?: string;
+  id: string; displayName: string; originalFilename: string;   // المتصفح لا يكشف المسار الأصلي
   format: "xlsx"|"xlsm"|"csv"|"xls"; sha256: string; sizeBytes: number; originalMtime?: string;
   status: "new"|"analyzing"|"analyzed"|"has_issues"|"processed"|"failed"|"removed";
   compatibility?: "full"|"limited"|"read_only"|"blocked";
@@ -181,17 +182,16 @@ type RowBlock = {
   viewId: string; startRow: number; endRow: number; rowCount: number;  // rowCount = إجمالي الـ view
   columns: { index: number; letter: string; header?: string; hidden: boolean }[];
   rows: {
-    recordUid: string; row: number;               // رقم صف Excel الحالي
-    status: "active"|"inserted";
+    recordUid: string; row: number;               // رقم صف Excel (ثابت — لا عمليات هيكلية)
     cells: (CellValue & { m?: CellMeta; edited?: boolean; issue?: Severity })[];
   }[];
 };
 
 type RiskAssessment = {
   fileId: string; versionId: string;
-  overall: "OK"|"WARN"|"BLOCK_STRUCTURAL"|"READ_ONLY"|"BLOCKED";
+  overall: "OK"|"WARN"|"READ_ONLY"|"BLOCKED";
   features: { feature: string; present: boolean; count?: number;
-              cellEdit: "OK"|"WARN"|"BLOCK"; structural: "OK"|"WARN"|"BLOCK";
+              cellEdit: "OK"|"WARN"|"BLOCK";      // لا تقييم هيكلي — ADR-036
               reasonKey: string; locations?: string[] }[];
 };
 ```
@@ -307,7 +307,7 @@ sequenceDiagram
     UI->>API: POST /operations {type, items, reason?} + If-Match + Idempotency-Key
     API-->>UI: 200 OperationPreview {operationId, status:"previewed", destructive, impact, risks, confirmationToken?}
     alt destructive أو risks=WARN
-        UI->>UI: حوار تأكيد يعرض الأثر بالتفصيل (القيم قبل/بعد، الصفوف المتأثرة، الملفات)
+        UI->>UI: حوار تأكيد يعرض الأثر بالتفصيل (القيم قبل/بعد، الخلايا المتأثرة)
         UI->>API: POST /operations/{id}/approve {confirmationToken}
     else غير مدمرة
         Note over API: تُطبق مباشرة (approval=not_required) وتُعاد Operation(status=applied)
@@ -317,7 +317,7 @@ sequenceDiagram
 
 | Method | Path | الوصف |
 |---|---|---|
-| POST | `/operations` | إنشاء + معاينة (`cell_set`, `fill_empty`, `row_delete`, `row_restore`, `row_move`, `row_copy`, `row_transfer`, `merge_records`, `keep_both`, `ignore_match`, `set_reference_record`) |
+| POST | `/operations` | إنشاء + معاينة (`cell_set`, `merge_fields`, `keep_both`, `mark_ignored`, `choose_primary`). `cleaning_apply` و `reconcile_apply` تُنشأ من مساراتها (§7، §9). لا عمليات صفوف (ADR-036) |
 | GET | `/operations/{id}` | التفاصيل مع العناصر |
 | POST | `/operations/{id}/approve` | `{confirmationToken}` — الرمز = HMAC(محتوى المعاينة + revision)؛ أي تغيير في البيانات بعد المعاينة ⇒ `CONFIRMATION_MISMATCH` |
 | POST | `/operations/{id}/reject` | رفض المعاينة |
@@ -326,73 +326,61 @@ sequenceDiagram
 ```ts
 type OperationRequest =
   | { type: "cell_set"; items: { recordUid: string; col: number; newValue: CellValue }[]; reason?: string }
-  | { type: "row_delete"; recordUids: string[]; reason?: string }
-  | { type: "row_move" | "row_transfer" | "row_copy"; recordUids: string[];
-      target: { worksheetId: string; position: "append" }; columnMapping: Record<number, number>; reason?: string }
-  | { type: "merge_records"; primaryRecordUid: string; secondaryRecordUids: string[];
-      fieldSources: Record<number, string /* recordUid */ | { custom: CellValue }>;
-      secondaryAction: "keep" | "delete"; reason?: string }
-  | { type: "row_restore"; recordUids: string[] }
-  | { type: "keep_both" | "ignore_match"; matchGroupId: string }
-  | { type: "set_reference_record"; matchGroupId: string; recordUid: string };
+  | { type: "merge_fields"; primaryRecordUid: string; secondaryRecordUid: string;
+      fieldSources: Record<number, "primary" | "secondary" | { custom: CellValue }>; reason?: string }
+      // يكتب في خلايا السجل الأساسي فقط؛ السجل الثانوي لا يتغير في الملف (SCOPE_V1 §4)
+  | { type: "keep_both" | "mark_ignored"; matchGroupId: string; reason?: string }
+  | { type: "choose_primary"; matchGroupId: string; recordUid: string };
+      // الثلاثة الأخيرة قرارات في قاعدة البيانات فقط — لا تكتب في الملف
 
 type OperationPreview = {
   operationId: string; status: "previewed"|"applied";
   destructive: boolean;
-  impact: { files: string[]; cellsChanged: number; rowsDeleted: number; rowsInserted: number;
-            rowShifts: { worksheetId: string; fromRow: number; delta: number }[];
+  impact: { fileId: string; cellsChanged: number;      // ملف واحد دائماً
             sample: { location: CellLocation; oldValue?: CellValue; newValue?: CellValue }[] };
   risks: RiskAssessment["features"];
-  unmappedNonEmptyFields?: { col: number; header?: string; value: CellValue }[]; // للنقل بين ملفات مختلفة البنية
   confirmationToken?: string;
 };
 ```
 
 قواعد ملزمة يتحقق منها الخادم (ليست الواجهة فقط):
-- `merge_records` بدون مصدر لكل حقل مختلف ⇒ `UNRESOLVED_CONFLICT` (BR-06).
-- `row_transfer` مع حقول غير مربوطة غير فارغة ⇒ معاينة تعرضها؛ الموافقة تتطلب `acceptDataLoss: true` صريحاً أو تُرفض.
+- `merge_fields` بدون مصدر لكل حقل مختلف ⇒ `UNRESOLVED_CONFLICT` (BR-06).
+- `merge_fields` بين سجلين في ملفين مختلفين مسموح: الكتابة في ملف السجل الأساسي فقط.
 - كل عملية تحدد سجلات صريحة؛ لا عمليات "على كل ما يطابق" بدون قائمة UIDs مُثبتة في المعاينة.
+- لا عملية تغيّر عدد الصفوف أو مواقعها؛ أي طلب بنوع غير مدرج ⇒ `422 VALIDATION_ERROR`.
 
 ---
 
-## 11. المعاملات والاستعادة
+## 11. الحفظ والتراجع والاستعادة (ADR-037)
 
 | Method | Path | الوصف |
 |---|---|---|
 | GET | `/workspaces/{wsId}/history` | المكدس: آخر العمليات القابلة للتراجع/الإعادة |
-| POST | `/transactions/undo` | `{workspaceId}` ⇒ معاينة التراجع ثم تأكيد (نفس دورة §10) |
+| POST | `/transactions/undo` | `{workspaceId}` ⇒ معاينة التراجع ثم تأكيد (نفس دورة §10). بعد الحفظ يكون تعويضياً (عملية `compensation`) |
 | POST | `/transactions/redo` | كذلك |
-| POST | `/transactions/commit` | كتابة كل التغييرات المعلقة في إصدارات جديدة ⇒ `202 {jobId, commitTxId}` (غير قابل للإلغاء بعد مرحلة Prepare) |
-| GET/POST | `/checkpoints` | قائمة / إنشاء Checkpoint (يتضمن Commit) |
-| POST | `/checkpoints/{id}/restore` | معاينة + تأكيد ⇒ إنشاء Checkpoint تلقائي قبل الاستعادة |
-| POST | `/files/{fileId}/restore-original` | إعادة نسخة العمل إلى v0001 (= الأصل) — مدمرة، تتطلب تأكيداً |
-| GET | `/transactions/{txId}` | حالة معاملة Commit |
-| GET | `/workspaces/{wsId}/recovery` | تقرير الاستعادة الأخير (معاملات أُلغيت، مهام انقطعت) |
+| POST | `/files/{fileId}/save` | كتابة التغييرات المعلقة لهذا الملف في إصدار جديد متحقق منه بشكل ذري ⇒ `202 {jobId, saveId}` (غير قابل للإلغاء بعد مرحلة الكتابة) |
+| GET | `/saves/{saveId}` | حالة الحفظ (`writing`/`verified`/`committed`/`aborted`) + نتيجة التحقق |
+| POST | `/files/{fileId}/restore-original` | إعادة نسخة العمل إلى الأصل (v0001) — مدمرة، تتطلب تأكيداً (معاينة بعدد الخلايا المعدلة التي ستُفقد) |
+| GET | `/workspaces/{wsId}/recovery` | نتيجة الاسترداد الأخير عند الإقلاع (حفظ أُلغي، مهام انقطعت) |
+
+> **محذوف (SCOPE_V1 S-3):** `/transactions/commit` متعدد الملفات، `/checkpoints`، `/checkpoints/{id}/restore`، `/transactions/{txId}`.
 
 ---
 
-## 12. التصدير والتقارير والتدقيق ولوحة التحكم
+## 12. التصدير والتدقيق
 
 | Method | Path | الوصف |
 |---|---|---|
-| POST | `/exports` | `{exportType, format, fileIds?, versionId?, params, target: {mode:"download"} \| {mode:"path", path} }` ⇒ `202 {exportId, jobId}` |
-| GET | `/exports/{id}` | الحالة + تقرير التحقق |
+| POST | `/exports` | `{fileId, format: "xlsx"\|"xlsm"\|"csv" (= صيغة الملف الأصلية؛ ملفات XLS ⇒ "xlsx" محوّل بالقيم فقط), target: {mode:"download"} \| {mode:"export_folder"} }` ⇒ `202 {exportId, jobId}`. التصدير لإصدار محفوظ فقط؛ وجود تغييرات غير محفوظة ⇒ `409 UNSAVED_CHANGES` |
+| GET | `/exports/{id}` | الحالة + نتيجة التحقق |
 | GET | `/exports/{id}/download` | تنزيل الملف بعد `completed` فقط (`Content-Disposition` مع اسم UTF-8) |
-| GET | `/reports/dashboard` | `?workspaceId=` ⇒ `DashboardStats` |
-| GET | `/reports/{kind}` | `validation`/`duplicates`/`cleaning`/`matching`/`audit` ⇒ JSON للعرض والطباعة HTML |
-| GET | `/audit` | `?workspaceId=&from=&to=&fileId=&operationId=&eventType=&cursor=` ⇒ `Page<AuditEntry>` |
+| GET | `/audit` | `?workspaceId=&from=&to=&fileId=&operationId=&eventType=&cursor=` ⇒ `Page<AuditEntry>` (عرض فقط) |
 | POST | `/audit/verify` | التحقق من سلسلة الـ Hash ⇒ `{valid, checked, firstBrokenSeq?}` |
 | GET | `/jobs/{jobId}` · POST `/jobs/{jobId}/cancel` | الحالة / إلغاء (إن كان `cancellable`) |
 
+> **محذوف (SCOPE_V1 S-4):** `/reports/dashboard` و `DashboardStats`، `/reports/{kind}`، تصدير سجل التدقيق. الأعداد المختصرة تأتي ضمن استجابات كل صفحة (مثل `ValidationRun.summary`، `MatchingRun.stats`). `exportType` الموحد/المنفصل مؤجل (Q-13).
+
 ```ts
-type DashboardStats = {
-  files: number; worksheets: number; records: number; scannedCells: number;
-  missingValues: number; invalidValues: number; criticalErrors: number; warnings: number;
-  incompleteNames: number; potentialDuplicates: number; exactMatches: number; similarityMatches: number;
-  unresolvedConflicts: number; approvedChanges: number; operationsExecuted: number;
-  remainingIssues: number; completionRatio: number;   // يُعرّف: resolved / (resolved + open) للقضايا الحرجة والتحذيرات
-  asOf: string; basedOn: { validationRunId?: string; matchingRunId?: string; duplicatesRunId?: string };
-};
 type AuditEntry = {
   id: string; seq: number; at: string; eventType: string; actor: string;
   operationId?: string; fileId?: string; sheetName?: string; location?: string;
@@ -405,7 +393,7 @@ type AuditEntry = {
 
 ## 13. سياسة توليد العقود والتحقق منها
 
-1. FastAPI يولّد `openapi.json` ← `scripts/gen_contracts` يحفظه في `shared/contracts/openapi.json` ويولّد `shared/contracts/ts/`.
+1. FastAPI يولّد `openapi.json` ← `scripts/export_openapi.py` يحفظه في `shared/contracts/openapi.json` ← `npm run contracts:gen` يولّد `apps/web/src/api/generated/`.
 2. CI: إعادة التوليد ثم `git diff --exit-code` (أي انحراف = فشل).
 3. اختبارات عقد آلية: `schemathesis` ضد الخادم المحلي (حالات حدية، رموز الأخطاء، Problem Details).
-4. الواجهة لا تعرّف أنواع API يدوياً؛ تستورد من `shared/contracts/ts` فقط (قاعدة ESLint).
+4. الواجهة لا تعرّف أنواع API يدوياً؛ تستورد من `src/api/generated` فقط.

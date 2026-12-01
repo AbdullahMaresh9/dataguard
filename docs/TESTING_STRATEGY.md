@@ -4,6 +4,8 @@
 |---|---|
 | الحالة | خطة — **لم يُنفذ أي اختبار للمنتج بعد** (لا يوجد كود منتج في Phase 0) |
 | ما نُفذ فعلاً في Phase 0 | تجارب استكشافية (Spikes) فقط — `spikes/phase0/` — وليست جزءاً من مجموعة الاختبارات |
+| ما نُفذ في Phase 1 | اختبارات البنية فقط (health/info، الأمن الشبكي للـ offline، عقود الاستيراد، منع المكتبات) — `docs/reports/PHASE1_REPORT.md` |
+| النطاق | `SCOPE_V1.md`: الاختبارات D و F و G أُعيد تعريفها إلى **D′ و F′ و G′** (§5)؛ J(4) أصبح المجلد الجاهز على Windows |
 
 ---
 
@@ -21,8 +23,8 @@
 
 | الفئة | الأداة | النطاق | المكان |
 |---|---|---|---|
-| Unit | pytest + hypothesis | Domain rules (تطبيع، تحقق، درجات مطابقة)، value objects، مُحلل المراجع، ReferenceShifter | `backend/tests/unit` |
-| Integration | pytest | Repositories + SQLite حقيقي، Vault، Patch Writers على ملفات، Job Runner، Commit Coordinator | `backend/tests/integration` |
+| Unit | pytest + hypothesis | Domain rules (تطبيع، تحقق، درجات مطابقة)، value objects، مُحلل المراجع | `backend/tests/unit` |
+| Integration | pytest | Repositories + SQLite حقيقي، Vault، Patch Writer على ملفات، Job Runner، الحفظ الذري لملف واحد + Recovery | `backend/tests/integration` |
 | API | pytest + httpx TestClient + schemathesis | كل نقطة نهاية: نجاح/أخطاء/Problem Details/If-Match/Idempotency/أمن Host-Origin | `backend/tests/api` |
 | Round-trip Excel | pytest | Manifest قبل/بعد لكل Fixture × كل نوع عملية | `backend/tests/roundtrip` |
 | Data integrity (A–J) | pytest (+ Playwright لـ J) | §5 | `backend/tests/integrity` |
@@ -32,7 +34,7 @@
 | Offline | pytest-socket + Playwright route guard + فحص dist | §6 | `backend/tests/offline`, `e2e/offline` |
 | Performance | pytest-benchmark + psutil | §7 | `backend/tests/performance` (يدوي/ليلي) |
 | Architecture | import-linter | حدود الطبقات | CI |
-| Desktop smoke | Playwright/WebDriver على WebView2 أو سكربت PowerShell | الإقلاع، Health، إغلاق يقتل الخادم، Dialog | Windows CI (Phase 12) |
+| Package smoke | سكربت PowerShell + Playwright على المجلد الجاهز | تشغيل `DataGuardExcel.exe`، Health، فتح المتصفح، نسخة واحدة، إغلاق نافذة التشغيل ينهي الخادم | Windows (Phase 9) |
 
 **أهداف التغطية (مقترحة):** Domain ≥ 90% أسطر/فروع؛ infrastructure/excel ≥ 85%؛ الإجمالي Backend ≥ 80%؛ Frontend features ≥ 70%. التغطية لا تُغني عن اختبارات A–J.
 
@@ -59,7 +61,7 @@
 
 ### 4.1 مولدة برمجياً (حتمية — `scripts/gen_fixtures.py`)
 
-تُولد بـ XlsxWriter و openpyxl (للقراءة فقط عند الحاجة) وأحياناً XML يدوي، ببذرة ثابتة:
+تُولد بـ XlsxWriter (اعتمادية `dev` فقط — ADR-038) و openpyxl وأحياناً XML يدوي، ببذرة ثابتة:
 
 | Fixture | المحتوى |
 |---|---|
@@ -98,28 +100,28 @@
 
 | ID | الهدف | الخطوات | التأكيدات (Assertions) |
 |---|---|---|---|
-| **A** | الأصل لا يتغير | حساب sha256 لملف المستخدم ← استيراد ← فحص كامل ← تحقق/تنظيف/مطابقة ← تعديل ← Commit ← تصدير | sha256 ملف المستخدم ونسخة الـ Vault **مطابقان** للأصل؛ `mtime` لملف المستخدم لم يتغير؛ الـ Vault للقراءة فقط؛ (Desktop) لم يُفتح الملف بوضع كتابة (مراقبة عبر غلاف `open` في الاختبار) |
-| **B** | تعديل خلية لا يمس غيرها | `cell_set` على خلية ← Commit | Diff الـ Manifest: جزء الورقة فقط (± `workbook.xml` لـ calcPr)؛ بصمات كل الصفوف عدا صف الهدف متطابقة؛ داخل الصف كل الخلايا الأخرى متطابقة؛ كل الأجزاء الأخرى متطابقة **بايتياً** |
+| **A** | الأصل لا يتغير | حساب sha256 لملف المستخدم ← رفع ← فحص كامل ← تحقق/تنظيف/مطابقة ← تعديل ← حفظ ← تصدير | sha256 الملف المرفوع ونسخة الـ Vault **مطابقان** للأصل؛ الـ Vault للقراءة فقط؛ لا فتح لملف الـ Vault الأصلي بوضع كتابة (مراقبة عبر غلاف `open` في الاختبار) |
+| **B** | تعديل خلية لا يمس غيرها | `cell_set` على خلية ← حفظ | Diff الـ Manifest: جزء الورقة فقط (± `workbook.xml` لـ calcPr)؛ بصمات كل الصفوف عدا صف الهدف متطابقة؛ داخل الصف كل الخلايا الأخرى متطابقة؛ كل الأجزاء الأخرى متطابقة **بايتياً** |
 | **C** | الخلية المعدلة تحتفظ بنمطها | تعديل خلايا منسقة (رقم مالي، تاريخ، نص بحدود وتعبئة) | `s` قبل = بعد؛ `numFmt` محفوظ؛ `styles.xml` متطابق بايتياً؛ القيمة الجديدة صحيحة النوع |
-| **D** | نقل سجل دون فقد/تكرار | `row_move` سجل من ورقة/ملف إلى آخر ← Commit | عدد السجلات: المصدر −1، الهدف +1؛ مجموعة بصمات (كل السجلات الأخرى) في المصدر والهدف مطابقة لما قبل؛ قيم السجل المنقول مطابقة؛ لا ظهور مزدوج لـ `record_uid` كـ active؛ المراجع المزاحة صحيحة |
-| **E** | الدمج يتبع المصدر المعتمد | `merge_records` مع `fieldSources` مختلط (يسار/يمين/مخصص) | كل حقل في السجل الرئيسي = المصدر المحدد بالضبط؛ السجل الثانوي حسب `secondaryAction`؛ محاولة دمج بحقل مختلف غير محسوم ⇒ `UNRESOLVED_CONFLICT` ولا تغيير |
-| **F** | حذف ثم تراجع | `row_delete` ← (أ) Undo قبل Commit؛ (ب) Commit ثم Undo (تعويضي) ثم Commit | بعد التراجع: بصمات كل الصفوف مطابقة لما قبل الحذف (الموقع والقيم والنمط وارتفاع الصف)؛ المراجع المزاحة عادت؛ سجل التدقيق يحتوي الحدثين |
-| **G** | معاملة بين مصنفين + فشل | `row_transfer` A→B ← حقن فشل عند كل نقطة: `after_prepare_A`, `after_prepare_B`, `before_commit_point`, `after_promote`، + قتل العملية (subprocess kill) في منتصف Commit ثم إعادة الإقلاع | بعد الفشل/Recovery: مؤشرا A و B على الإصدارات السابقة؛ ملفاتهما sha256 مطابقة لما قبل؛ Record Store مطابق لما قبل؛ لا ملفات staging يتيمة؛ `commit_transactions` = `aborted`؛ عند النجاح: الاثنان تقدما معاً |
+| **D′** | الدمج لا يمس غير الهدف | `merge_fields` من سجل X إلى سجل أساسي Y (نفس الملف، وملفان مختلفان) ← حفظ | تتغير خلايا الحقول المختارة في Y فقط؛ X وكل الصفوف الأخرى متطابقة بايتياً (بصمات الصفوف)؛ عدد الصفوف و `dimension` لم يتغيرا في أي ملف؛ في حالة ملفين: ملف X لم يُكتب له إصدار جديد |
+| **E** | الدمج يتبع المصدر المعتمد | `merge_fields` مع `fieldSources` مختلط (أساسي/ثانوي/مخصص) | كل حقل في السجل الأساسي = المصدر المحدد بالضبط؛ السجل الثانوي لا يتغير؛ محاولة دمج بحقل مختلف غير محسوم ⇒ `UNRESOLVED_CONFLICT` ولا تغيير |
+| **F′** | تعديل ثم تراجع | دفعة تعديلات خلايا (`cell_set` + `cleaning_apply`) ← (أ) Undo قبل الحفظ؛ (ب) حفظ ثم Undo (تعويضي) ثم حفظ؛ (ج) "استعادة الأصل" | بعد التراجع: بصمات كل الصفوف والأنماط مطابقة لما قبل التعديل؛ في (ج) sha256 للإصدار الحالي = sha256 للأصل؛ سجل التدقيق يحتوي كل الأحداث |
+| **G′** | حفظ ملف واحد + فشل | حقن فشل عند كل نقطة: `after_write`, `after_verify`, `before_pointer_swap`, `after_promote`، + قتل العملية (subprocess kill) في منتصف الحفظ ثم إعادة الإقلاع | بعد الفشل/Recovery: المؤشر على الإصدار السابق؛ ملفه sha256 مطابق لما قبل؛ العمليات المعلقة كما هي (قابلة لإعادة الحفظ)؛ لا ملفات مؤقتة يتيمة؛ `save_journal` = `aborted`؛ عند النجاح: الإصدار السابق حُذف والأصل سليم |
 | **H** | البنية قبل/بعد التصدير | تصدير مصنف مصحح | Manifest الناتج = Manifest المصدر + الفروقات المتوقعة فقط (أوراق، ترتيب، أسماء، دمج، CF، DV، جداول، أسماء معرفة، خصائص، أجزاء) |
-| **I** | الصيغ سليمة | تعديل خلايا تعتمد عليها صيغ + خلايا مجاورة لصيغ + Commit + تصدير | كل `<f>` موجود ومطابق نصاً؛ لا خلية صيغة تحولت إلى قيمة؛ `fullCalcOnLoad=1`؛ القيم المخزنة القديمة موسومة `stale` في API |
-| **J** | التشغيل دون إنترنت | (1) Backend: pytest-socket يمنع أي اتصال غير loopback لكل المجموعة. (2) Playwright: `context.route('**', …)` يرفض أي طلب لغير `127.0.0.1` ويفشل الاختبار إن حدث؛ تنفيذ السيناريو الكامل (استيراد ← فحص ← تحقق ← تنظيف ← مطابقة ← دمج ← Undo ← تصدير). (3) فحص `dist/` بحثاً عن `http(s)://` خارجي في JS/CSS/HTML. (4) Desktop: تشغيل على جهاز Windows **بلا شبكة** (محول معطل) — يدوي موثق | صفر طلبات خارجية؛ كل الوظائف الأساسية تعمل؛ الخطوط والأيقونات محلية |
+| **I** | الصيغ سليمة | تعديل خلايا تعتمد عليها صيغ + خلايا مجاورة لصيغ + حفظ + تصدير | كل `<f>` موجود ومطابق نصاً؛ لا خلية صيغة تحولت إلى قيمة؛ `fullCalcOnLoad=1`؛ القيم المخزنة القديمة موسومة `stale` في API |
+| **J** | التشغيل دون إنترنت | (1) Backend: pytest-socket يمنع أي اتصال غير loopback لكل المجموعة. (2) Playwright: `context.route('**', …)` يرفض أي طلب لغير `127.0.0.1` ويفشل الاختبار إن حدث؛ تنفيذ السيناريو الكامل (استيراد ← فحص ← تحقق ← تنظيف ← مطابقة ← دمج حقول ← Undo ← حفظ ← تصدير). (3) فحص `dist/` بحثاً عن `http(s)://` خارجي في JS/CSS/HTML. (4) المجلد الجاهز: تشغيل `DataGuardExcel.exe` على جهاز Windows **بلا شبكة** (محول معطل) وتنفيذ نفس السيناريو — يدوي موثق | صفر طلبات خارجية؛ كل الوظائف الأساسية تعمل؛ الخطوط والأيقونات محلية |
 
 اختبارات سلامة إضافية:
 
 | ID | الهدف |
 |---|---|
 | K | مطابقة مزدوجة: تشغيل المطابقة مرتين على نفس البيانات ⇒ نتائج متطابقة (حتمية) |
-| L | لا دمج/حذف تلقائي: أي تشغيل مطابقة/تكرار لا ينشئ عمليات |
+| L | لا دمج تلقائي: أي تشغيل مطابقة/تكرار لا ينشئ عمليات |
 | M | اقتراح قديم: تعديل خلية بعد توليد اقتراح تنظيف ⇒ `STALE_PROPOSAL` |
 | N | التزامن: طلب بـ revision قديم ⇒ 412 ولا تغيير |
 | O | سجل التدقيق: محاولة UPDATE/DELETE مباشرة على `audit_logs` تفشل؛ التحقق من السلسلة يكتشف العبث |
 | P | تصدير فاشل (قرص ممتلئ محاكى/مسار غير صالح/فشل تحقق) ⇒ لا ملف نهائي جزئي في المسار الهدف |
-| Q | استرداد بعد انقطاع: قتل الخادم أثناء استيراد/تحقق/Commit ⇒ إعادة الإقلاع تعرض حالة متسقة وقابلة للمتابعة |
+| Q | استرداد بعد انقطاع: قتل الخادم أثناء استيراد/تحقق/حفظ ⇒ إعادة الإقلاع تعرض حالة متسقة وقابلة للمتابعة |
 | R | CSV: ملف بعد تعديل سطر واحد — كل الأسطر الأخرى متطابقة بايتياً؛ الترميز و BOM ونهايات الأسطر محفوظة |
 
 ---
@@ -130,10 +132,10 @@
 |---|---|
 | Python tests | `pytest --disable-socket --allow-hosts=127.0.0.1` افتراضياً لكل المجموعة |
 | Build | `scripts/check_offline_dist.py`: يفشل إن وُجد URL خارجي في أصول `dist` (قائمة استثناءات صريحة لنصوص الترخيص/التعليقات) أو `@import url(http` أو `<link href="http` |
-| Runtime CSP | اختبار API يتحقق من Header الـ CSP في وضع Web، و `tauri.conf.json` في Desktop |
+| Runtime CSP | اختبار API يتحقق من Header الـ CSP |
 | E2E | حارس Playwright على كل الطلبات |
 | Dependencies | فحص أن `package.json` لا يحتوي حزم Telemetry/Analytics؛ تعطيل Telemetry لأدوات البناء غير مطلوب للتشغيل لكنه يُوثق |
-| Desktop | فحص يدوي موثق بلا شبكة + التحقق من أن المثبت لا يحاول تنزيل WebView2 (`offlineInstaller`) |
+| المجلد الجاهز | فحص يدوي موثق بلا شبكة (J-4)؛ التحقق أن المجلد لا يحتوي مكونات تحتاج تنزيلاً عند التشغيل |
 
 ---
 
@@ -141,7 +143,7 @@
 
 | الحجم المرجعي | المقاييس |
 |---|---|
-| 10k، 100k، 500k سجل × 10–20 عموداً | زمن الاستيراد الكامل، ذروة الذاكرة، حجم `workspace.db`، زمن أول كتلة للشبكة (p50/p95)، زمن التحقق (10 قواعد)، زمن المطابقة (profile 4 حقول) مع عدد المقارنات بعد Blocking، زمن Commit لتعديل 1 / 1,000 خلية، زمن التصدير |
+| 10k، 100k، 500k سجل × 10–20 عموداً | زمن الاستيراد الكامل، ذروة الذاكرة، حجم `workspace.db`، زمن أول كتلة للشبكة (p50/p95)، زمن التحقق (10 قواعد)، زمن المطابقة (profile 4 حقول) مع عدد المقارنات بعد Blocking، زمن الحفظ لتعديل 1 / 1,000 خلية، زمن التصدير |
 
 - **الجهاز المرجعي**: يجب أن يحدده صاحب المشروع (مثال مقترح: Windows 11، 4 أنوية، 8GB RAM، SSD).
 - مؤشرات Phase 0 (بيئة 2 vCPU / 1.9GB Linux — **ليست مرجعية**): قراءة 100k صف بـ lxml ≈ 3.2 ث / 20–25MB؛ RapidFuzz cdist 5,000×5,000 ≈ 2 ث.
@@ -157,11 +159,11 @@
 | Lint/Type | ruff، mypy (strict للـ domain)، eslint، tsc | نعم |
 | Architecture | import-linter؛ منع `ag-grid-enterprise`؛ منع `to_excel/read_excel` | نعم |
 | Unit + Integration + API | pytest، vitest | نعم |
-| Integrity A–I + K–R | pytest integrity | نعم (من Phase 3 فما بعد حسب توفر الوحدات) |
+| Integrity A–I (D′/F′/G′) + K–R | pytest integrity | نعم (من Phase 3 فما بعد حسب توفر الوحدات) |
 | Contracts | إعادة توليد OpenAPI + diff + schemathesis | نعم |
 | E2E + Offline (J) | Playwright | نعم من Phase 4 |
 | Performance | ليلي | لا (تحذير عند انحدار) |
-| Windows build + smoke | Windows runner | نعم من Phase 12 |
+| Windows package + smoke | Windows runner / جهاز Windows | نعم من Phase 9 |
 | Excel manual verification | `EXCEL_PRESERVATION.md §10` | نعم لإصدار الإنتاج |
 
 ---
@@ -177,15 +179,15 @@
 | FR-05 | Unit لكل قاعدة، API validation |
 | FR-06/07 | Hypothesis درجات، K، L، دقة/استرجاع على fixtures معلمة (labeled pairs) |
 | FR-08 | E، API reconciliation، E2E |
-| FR-09 | B، C، D، E، F |
-| FR-10 | F، G، Q |
-| FR-11 | B، C، H، I، round-trip، EV-01..06 |
+| FR-09 | B، C، D′، E، F′ |
+| FR-10 | F′، G′، Q |
+| FR-11 | B، C، H، I، round-trip، EV-01/02/03/05 |
 | FR-12 | H، P |
-| FR-13 | Unit للمؤشرات (تعريف كل مؤشر)، E2E dashboard |
+| ~~FR-13~~ | محذوف (SCOPE_V1 S-4) — تُختبر الأعداد المختصرة داخل كل صفحة ضمن اختبارات ميزتها |
 | FR-14 | O، تحقق أن كل عملية تنتج حدث تدقيق |
 | NFR-01 | J |
 | NFR-02 | أمن API (Host/Origin/Token/CSRF)، malicious fixtures، path guard |
 | NFR-03 | §7 |
-| NFR-04 | G، P، Q |
+| NFR-04 | G′، P، Q |
 | NFR-05 | axe، اختبارات لوحة المفاتيح، RTL snapshot |
 | NFR-06 | import-linter، coverage |

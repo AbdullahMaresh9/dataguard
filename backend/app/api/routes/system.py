@@ -15,7 +15,7 @@ SettingsDep = Annotated[Settings, Depends(get_settings)]
 
 @router.get("/health", response_model=HealthResponse, operation_id="getHealth")
 def get_health() -> HealthResponse:
-    """Readiness probe used by the launcher / Tauri shell. Exposes no user data."""
+    """Readiness probe used by the launcher (DataGuardExcel.exe, ADR-035). Exposes no user data."""
     return HealthResponse(status="ready", version=APP_VERSION)
 
 
