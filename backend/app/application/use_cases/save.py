@@ -44,6 +44,8 @@ class SaveStarted:
 
 
 class _NullSink:
+    wants_rows = False  # manifest only: the inspector skips cell decoding
+
     def begin_sheet(self, sheet: SheetInfo) -> None:
         return None
 

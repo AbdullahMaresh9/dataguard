@@ -226,6 +226,8 @@ class ExcelEngine:
 class NullSink:
     """Used when only the manifest of a file is needed (new version after a save)."""
 
+    wants_rows = False
+
     def begin_sheet(self, sheet: SheetInfo) -> None:
         return None
 

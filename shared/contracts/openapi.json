@@ -217,6 +217,333 @@
         "title": "AuditVerifyResponse",
         "type": "object"
       },
+      "Body_uploadFiles": {
+        "properties": {
+          "files": {
+            "description": "One or more workbooks (xlsx, xlsm, csv, xls)",
+            "items": {
+              "contentMediaType": "application/octet-stream",
+              "type": "string"
+            },
+            "title": "Files",
+            "type": "array"
+          }
+        },
+        "required": [
+          "files"
+        ],
+        "title": "Body_uploadFiles",
+        "type": "object"
+      },
+      "CellDetailDto": {
+        "properties": {
+          "col": {
+            "title": "Col",
+            "type": "integer"
+          },
+          "current": {
+            "$ref": "#/components/schemas/CellValueDto-Output"
+          },
+          "edited": {
+            "title": "Edited",
+            "type": "boolean"
+          },
+          "original": {
+            "$ref": "#/components/schemas/CellValueDto-Output"
+          },
+          "recordUid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recorduid"
+          },
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          },
+          "row": {
+            "title": "Row",
+            "type": "integer"
+          },
+          "worksheetId": {
+            "title": "Worksheetid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "worksheetId",
+          "ref",
+          "row",
+          "col",
+          "recordUid",
+          "original",
+          "current",
+          "edited"
+        ],
+        "title": "CellDetailDto",
+        "type": "object"
+      },
+      "CellSetItemDto": {
+        "properties": {
+          "col": {
+            "maximum": 16384.0,
+            "minimum": 1.0,
+            "title": "Col",
+            "type": "integer"
+          },
+          "newValue": {
+            "$ref": "#/components/schemas/CellValueDto-Input"
+          },
+          "recordUid": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Recorduid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "recordUid",
+          "col",
+          "newValue"
+        ],
+        "title": "CellSetItemDto",
+        "type": "object"
+      },
+      "CellValueDto-Input": {
+        "description": "Typed cell value. ``raw`` is the literal stored text (no precision loss).",
+        "properties": {
+          "cached": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CellValueDto-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "formula": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Formula"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "normal",
+                  "shared",
+                  "array"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "raw": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw"
+          },
+          "rich": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rich"
+          },
+          "serial": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serial"
+          },
+          "stale": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stale"
+          },
+          "styleId": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Styleid"
+          },
+          "t": {
+            "enum": [
+              "z",
+              "s",
+              "n",
+              "b",
+              "d",
+              "e",
+              "f"
+            ],
+            "title": "T",
+            "type": "string"
+          }
+        },
+        "required": [
+          "t"
+        ],
+        "title": "CellValueDto",
+        "type": "object"
+      },
+      "CellValueDto-Output": {
+        "description": "Typed cell value. ``raw`` is the literal stored text (no precision loss).",
+        "properties": {
+          "cached": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CellValueDto-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "formula": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Formula"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "normal",
+                  "shared",
+                  "array"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "raw": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw"
+          },
+          "rich": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rich"
+          },
+          "serial": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serial"
+          },
+          "stale": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stale"
+          },
+          "styleId": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Styleid"
+          },
+          "t": {
+            "enum": [
+              "z",
+              "s",
+              "n",
+              "b",
+              "d",
+              "e",
+              "f"
+            ],
+            "title": "T",
+            "type": "string"
+          }
+        },
+        "required": [
+          "t"
+        ],
+        "title": "CellValueDto",
+        "type": "object"
+      },
       "CreateWorkspaceRequest": {
         "properties": {
           "name": {
@@ -232,6 +559,35 @@
         "title": "CreateWorkspaceRequest",
         "type": "object"
       },
+      "FileErrorDto": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "messageKey": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Messagekey"
+          },
+          "params": {
+            "additionalProperties": true,
+            "title": "Params",
+            "type": "object"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "FileErrorDto",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -243,6 +599,25 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HeaderRequest": {
+        "properties": {
+          "headerRow": {
+            "anyOf": [
+              {
+                "maximum": 1048576.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headerrow"
+          }
+        },
+        "title": "HeaderRequest",
         "type": "object"
       },
       "HealthResponse": {
@@ -265,6 +640,46 @@
           "version"
         ],
         "title": "HealthResponse",
+        "type": "object"
+      },
+      "ImportHistoryEntryDto": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "at": {
+            "title": "At",
+            "type": "string"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "action",
+          "sha256",
+          "at"
+        ],
+        "title": "ImportHistoryEntryDto",
         "type": "object"
       },
       "JobAccepted": {
@@ -396,6 +811,82 @@
         "title": "JobDto",
         "type": "object"
       },
+      "ManifestSummaryDto": {
+        "properties": {
+          "date1904": {
+            "title": "Date1904",
+            "type": "boolean"
+          },
+          "features": {
+            "additionalProperties": true,
+            "title": "Features",
+            "type": "object"
+          },
+          "fileId": {
+            "title": "Fileid",
+            "type": "string"
+          },
+          "flags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
+          "format": {
+            "enum": [
+              "xlsx",
+              "xlsm",
+              "csv",
+              "xls"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "formulaCount": {
+            "title": "Formulacount",
+            "type": "integer"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "sheetCount": {
+            "title": "Sheetcount",
+            "type": "integer"
+          },
+          "versionId": {
+            "title": "Versionid",
+            "type": "string"
+          },
+          "versionNo": {
+            "title": "Versionno",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "fileId",
+          "versionId",
+          "versionNo",
+          "sha256",
+          "format",
+          "sheetCount",
+          "formulaCount",
+          "date1904",
+          "features",
+          "flags",
+          "warnings"
+        ],
+        "title": "ManifestSummaryDto",
+        "type": "object"
+      },
       "OpenWorkspaceResponse": {
         "properties": {
           "recovery": {
@@ -412,8 +903,156 @@
         "title": "OpenWorkspaceResponse",
         "type": "object"
       },
+      "OperationDto": {
+        "properties": {
+          "approval": {
+            "title": "Approval",
+            "type": "string"
+          },
+          "createdAt": {
+            "title": "Createdat",
+            "type": "string"
+          },
+          "fileId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fileid"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "itemCount": {
+            "title": "Itemcount",
+            "type": "integer"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "saveId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saveid"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "seq",
+          "type",
+          "status",
+          "approval",
+          "reason",
+          "fileId",
+          "itemCount",
+          "createdAt",
+          "revision"
+        ],
+        "title": "OperationDto",
+        "type": "object"
+      },
+      "OperationRequest": {
+        "properties": {
+          "acknowledgedRisks": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Acknowledgedrisks",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CellSetItemDto"
+            },
+            "maxItems": 10000,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "type": {
+            "const": "cell_set",
+            "title": "Type",
+            "type": "string"
+          },
+          "workspaceId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Workspaceid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "items",
+          "workspaceId"
+        ],
+        "title": "OperationRequest",
+        "type": "object"
+      },
       "RecoveryReportDto": {
         "properties": {
+          "abortedSaves": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Abortedsaves",
+            "type": "array"
+          },
+          "interruptedImports": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Interruptedimports",
+            "type": "array"
+          },
           "interruptedJobs": {
             "items": {
               "type": "string"
@@ -445,9 +1084,504 @@
           "migratedFrom",
           "migratedTo",
           "interruptedJobs",
-          "quickCheckOk"
+          "quickCheckOk",
+          "abortedSaves",
+          "interruptedImports"
         ],
         "title": "RecoveryReportDto",
+        "type": "object"
+      },
+      "RejectedUploadDto": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "messageKey": {
+            "title": "Messagekey",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": true,
+            "title": "Params",
+            "type": "object"
+          }
+        },
+        "required": [
+          "filename",
+          "code",
+          "messageKey",
+          "params"
+        ],
+        "title": "RejectedUploadDto",
+        "type": "object"
+      },
+      "RemoveFileRequest": {
+        "properties": {
+          "confirm": {
+            "default": false,
+            "title": "Confirm",
+            "type": "boolean"
+          }
+        },
+        "title": "RemoveFileRequest",
+        "type": "object"
+      },
+      "RiskAssessmentDto": {
+        "properties": {
+          "compatibility": {
+            "enum": [
+              "full",
+              "limited",
+              "read_only",
+              "blocked"
+            ],
+            "title": "Compatibility",
+            "type": "string"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/RiskFeatureDto"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "fileId": {
+            "title": "Fileid",
+            "type": "string"
+          },
+          "overall": {
+            "enum": [
+              "OK",
+              "WARN",
+              "READ_ONLY",
+              "BLOCKED"
+            ],
+            "title": "Overall",
+            "type": "string"
+          },
+          "versionId": {
+            "title": "Versionid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fileId",
+          "versionId",
+          "overall",
+          "compatibility",
+          "features"
+        ],
+        "title": "RiskAssessmentDto",
+        "type": "object"
+      },
+      "RiskFeatureDto": {
+        "properties": {
+          "cellEdit": {
+            "enum": [
+              "OK",
+              "WARN",
+              "BLOCK"
+            ],
+            "title": "Celledit",
+            "type": "string"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count"
+          },
+          "feature": {
+            "title": "Feature",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": true,
+            "title": "Params",
+            "type": "object"
+          },
+          "present": {
+            "default": true,
+            "title": "Present",
+            "type": "boolean"
+          },
+          "reasonKey": {
+            "title": "Reasonkey",
+            "type": "string"
+          },
+          "sheet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet"
+          }
+        },
+        "required": [
+          "feature",
+          "cellEdit",
+          "reasonKey"
+        ],
+        "title": "RiskFeatureDto",
+        "type": "object"
+      },
+      "RowBlockDto": {
+        "properties": {
+          "endRow": {
+            "title": "Endrow",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/RowDto"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "startRow": {
+            "title": "Startrow",
+            "type": "integer"
+          },
+          "worksheetId": {
+            "title": "Worksheetid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "worksheetId",
+          "startRow",
+          "endRow",
+          "rows"
+        ],
+        "title": "RowBlockDto",
+        "type": "object"
+      },
+      "RowDto": {
+        "properties": {
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/CellValueDto-Output"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "edited": {
+            "description": "1-based columns that differ from the original",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Edited",
+            "type": "array"
+          },
+          "recordUid": {
+            "title": "Recorduid",
+            "type": "string"
+          },
+          "row": {
+            "title": "Row",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "recordUid",
+          "row",
+          "cells"
+        ],
+        "title": "RowDto",
+        "type": "object"
+      },
+      "SaveAccepted": {
+        "properties": {
+          "jobId": {
+            "title": "Jobid",
+            "type": "string"
+          },
+          "saveId": {
+            "title": "Saveid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "jobId",
+          "saveId"
+        ],
+        "title": "SaveAccepted",
+        "type": "object"
+      },
+      "SaveStatusDto": {
+        "properties": {
+          "baseVersionId": {
+            "title": "Baseversionid",
+            "type": "string"
+          },
+          "createdAt": {
+            "title": "Createdat",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "fileId": {
+            "title": "Fileid",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "newVersionId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Newversionid"
+          },
+          "newVersionNo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Newversionno"
+          },
+          "state": {
+            "enum": [
+              "writing",
+              "verified",
+              "committed",
+              "aborted"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "updatedAt": {
+            "title": "Updatedat",
+            "type": "string"
+          },
+          "verification": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verification"
+          }
+        },
+        "required": [
+          "id",
+          "fileId",
+          "state",
+          "baseVersionId",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "SaveStatusDto",
+        "type": "object"
+      },
+      "SourceFileDto": {
+        "properties": {
+          "compatibility": {
+            "anyOf": [
+              {
+                "enum": [
+                  "full",
+                  "limited",
+                  "read_only",
+                  "blocked"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compatibility"
+          },
+          "createdAt": {
+            "title": "Createdat",
+            "type": "string"
+          },
+          "currentVersion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VersionDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "displayName": {
+            "title": "Displayname",
+            "type": "string"
+          },
+          "duplicateOf": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duplicateof"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FileErrorDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "format": {
+            "enum": [
+              "xlsx",
+              "xlsm",
+              "csv",
+              "xls"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "originalFilename": {
+            "title": "Originalfilename",
+            "type": "string"
+          },
+          "pendingChanges": {
+            "title": "Pendingchanges",
+            "type": "integer"
+          },
+          "recordCount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recordcount"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "sheetCount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheetcount"
+          },
+          "sizeBytes": {
+            "title": "Sizebytes",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "new",
+              "analyzing",
+              "analyzed",
+              "has_issues",
+              "processed",
+              "failed",
+              "removed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "originalFilename",
+          "format",
+          "sha256",
+          "sizeBytes",
+          "status",
+          "pendingChanges",
+          "createdAt"
+        ],
+        "title": "SourceFileDto",
+        "type": "object"
+      },
+      "SourceFilePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SourceFileDto"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextcursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "SourceFilePage",
         "type": "object"
       },
       "SqliteInfo": {
@@ -574,6 +1708,42 @@
         "title": "UpdateWorkspaceRequest",
         "type": "object"
       },
+      "UploadAccepted": {
+        "properties": {
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/SourceFileDto"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "jobId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jobid"
+          },
+          "rejected": {
+            "items": {
+              "$ref": "#/components/schemas/RejectedUploadDto"
+            },
+            "title": "Rejected",
+            "type": "array"
+          }
+        },
+        "required": [
+          "files",
+          "rejected",
+          "jobId"
+        ],
+        "title": "UploadAccepted",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -612,6 +1782,235 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "VersionDto": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "versionNo": {
+            "title": "Versionno",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "versionNo",
+          "sha256"
+        ],
+        "title": "VersionDto",
+        "type": "object"
+      },
+      "WorksheetColumnDto": {
+        "properties": {
+          "header": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Header"
+          },
+          "hidden": {
+            "title": "Hidden",
+            "type": "boolean"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "inferredType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inferredtype"
+          },
+          "letter": {
+            "title": "Letter",
+            "type": "string"
+          },
+          "nonEmpty": {
+            "title": "Nonempty",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "index",
+          "letter",
+          "header",
+          "inferredType",
+          "hidden",
+          "nonEmpty"
+        ],
+        "title": "WorksheetColumnDto",
+        "type": "object"
+      },
+      "WorksheetDetailDto": {
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/WorksheetColumnDto"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "worksheet": {
+            "$ref": "#/components/schemas/WorksheetDto"
+          }
+        },
+        "required": [
+          "worksheet",
+          "columns"
+        ],
+        "title": "WorksheetDetailDto",
+        "type": "object"
+      },
+      "WorksheetDto": {
+        "properties": {
+          "dataFirstRow": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datafirstrow"
+          },
+          "dataLastRow": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datalastrow"
+          },
+          "dimension": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension"
+          },
+          "editable": {
+            "title": "Editable",
+            "type": "boolean"
+          },
+          "features": {
+            "additionalProperties": true,
+            "title": "Features",
+            "type": "object"
+          },
+          "fileId": {
+            "title": "Fileid",
+            "type": "string"
+          },
+          "headerRow": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headerrow"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "isProtected": {
+            "title": "Isprotected",
+            "type": "boolean"
+          },
+          "isRtl": {
+            "title": "Isrtl",
+            "type": "boolean"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "maxCol": {
+            "title": "Maxcol",
+            "type": "integer"
+          },
+          "maxRow": {
+            "title": "Maxrow",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "notEditableReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Noteditablereason"
+          },
+          "recordCount": {
+            "title": "Recordcount",
+            "type": "integer"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "fileId",
+          "index",
+          "name",
+          "state",
+          "kind",
+          "dimension",
+          "maxRow",
+          "maxCol",
+          "headerRow",
+          "dataFirstRow",
+          "dataLastRow",
+          "isRtl",
+          "isProtected",
+          "editable",
+          "notEditableReason",
+          "recordCount",
+          "features"
+        ],
+        "title": "WorksheetDto",
         "type": "object"
       },
       "WorkspaceDto": {
@@ -836,6 +2235,209 @@
         ]
       }
     },
+    "/api/v1/files/{file_id}": {
+      "delete": {
+        "operationId": "removeFile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoveFileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceFileDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "412": {
+            "description": "If-Match does not match"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "428": {
+            "description": "If-Match missing"
+          }
+        },
+        "summary": "Remove File",
+        "tags": [
+          "files"
+        ]
+      },
+      "get": {
+        "operationId": "getFile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceFileDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get File",
+        "tags": [
+          "files"
+        ]
+      }
+    },
+    "/api/v1/files/{file_id}/history": {
+      "get": {
+        "operationId": "getFileHistory",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ImportHistoryEntryDto"
+                  },
+                  "title": "Response Getfilehistory",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "File History",
+        "tags": [
+          "files"
+        ]
+      }
+    },
+    "/api/v1/files/{file_id}/save": {
+      "post": {
+        "operationId": "saveFile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaveAccepted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save File",
+        "tags": [
+          "files",
+          "save"
+        ]
+      }
+    },
     "/api/v1/jobs/{job_id}": {
       "get": {
         "operationId": "getJob",
@@ -922,6 +2524,161 @@
         ]
       }
     },
+    "/api/v1/operations": {
+      "post": {
+        "operationId": "createOperation",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "if-match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OperationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Blocked by a preservation risk, or risks need acknowledgement"
+          },
+          "412": {
+            "description": "If-Match does not match"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "428": {
+            "description": "If-Match missing"
+          }
+        },
+        "summary": "Create Operation",
+        "tags": [
+          "files",
+          "operations"
+        ]
+      }
+    },
+    "/api/v1/operations/{operation_id}": {
+      "get": {
+        "operationId": "getOperation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "operation_id",
+            "required": true,
+            "schema": {
+              "title": "Operation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Operation",
+        "tags": [
+          "files",
+          "operations"
+        ]
+      }
+    },
+    "/api/v1/saves/{save_id}": {
+      "get": {
+        "operationId": "getSave",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "save_id",
+            "required": true,
+            "schema": {
+              "title": "Save Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaveStatusDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Save",
+        "tags": [
+          "files",
+          "save"
+        ]
+      }
+    },
     "/api/v1/system/health": {
       "get": {
         "description": "Readiness probe used by the launcher (DataGuardExcel.exe, ADR-035). Exposes no user data.",
@@ -967,7 +2724,7 @@
     },
     "/api/v1/system/shutdown": {
       "post": {
-        "description": "Orderly stop requested from the UI (ADR-035). Running jobs are asked to cancel and the\ndatabases are closed by the lifespan handler. (P3 adds the 409 refusal while a save runs.)",
+        "description": "Orderly stop requested from the UI (ADR-035). Refused while a save runs (409\nSAVE_IN_PROGRESS); running jobs are asked to cancel and the lifespan handler closes the databases.",
         "operationId": "shutdownServer",
         "responses": {
           "202": {
@@ -977,11 +2734,377 @@
               }
             },
             "description": "Successful Response"
+          },
+          "409": {
+            "description": "A save is in progress"
           }
         },
         "summary": "Shutdown",
         "tags": [
           "system"
+        ]
+      }
+    },
+    "/api/v1/workbooks/{file_id}/manifest": {
+      "get": {
+        "operationId": "getManifest",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManifestSummaryDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Manifest",
+        "tags": [
+          "files"
+        ]
+      }
+    },
+    "/api/v1/workbooks/{file_id}/risk": {
+      "get": {
+        "operationId": "getRisk",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskAssessmentDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Risk",
+        "tags": [
+          "files"
+        ]
+      }
+    },
+    "/api/v1/workbooks/{file_id}/worksheets": {
+      "get": {
+        "operationId": "listWorksheets",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WorksheetDto"
+                  },
+                  "title": "Response Listworksheets",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Worksheets",
+        "tags": [
+          "files"
+        ]
+      }
+    },
+    "/api/v1/worksheets/{worksheet_id}": {
+      "get": {
+        "operationId": "getWorksheet",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "worksheet_id",
+            "required": true,
+            "schema": {
+              "title": "Worksheet Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorksheetDetailDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Worksheet",
+        "tags": [
+          "files"
+        ]
+      }
+    },
+    "/api/v1/worksheets/{worksheet_id}/cells/{ref}": {
+      "get": {
+        "operationId": "getCell",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "worksheet_id",
+            "required": true,
+            "schema": {
+              "title": "Worksheet Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "title": "Ref",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CellDetailDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Cell",
+        "tags": [
+          "files"
+        ]
+      }
+    },
+    "/api/v1/worksheets/{worksheet_id}/header": {
+      "put": {
+        "operationId": "setWorksheetHeader",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "worksheet_id",
+            "required": true,
+            "schema": {
+              "title": "Worksheet Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HeaderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobAccepted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "412": {
+            "description": "If-Match does not match"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "428": {
+            "description": "If-Match missing"
+          }
+        },
+        "summary": "Set Header",
+        "tags": [
+          "files"
+        ]
+      }
+    },
+    "/api/v1/worksheets/{worksheet_id}/rows": {
+      "get": {
+        "operationId": "getRows",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "worksheet_id",
+            "required": true,
+            "schema": {
+              "title": "Worksheet Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startRow",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 1048576,
+              "minimum": 1,
+              "title": "Startrow",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "endRow",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 1048576,
+              "minimum": 1,
+              "title": "Endrow",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RowBlockDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Rows",
+        "tags": [
+          "files"
         ]
       }
     },
@@ -1218,6 +3341,158 @@
         "summary": "Update Workspace",
         "tags": [
           "workspaces"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/files": {
+      "get": {
+        "operationId": "listFiles",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "new",
+                    "analyzing",
+                    "analyzed",
+                    "has_issues",
+                    "processed",
+                    "failed",
+                    "removed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceFilePage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Files",
+        "tags": [
+          "files"
+        ]
+      },
+      "post": {
+        "operationId": "uploadFiles",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_uploadFiles"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadAccepted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "413": {
+            "description": "File too large"
+          },
+          "415": {
+            "description": "Unsupported format"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Upload Files",
+        "tags": [
+          "files"
         ]
       }
     },

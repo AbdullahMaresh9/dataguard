@@ -34,7 +34,8 @@ def _wb(path: Path, **options: object) -> xlsxwriter.Workbook:
 
 
 def normal_students(path: Path, rows: int | None = None) -> Path:
-    wb = _wb(path)
+    # Large generated files stream rows to disk (inline strings) to keep memory flat.
+    wb = _wb(path, constant_memory=True) if rows is not None and rows > 50_000 else _wb(path)
     ws = wb.add_worksheet("الطلاب")
     ws.right_to_left()
     head = wb.add_format({"bold": True, "bg_color": "#DDEBF7", "border": 1})

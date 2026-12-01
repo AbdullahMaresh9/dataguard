@@ -358,7 +358,12 @@ class FileService:
             accepted.append(UploadedFile(file=file, duplicate_of=file.id if duplicate else None))
         if not accepted and len(rejected) == 1:
             raise rejected[0].error
-        new_ids = [u.file.id for u in accepted if u.duplicate_of is None]
+        # New files, plus duplicates of a file whose analysis failed or was interrupted (retry).
+        new_ids = list(
+            dict.fromkeys(
+                u.file.id for u in accepted if u.duplicate_of is None or u.file.status is FileStatus.FAILED
+            )
+        )
         job = self._submit_import(workspace_id, new_ids) if new_ids else None
         if job is not None:  # reflect "analyzing" status queued by the job
             accepted = [

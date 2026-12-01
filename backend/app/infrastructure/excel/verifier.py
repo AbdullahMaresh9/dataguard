@@ -78,8 +78,9 @@ def _num_eq(a: str, b: str) -> bool:
         return False
 
 
-def _rows(zf: zipfile.ZipFile, part: str) -> tuple[SheetScanner, Iterator[RawRow]]:
-    scanner = SheetScanner(zf, part, keep_fingerprints=False)
+def _rows(zf: zipfile.ZipFile, part: str, target_rows: set[int]) -> tuple[SheetScanner, Iterator[RawRow]]:
+    # Only target rows are decoded cell by cell; every other row is compared by fingerprint.
+    scanner = SheetScanner(zf, part, keep_fingerprints=False, decode_rows=target_rows, cell_keys=True)
     return scanner, scanner.rows()
 
 
@@ -165,8 +166,8 @@ def _verify_sheet(
 ) -> tuple[int, int]:
     target_rows = {r for r, _c in cells}
     old_styles = {(c.row, c.col): c.old_style for c in write.cells if c.part == part}
-    sb, it_b = _rows(zb, part)
-    ss, it_s = _rows(zs, part)
+    sb, it_b = _rows(zb, part, target_rows)
+    ss, it_s = _rows(zs, part, target_rows)
     decoder.reset_sheet()
     rb = next(it_b, None)
     rs = next(it_s, None)

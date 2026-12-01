@@ -96,6 +96,8 @@ def inspect_ooxml(
         styles = read_styles(zf, wb.styles_part)
         sst = read_shared_strings(zf, wb.shared_strings_part)
         decoder = CellDecoder(sst=sst, styles=styles, date1904=wb.date1904)
+        # A sink with ``wants_rows = False`` only needs the manifest: cells are not decoded.
+        wants_rows = bool(getattr(sink, "wants_rows", True))
         all_rels: list[Relationship] = list(read_rels(zf, "", names)) + wb.rels
         sheets: list[SheetInfo] = []
         sheet_manifests: list[dict[str, Any]] = []
@@ -113,8 +115,10 @@ def inspect_ooxml(
             all_rels.extend(sheet_rels)
             sink.begin_sheet(info)
             decoder.reset_sheet()
-            scanner = SheetScanner(zf, ref.part)
+            scanner = SheetScanner(zf, ref.part, decode_rows=None if wants_rows else frozenset())
             for raw_row in scanner.rows():
+                if not wants_rows:
+                    continue
                 cells: list[CellValue | None] = []
                 for c in raw_row.cells:
                     while len(cells) < c.col - 1:

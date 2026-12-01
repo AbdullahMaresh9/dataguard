@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import posixpath
 import zipfile
+import zlib
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -161,7 +162,27 @@ def _probe_zip(path: Path, limits: SafetyLimits) -> tuple[FileFormat, str]:
             head = fh.read(4096)
         if STRICT_NS.encode() in head:
             raise UnsupportedFormatError("Strict Open XML workbook", {"reason": "strict"})
+        _scan_prologs(zf, infos)
         return fmt, main
+
+
+PROLOG_BYTES = 4096
+_DOCTYPE = (b"<!DOCTYPE", "<!DOCTYPE".encode("utf-16-le"), "<!DOCTYPE".encode("utf-16-be"))
+
+
+def _scan_prologs(zf: zipfile.ZipFile, infos: list[zipfile.ZipInfo]) -> None:
+    """Refuse DTDs at upload time: a DOCTYPE can only appear in the prolog, so the first bytes of
+    every XML part are enough. (The hardened parser rejects DTDs again during inspection.)"""
+    for info in infos:
+        if not info.filename.lower().endswith((".xml", ".rels", ".vml")):
+            continue
+        try:
+            with zf.open(info) as fh:
+                head = fh.read(PROLOG_BYTES)
+        except (zipfile.BadZipFile, OSError, EOFError, zlib.error) as exc:
+            raise CorruptFileError("damaged zip entry", {"reason": "bad_entry"}) from exc
+        if any(marker in head for marker in _DOCTYPE):
+            raise UnsafeArchiveError("XML part declares a DTD", {"reason": "dtd"})
 
 
 def _main_part(zf: zipfile.ZipFile, names: set[str]) -> str:

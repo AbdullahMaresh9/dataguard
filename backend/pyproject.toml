@@ -61,7 +61,11 @@ markers = [
     "integrity: mandatory data-integrity tests (A–J, K–R)",
     "slow: long-running tests",
 ]
-filterwarnings = ["error::DeprecationWarning:app.*"]
+filterwarnings = [
+    "error::DeprecationWarning:app.*",
+    # hand-made fixtures omit cellStyles on purpose (Excel-like minimal package)
+    "ignore:Workbook contains no default style:UserWarning",
+]
 
 # ---------------------------------------------------------------- ruff
 [tool.ruff]

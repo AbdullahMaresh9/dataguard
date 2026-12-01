@@ -1,7 +1,7 @@
 """Streaming worksheet scanner (lxml iterparse) — EXCEL_PRESERVATION.md §3 step S6, §5.
 
 Yields one ``RawRow`` per ``<row>`` with the literal XML-level cell data and a row fingerprint
-``SHA-256(r ‖ for each cell: attributes, f, v, is)``; everything outside ``<sheetData>`` is hashed
+over the canonical (exclusive C14N) form of the row content; everything outside ``<sheetData>`` is hashed
 into ``non_data_sha256`` and summarised into ``features``. Memory stays flat: each row is cleared
 after it has been yielded.
 """
@@ -9,15 +9,16 @@ after it has been yielded.
 from __future__ import annotations
 
 import hashlib
+import re
 import zipfile
-from collections.abc import Iterator
+from collections.abc import Container, Iterator
 from dataclasses import dataclass, field
 from typing import Any
 
 from lxml import etree
 
 from app.domain.errors import CorruptFileError
-from app.domain.value_objects.cell import column_letter, split_ref
+from app.domain.value_objects.cell import column_index, column_letter
 from app.infrastructure.excel.ooxml import R_ID, string_item_text
 from app.infrastructure.excel.xmlsafe import iterparse, local
 
@@ -37,14 +38,10 @@ class RawCell:
     f_attrs: dict[str, str] | None
     v: str | None
     inline: tuple[str, bool] | None  # (text, rich) for t="inlineStr"
-    key: bytes  # canonical serialisation used for fingerprints
+    key: bytes  # exclusive-C14N of the cell (only with ``cell_keys=True``, otherwise b"")
     explicit_ref: bool
     has_vm: bool = False
     has_cm: bool = False
-
-    @property
-    def fingerprint(self) -> str:
-        return hashlib.sha256(self.key).hexdigest()
 
     @property
     def formula_kind(self) -> str | None:
@@ -82,25 +79,67 @@ class SheetSummary:
     fingerprints: list[tuple[int, str]] = field(default_factory=list)
 
 
-def _ser(el: Any, out: list[bytes]) -> None:
-    out.append(local(el.tag).encode())
-    for k, v in sorted(el.attrib.items()):
-        out.append(b"\x1f" + k.encode() + b"=" + v.encode())
-    if el.text:
-        out.append(b"\x1d" + el.text.encode())
-    for child in el:
-        out.append(b"\x1c")
-        _ser(child, out)
-        out.append(b"\x1b")
+_LOCAL: dict[object, str] = {}
+
+
+def _local(tag: object) -> str:
+    """``local`` memoised per distinct tag (a handful per part, millions of lookups)."""
+    name = _LOCAL.get(tag)
+    if name is None:
+        name = local(tag)
+        if len(_LOCAL) < 4096:
+            _LOCAL[tag] = name
+    return name
+
+
+_REF = re.compile(r"\$?([A-Za-z]+)\$?([0-9]+)")
+_COLS: dict[str, int] = {}
+
+
+def _split(ref: str) -> tuple[int, int]:
+    """``split_ref`` with the column letters memoised (the same few letters repeat on every row)."""
+    m = _REF.fullmatch(ref)
+    if m is None:
+        raise ValueError(ref)
+    letters = m.group(1)
+    col = _COLS.get(letters)
+    if col is None:
+        col = column_index(letters)
+        if len(_COLS) < 20_000:
+            _COLS[letters] = col
+    return int(m.group(2)), col
+
+
+def _c14n(el: Any) -> bytes:
+    return bytes(etree.tostring(el, method="c14n", exclusive=True, with_tail=False))
 
 
 class SheetScanner:
-    """One pass over a worksheet part. Iterate ``rows()`` fully, then read ``summary``."""
+    """One pass over a worksheet part. Iterate ``rows()`` fully, then read ``summary``.
 
-    def __init__(self, zf: zipfile.ZipFile, part: str, *, keep_fingerprints: bool = True) -> None:
+    ``decode_rows`` limits cell decoding to the given row numbers (``None`` = every row). Rows
+    outside it are yielded with an empty ``cells`` list but the same fingerprint and properties,
+    and still feed the formula summary; this is what the post-write verifier uses for the
+    untouched rows. ``cell_keys`` adds the canonical per-cell serialisation (``RawCell.key``).
+
+    Row fingerprint: ``SHA-256("r" ‖ row ‖ 0x1e ‖ exclusive-C14N(row element without attributes))``;
+    the row attributes are compared separately through ``props_key``.
+    """
+
+    def __init__(
+        self,
+        zf: zipfile.ZipFile,
+        part: str,
+        *,
+        keep_fingerprints: bool = True,
+        decode_rows: Container[int] | None = None,
+        cell_keys: bool = False,
+    ) -> None:
         self._zf = zf
         self._part = part
         self._keep_fp = keep_fingerprints
+        self._decode = decode_rows
+        self._cell_keys = cell_keys
         self.summary = SheetSummary()
 
     def rows(self) -> Iterator[RawRow]:
@@ -112,32 +151,35 @@ class SheetScanner:
         prev_r = 0
         try:
             with self._zf.open(self._part) as fh:
-                for _ev, el in iterparse(fh, self._part, events=("end",)):
+                # Only ``row`` end events reach Python; everything outside ``sheetData`` stays in the
+                # (small) tree and is hashed once the part has been read.
+                context = iterparse(fh, self._part, events=("end",), tag="{*}row")
+                for _ev, el in context:
+                    parent = el.getparent()
                     if root is None:
                         root = el.getroottree().getroot()
-                        nd.update(repr(sorted(root.attrib.items())).encode())
-                        nd.update(repr(sorted((k or "", v) for k, v in root.nsmap.items())).encode())
-                    name = local(el.tag)
-                    parent = el.getparent()
-                    if name == "row" and parent is not None and local(parent.tag) == "sheetData":
-                        row = self._row(el, prev_r)
-                        prev_r = row.r
-                        props.update(str(row.r).encode() + b"\x1e" + row.props_key + b"\x1e")
-                        s.row_count += 1
-                        if row.cells:
-                            s.max_row = max(s.max_row, row.r)
-                            s.max_col = max(s.max_col, row.cells[-1].col)
-                        if self._keep_fp:
-                            s.fingerprints.append((row.r, row.fingerprint))
-                        el.clear()
-                        while el.getprevious() is not None:
-                            del parent[0]
-                        yield row
-                    elif parent is not None and parent is root:
-                        if name != "sheetData":
-                            nd.update(etree.tostring(el, method="c14n"))
-                            _collect(el, name, feats, s)
-                        el.clear()
+                    if parent is None or _local(parent.tag) != "sheetData" or parent.getparent() is not root:
+                        continue  # a ``row`` nested inside some other element: not sheet data
+                    row = self._row(el, prev_r)
+                    prev_r = row.r
+                    props.update(str(row.r).encode() + b"\x1e" + row.props_key + b"\x1e")
+                    s.row_count += 1
+                    if self._keep_fp:
+                        s.fingerprints.append((row.r, row.fingerprint))
+                    el.clear()
+                    while el.getprevious() is not None:
+                        del parent[0]
+                    yield row
+                root = context.root
+                if root is None:
+                    raise CorruptFileError("empty worksheet XML", {"part": self._part})
+                nd.update(repr(sorted(root.attrib.items())).encode())
+                nd.update(repr(sorted((k or "", v) for k, v in root.nsmap.items())).encode())
+                for child in root:
+                    name = _local(child.tag)
+                    if name != "sheetData":
+                        nd.update(etree.tostring(child, method="c14n", with_tail=False))
+                        _collect(child, name, feats, s)
         except etree.XMLSyntaxError as exc:
             raise CorruptFileError("invalid worksheet XML", {"part": self._part}) from exc
         s.non_data_sha256 = nd.hexdigest()
@@ -154,19 +196,68 @@ class SheetScanner:
         attrs = sorted((k, v) for k, v in el.attrib.items() if k != "spans")
         props_key = repr(attrs).encode()
         cells: list[RawCell] = []
-        h = hashlib.sha256(b"r" + str(r).encode())
-        prev_col = 0
-        for c in el:
-            if local(c.tag) != "c":
-                buf: list[bytes] = []
-                _ser(c, buf)
-                h.update(b"".join(buf))
-                continue
-            cell = self._cell(c, r, prev_col)
-            prev_col = cell.col
-            h.update(cell.key + b"\x1e")
-            cells.append(cell)
+        if self._decode is None or r in self._decode:
+            prev_col = 0
+            for c in el:
+                if _local(c.tag) == "c":
+                    cell = self._cell(c, r, prev_col)
+                    prev_col = cell.col
+                    cells.append(cell)
+            if cells:
+                s.max_row = max(s.max_row, r)
+                s.max_col = max(s.max_col, cells[-1].col)
+        else:
+            self._light_row(el, r)
+        el.attrib.clear()
+        h = hashlib.sha256(b"r" + str(r).encode() + b"\x1e")
+        h.update(_c14n(el))
         return RawRow(r=r, explicit_r=explicit, props_key=props_key, cells=cells, fingerprint=h.hexdigest())
+
+    def _light_row(self, el: Any, r: int) -> None:
+        """Summary bookkeeping for an undecoded row, equal to what decoding would have counted."""
+        s = self.summary
+        last = None
+        for c in el:
+            if _local(c.tag) != "c":
+                continue
+            last = c
+            if c.get("r") is None:
+                s.implicit_refs = True
+        if last is not None:
+            s.max_row = max(s.max_row, r)
+            ref = last.get("r")
+            if ref is not None:
+                try:
+                    s.max_col = max(s.max_col, _split(ref)[1])
+                except ValueError as exc:
+                    raise CorruptFileError("invalid cell reference", {"part": self._part}) from exc
+        for f in el.iter("{*}f"):
+            c = f.getparent()
+            if c.getparent() is el and _local(c.tag) == "c":
+                self._count_formula(f.get("t"), f.get("ref"), c.get("r") or "")
+        for v in el.iter("{*}v"):
+            text = v.text
+            if text is not None and len(text) > 15:
+                c = v.getparent()
+                if c.get("t") in (None, "n") and _significant_digits(text) > 15:
+                    s.long_numbers += 1
+        counted: Any = None
+        for run in el.iter("{*}r"):
+            is_el = run.getparent()
+            if is_el is not counted and _local(is_el.tag) == "is":
+                counted = is_el
+                s.rich_text_cells += 1
+
+    def _count_formula(self, kind: str | None, ref_attr: str | None, ref: str) -> None:
+        s = self.summary
+        s.formula_count += 1
+        if kind == "shared":
+            s.shared_formula_count += 1
+            if ref_attr is not None:
+                s.shared_masters.append(ref)
+        elif kind == "array":
+            s.array_formula_count += 1
+            s.array_ranges.append(ref_attr or ref)
 
     def _cell(self, c: Any, r: int, prev_col: int) -> RawCell:
         s = self.summary
@@ -174,7 +265,7 @@ class SheetScanner:
         explicit = ref is not None
         if ref is not None:
             try:
-                row_no, col = split_ref(ref)
+                row_no, col = _split(ref)
             except ValueError as exc:
                 raise CorruptFileError("invalid cell reference", {"part": self._part}) from exc
             if row_no != r:
@@ -190,24 +281,14 @@ class SheetScanner:
         f_attrs: dict[str, str] | None = None
         v: str | None = None
         inline: tuple[str, bool] | None = None
-        buf: list[bytes] = []
-        _ser(c, buf)
         for child in c:
-            cname = local(child.tag)
+            cname = _local(child.tag)
             if cname == "v":
                 v = child.text or ""
             elif cname == "f":
                 f_text = child.text or ""
                 f_attrs = {local(k): val for k, val in child.attrib.items()}
-                s.formula_count += 1
-                kind = f_attrs.get("t")
-                if kind == "shared":
-                    s.shared_formula_count += 1
-                    if "ref" in f_attrs:
-                        s.shared_masters.append(ref)
-                elif kind == "array":
-                    s.array_formula_count += 1
-                    s.array_ranges.append(f_attrs.get("ref", ref))
+                self._count_formula(f_attrs.get("t"), f_attrs.get("ref"), ref)
             elif cname == "is":
                 inline = string_item_text(child)
         if inline is not None and inline[1]:
@@ -224,7 +305,7 @@ class SheetScanner:
             f_attrs=f_attrs,
             v=v,
             inline=inline,
-            key=b"".join(buf),
+            key=_c14n(c) if self._cell_keys else b"",
             explicit_ref=explicit,
             has_vm=c.get("vm") is not None,
             has_cm=c.get("cm") is not None,

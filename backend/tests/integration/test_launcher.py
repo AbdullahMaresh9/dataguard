@@ -51,15 +51,33 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def _listening_on(port: int) -> set[str]:
-    """Local addresses with a LISTEN socket on ``port`` (Linux /proc)."""
+def _socket_inodes(pid: int) -> set[str]:
+    inodes: set[str] = set()
+    for fd in Path(f"/proc/{pid}/fd").iterdir():
+        try:
+            target = str(fd.readlink())
+        except OSError:
+            continue
+        if target.startswith("socket:["):
+            inodes.add(target[8:-1])
+    return inodes
+
+
+def _listening_on(port: int, pid: int) -> set[str]:
+    """Local addresses of the LISTEN sockets on ``port`` owned by ``pid`` (Linux /proc).
+
+    Filtering by the process's socket inodes matters: another process in the machine may listen
+    on the same port number on a different address (seen in CI on a link-local interface).
+    """
+    owned = _socket_inodes(pid)
     found: set[str] = set()
     for name in ("/proc/net/tcp", "/proc/net/tcp6"):
         with Path(name).open(encoding="ascii") as fh:
             for line in fh.readlines()[1:]:
-                local, state = line.split()[1], line.split()[3]
+                fields = line.split()
+                local, state, inode = fields[1], fields[3], fields[9]
                 addr, p = local.split(":")
-                if int(p, 16) == port and state == "0A":
+                if int(p, 16) == port and state == "0A" and inode in owned:
                     found.add(addr)
     return found
 
@@ -82,7 +100,7 @@ def test_end_to_end_launch(tmp_path: Path) -> None:
                 break
         assert url, proc.stderr.read() if proc.stderr else ""
         port = int(url.split(":")[2].split("/")[0])
-        assert _listening_on(port) == {"0100007F"}  # 127.0.0.1 only, no IPv6/any
+        assert _listening_on(port, proc.pid) == {"0100007F"}  # 127.0.0.1 only, no IPv6/any
 
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
         with pytest.raises(urllib.error.HTTPError) as redirect:

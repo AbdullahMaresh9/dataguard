@@ -107,6 +107,147 @@ export type AuditVerifyResponse = {
 };
 
 /**
+ * Body_uploadFiles
+ */
+export type BodyUploadFiles = {
+    /**
+     * Files
+     *
+     * One or more workbooks (xlsx, xlsm, csv, xls)
+     */
+    files: Array<Blob | File>;
+};
+
+/**
+ * CellDetailDto
+ */
+export type CellDetailDto = {
+    /**
+     * Col
+     */
+    col: number;
+    current: CellValueDtoOutput;
+    /**
+     * Edited
+     */
+    edited: boolean;
+    original: CellValueDtoOutput;
+    /**
+     * Recorduid
+     */
+    recordUid: string | null;
+    /**
+     * Ref
+     */
+    ref: string;
+    /**
+     * Row
+     */
+    row: number;
+    /**
+     * Worksheetid
+     */
+    worksheetId: string;
+};
+
+/**
+ * CellSetItemDto
+ */
+export type CellSetItemDto = {
+    /**
+     * Col
+     */
+    col: number;
+    newValue: CellValueDtoInput;
+    /**
+     * Recorduid
+     */
+    recordUid: string;
+};
+
+/**
+ * CellValueDto
+ *
+ * Typed cell value. ``raw`` is the literal stored text (no precision loss).
+ */
+export type CellValueDtoInput = {
+    cached?: CellValueDtoInput | null;
+    /**
+     * Formula
+     */
+    formula?: string | null;
+    /**
+     * Kind
+     */
+    kind?: 'normal' | 'shared' | 'array' | null;
+    /**
+     * Raw
+     */
+    raw?: string | null;
+    /**
+     * Rich
+     */
+    rich?: boolean | null;
+    /**
+     * Serial
+     */
+    serial?: string | null;
+    /**
+     * Stale
+     */
+    stale?: boolean | null;
+    /**
+     * Styleid
+     */
+    styleId?: number | null;
+    /**
+     * T
+     */
+    t: 'z' | 's' | 'n' | 'b' | 'd' | 'e' | 'f';
+};
+
+/**
+ * CellValueDto
+ *
+ * Typed cell value. ``raw`` is the literal stored text (no precision loss).
+ */
+export type CellValueDtoOutput = {
+    cached?: CellValueDtoOutput | null;
+    /**
+     * Formula
+     */
+    formula?: string | null;
+    /**
+     * Kind
+     */
+    kind?: 'normal' | 'shared' | 'array' | null;
+    /**
+     * Raw
+     */
+    raw?: string | null;
+    /**
+     * Rich
+     */
+    rich?: boolean | null;
+    /**
+     * Serial
+     */
+    serial?: string | null;
+    /**
+     * Stale
+     */
+    stale?: boolean | null;
+    /**
+     * Styleid
+     */
+    styleId?: number | null;
+    /**
+     * T
+     */
+    t: 'z' | 's' | 'n' | 'b' | 'd' | 'e' | 'f';
+};
+
+/**
  * CreateWorkspaceRequest
  */
 export type CreateWorkspaceRequest = {
@@ -117,6 +258,26 @@ export type CreateWorkspaceRequest = {
 };
 
 /**
+ * FileErrorDto
+ */
+export type FileErrorDto = {
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Messagekey
+     */
+    messageKey?: string | null;
+    /**
+     * Params
+     */
+    params?: {
+        [key: string]: unknown;
+    };
+};
+
+/**
  * HTTPValidationError
  */
 export type HttpValidationError = {
@@ -124,6 +285,16 @@ export type HttpValidationError = {
      * Detail
      */
     detail?: Array<ValidationError>;
+};
+
+/**
+ * HeaderRequest
+ */
+export type HeaderRequest = {
+    /**
+     * Headerrow
+     */
+    headerRow?: number | null;
 };
 
 /**
@@ -138,6 +309,34 @@ export type HealthResponse = {
      * Version
      */
     version: string;
+};
+
+/**
+ * ImportHistoryEntryDto
+ */
+export type ImportHistoryEntryDto = {
+    /**
+     * Action
+     */
+    action: string;
+    /**
+     * At
+     */
+    at: string;
+    /**
+     * Detail
+     */
+    detail?: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Sha256
+     */
+    sha256: string;
 };
 
 /**
@@ -209,6 +408,58 @@ export type JobDto = {
 };
 
 /**
+ * ManifestSummaryDto
+ */
+export type ManifestSummaryDto = {
+    /**
+     * Date1904
+     */
+    date1904: boolean;
+    /**
+     * Features
+     */
+    features: {
+        [key: string]: unknown;
+    };
+    /**
+     * Fileid
+     */
+    fileId: string;
+    /**
+     * Flags
+     */
+    flags: Array<string>;
+    /**
+     * Format
+     */
+    format: 'xlsx' | 'xlsm' | 'csv' | 'xls';
+    /**
+     * Formulacount
+     */
+    formulaCount: number;
+    /**
+     * Sha256
+     */
+    sha256: string;
+    /**
+     * Sheetcount
+     */
+    sheetCount: number;
+    /**
+     * Versionid
+     */
+    versionId: string;
+    /**
+     * Versionno
+     */
+    versionNo: number;
+    /**
+     * Warnings
+     */
+    warnings: Array<string>;
+};
+
+/**
  * OpenWorkspaceResponse
  */
 export type OpenWorkspaceResponse = {
@@ -217,9 +468,93 @@ export type OpenWorkspaceResponse = {
 };
 
 /**
+ * OperationDto
+ */
+export type OperationDto = {
+    /**
+     * Approval
+     */
+    approval: string;
+    /**
+     * Createdat
+     */
+    createdAt: string;
+    /**
+     * Fileid
+     */
+    fileId: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Itemcount
+     */
+    itemCount: number;
+    /**
+     * Reason
+     */
+    reason: string | null;
+    /**
+     * Revision
+     */
+    revision: number;
+    /**
+     * Saveid
+     */
+    saveId?: string | null;
+    /**
+     * Seq
+     */
+    seq: number;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Type
+     */
+    type: string;
+};
+
+/**
+ * OperationRequest
+ */
+export type OperationRequest = {
+    /**
+     * Acknowledgedrisks
+     */
+    acknowledgedRisks?: Array<string>;
+    /**
+     * Items
+     */
+    items: Array<CellSetItemDto>;
+    /**
+     * Reason
+     */
+    reason?: string | null;
+    /**
+     * Type
+     */
+    type: 'cell_set';
+    /**
+     * Workspaceid
+     */
+    workspaceId: string;
+};
+
+/**
  * RecoveryReportDto
  */
 export type RecoveryReportDto = {
+    /**
+     * Abortedsaves
+     */
+    abortedSaves: Array<string>;
+    /**
+     * Interruptedimports
+     */
+    interruptedImports: Array<string>;
     /**
      * Interruptedjobs
      */
@@ -236,6 +571,290 @@ export type RecoveryReportDto = {
      * Quickcheckok
      */
     quickCheckOk: boolean;
+};
+
+/**
+ * RejectedUploadDto
+ */
+export type RejectedUploadDto = {
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Filename
+     */
+    filename: string;
+    /**
+     * Messagekey
+     */
+    messageKey: string;
+    /**
+     * Params
+     */
+    params: {
+        [key: string]: unknown;
+    };
+};
+
+/**
+ * RemoveFileRequest
+ */
+export type RemoveFileRequest = {
+    /**
+     * Confirm
+     */
+    confirm?: boolean;
+};
+
+/**
+ * RiskAssessmentDto
+ */
+export type RiskAssessmentDto = {
+    /**
+     * Compatibility
+     */
+    compatibility: 'full' | 'limited' | 'read_only' | 'blocked';
+    /**
+     * Features
+     */
+    features: Array<RiskFeatureDto>;
+    /**
+     * Fileid
+     */
+    fileId: string;
+    /**
+     * Overall
+     */
+    overall: 'OK' | 'WARN' | 'READ_ONLY' | 'BLOCKED';
+    /**
+     * Versionid
+     */
+    versionId: string;
+};
+
+/**
+ * RiskFeatureDto
+ */
+export type RiskFeatureDto = {
+    /**
+     * Celledit
+     */
+    cellEdit: 'OK' | 'WARN' | 'BLOCK';
+    /**
+     * Count
+     */
+    count?: number | null;
+    /**
+     * Feature
+     */
+    feature: string;
+    /**
+     * Params
+     */
+    params?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Present
+     */
+    present?: boolean;
+    /**
+     * Reasonkey
+     */
+    reasonKey: string;
+    /**
+     * Sheet
+     */
+    sheet?: string | null;
+};
+
+/**
+ * RowBlockDto
+ */
+export type RowBlockDto = {
+    /**
+     * Endrow
+     */
+    endRow: number;
+    /**
+     * Rows
+     */
+    rows: Array<RowDto>;
+    /**
+     * Startrow
+     */
+    startRow: number;
+    /**
+     * Worksheetid
+     */
+    worksheetId: string;
+};
+
+/**
+ * RowDto
+ */
+export type RowDto = {
+    /**
+     * Cells
+     */
+    cells: Array<CellValueDtoOutput>;
+    /**
+     * Edited
+     *
+     * 1-based columns that differ from the original
+     */
+    edited?: Array<number>;
+    /**
+     * Recorduid
+     */
+    recordUid: string;
+    /**
+     * Row
+     */
+    row: number;
+};
+
+/**
+ * SaveAccepted
+ */
+export type SaveAccepted = {
+    /**
+     * Jobid
+     */
+    jobId: string;
+    /**
+     * Saveid
+     */
+    saveId: string;
+};
+
+/**
+ * SaveStatusDto
+ */
+export type SaveStatusDto = {
+    /**
+     * Baseversionid
+     */
+    baseVersionId: string;
+    /**
+     * Createdat
+     */
+    createdAt: string;
+    /**
+     * Error
+     */
+    error?: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * Fileid
+     */
+    fileId: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Newversionid
+     */
+    newVersionId?: string | null;
+    /**
+     * Newversionno
+     */
+    newVersionNo?: number | null;
+    /**
+     * State
+     */
+    state: 'writing' | 'verified' | 'committed' | 'aborted';
+    /**
+     * Updatedat
+     */
+    updatedAt: string;
+    /**
+     * Verification
+     */
+    verification?: {
+        [key: string]: unknown;
+    } | null;
+};
+
+/**
+ * SourceFileDto
+ */
+export type SourceFileDto = {
+    /**
+     * Compatibility
+     */
+    compatibility?: 'full' | 'limited' | 'read_only' | 'blocked' | null;
+    /**
+     * Createdat
+     */
+    createdAt: string;
+    currentVersion?: VersionDto | null;
+    /**
+     * Displayname
+     */
+    displayName: string;
+    /**
+     * Duplicateof
+     */
+    duplicateOf?: string | null;
+    error?: FileErrorDto | null;
+    /**
+     * Format
+     */
+    format: 'xlsx' | 'xlsm' | 'csv' | 'xls';
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Originalfilename
+     */
+    originalFilename: string;
+    /**
+     * Pendingchanges
+     */
+    pendingChanges: number;
+    /**
+     * Recordcount
+     */
+    recordCount?: number | null;
+    /**
+     * Sha256
+     */
+    sha256: string;
+    /**
+     * Sheetcount
+     */
+    sheetCount?: number | null;
+    /**
+     * Sizebytes
+     */
+    sizeBytes: number;
+    /**
+     * Status
+     */
+    status: 'new' | 'analyzing' | 'analyzed' | 'has_issues' | 'processed' | 'failed' | 'removed';
+    /**
+     * Warnings
+     */
+    warnings?: Array<string>;
+};
+
+/**
+ * SourceFilePage
+ */
+export type SourceFilePage = {
+    /**
+     * Items
+     */
+    items: Array<SourceFileDto>;
+    /**
+     * Nextcursor
+     */
+    nextCursor?: string | null;
 };
 
 /**
@@ -322,6 +941,24 @@ export type UpdateWorkspaceRequest = {
 };
 
 /**
+ * UploadAccepted
+ */
+export type UploadAccepted = {
+    /**
+     * Files
+     */
+    files: Array<SourceFileDto>;
+    /**
+     * Jobid
+     */
+    jobId: string | null;
+    /**
+     * Rejected
+     */
+    rejected: Array<RejectedUploadDto>;
+};
+
+/**
  * ValidationError
  */
 export type ValidationError = {
@@ -347,6 +984,145 @@ export type ValidationError = {
      * Error Type
      */
     type: string;
+};
+
+/**
+ * VersionDto
+ */
+export type VersionDto = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Sha256
+     */
+    sha256: string;
+    /**
+     * Versionno
+     */
+    versionNo: number;
+};
+
+/**
+ * WorksheetColumnDto
+ */
+export type WorksheetColumnDto = {
+    /**
+     * Header
+     */
+    header: string | null;
+    /**
+     * Hidden
+     */
+    hidden: boolean;
+    /**
+     * Index
+     */
+    index: number;
+    /**
+     * Inferredtype
+     */
+    inferredType: string | null;
+    /**
+     * Letter
+     */
+    letter: string;
+    /**
+     * Nonempty
+     */
+    nonEmpty: number;
+};
+
+/**
+ * WorksheetDetailDto
+ */
+export type WorksheetDetailDto = {
+    /**
+     * Columns
+     */
+    columns: Array<WorksheetColumnDto>;
+    worksheet: WorksheetDto;
+};
+
+/**
+ * WorksheetDto
+ */
+export type WorksheetDto = {
+    /**
+     * Datafirstrow
+     */
+    dataFirstRow: number | null;
+    /**
+     * Datalastrow
+     */
+    dataLastRow: number | null;
+    /**
+     * Dimension
+     */
+    dimension: string | null;
+    /**
+     * Editable
+     */
+    editable: boolean;
+    /**
+     * Features
+     */
+    features: {
+        [key: string]: unknown;
+    };
+    /**
+     * Fileid
+     */
+    fileId: string;
+    /**
+     * Headerrow
+     */
+    headerRow: number | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Index
+     */
+    index: number;
+    /**
+     * Isprotected
+     */
+    isProtected: boolean;
+    /**
+     * Isrtl
+     */
+    isRtl: boolean;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Maxcol
+     */
+    maxCol: number;
+    /**
+     * Maxrow
+     */
+    maxRow: number;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Noteditablereason
+     */
+    notEditableReason: string | null;
+    /**
+     * Recordcount
+     */
+    recordCount: number;
+    /**
+     * State
+     */
+    state: string;
 };
 
 /**
@@ -462,6 +1238,142 @@ export type VerifyAuditResponses = {
 
 export type VerifyAuditResponse = VerifyAuditResponses[keyof VerifyAuditResponses];
 
+export type RemoveFileData = {
+    body: RemoveFileRequest;
+    headers?: {
+        /**
+         * If-Match
+         */
+        'if-match'?: string | null;
+    };
+    path: {
+        /**
+         * File Id
+         */
+        file_id: string;
+    };
+    query?: never;
+    url: '/api/v1/files/{file_id}';
+};
+
+export type RemoveFileErrors = {
+    /**
+     * If-Match does not match
+     */
+    412: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * If-Match missing
+     */
+    428: unknown;
+};
+
+export type RemoveFileError = RemoveFileErrors[keyof RemoveFileErrors];
+
+export type RemoveFileResponses = {
+    /**
+     * Successful Response
+     */
+    200: SourceFileDto;
+};
+
+export type RemoveFileResponse = RemoveFileResponses[keyof RemoveFileResponses];
+
+export type GetFileData = {
+    body?: never;
+    path: {
+        /**
+         * File Id
+         */
+        file_id: string;
+    };
+    query?: never;
+    url: '/api/v1/files/{file_id}';
+};
+
+export type GetFileErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetFileError = GetFileErrors[keyof GetFileErrors];
+
+export type GetFileResponses = {
+    /**
+     * Successful Response
+     */
+    200: SourceFileDto;
+};
+
+export type GetFileResponse = GetFileResponses[keyof GetFileResponses];
+
+export type GetFileHistoryData = {
+    body?: never;
+    path: {
+        /**
+         * File Id
+         */
+        file_id: string;
+    };
+    query?: never;
+    url: '/api/v1/files/{file_id}/history';
+};
+
+export type GetFileHistoryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetFileHistoryError = GetFileHistoryErrors[keyof GetFileHistoryErrors];
+
+export type GetFileHistoryResponses = {
+    /**
+     * Response Getfilehistory
+     *
+     * Successful Response
+     */
+    200: Array<ImportHistoryEntryDto>;
+};
+
+export type GetFileHistoryResponse = GetFileHistoryResponses[keyof GetFileHistoryResponses];
+
+export type SaveFileData = {
+    body?: never;
+    path: {
+        /**
+         * File Id
+         */
+        file_id: string;
+    };
+    query?: never;
+    url: '/api/v1/files/{file_id}/save';
+};
+
+export type SaveFileErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SaveFileError = SaveFileErrors[keyof SaveFileErrors];
+
+export type SaveFileResponses = {
+    /**
+     * Successful Response
+     */
+    202: SaveAccepted;
+};
+
+export type SaveFileResponse = SaveFileResponses[keyof SaveFileResponses];
+
 export type GetJobData = {
     body?: never;
     path: {
@@ -522,6 +1434,109 @@ export type CancelJobResponses = {
 
 export type CancelJobResponse = CancelJobResponses[keyof CancelJobResponses];
 
+export type CreateOperationData = {
+    body: OperationRequest;
+    headers?: {
+        /**
+         * If-Match
+         */
+        'if-match'?: string | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/operations';
+};
+
+export type CreateOperationErrors = {
+    /**
+     * Blocked by a preservation risk, or risks need acknowledgement
+     */
+    409: unknown;
+    /**
+     * If-Match does not match
+     */
+    412: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * If-Match missing
+     */
+    428: unknown;
+};
+
+export type CreateOperationError = CreateOperationErrors[keyof CreateOperationErrors];
+
+export type CreateOperationResponses = {
+    /**
+     * Successful Response
+     */
+    200: OperationDto;
+};
+
+export type CreateOperationResponse = CreateOperationResponses[keyof CreateOperationResponses];
+
+export type GetOperationData = {
+    body?: never;
+    path: {
+        /**
+         * Operation Id
+         */
+        operation_id: string;
+    };
+    query?: never;
+    url: '/api/v1/operations/{operation_id}';
+};
+
+export type GetOperationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetOperationError = GetOperationErrors[keyof GetOperationErrors];
+
+export type GetOperationResponses = {
+    /**
+     * Successful Response
+     */
+    200: OperationDto;
+};
+
+export type GetOperationResponse = GetOperationResponses[keyof GetOperationResponses];
+
+export type GetSaveData = {
+    body?: never;
+    path: {
+        /**
+         * Save Id
+         */
+        save_id: string;
+    };
+    query?: never;
+    url: '/api/v1/saves/{save_id}';
+};
+
+export type GetSaveErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetSaveError = GetSaveErrors[keyof GetSaveErrors];
+
+export type GetSaveResponses = {
+    /**
+     * Successful Response
+     */
+    200: SaveStatusDto;
+};
+
+export type GetSaveResponse = GetSaveResponses[keyof GetSaveResponses];
+
 export type GetHealthData = {
     body?: never;
     path?: never;
@@ -561,12 +1576,258 @@ export type ShutdownServerData = {
     url: '/api/v1/system/shutdown';
 };
 
+export type ShutdownServerErrors = {
+    /**
+     * A save is in progress
+     */
+    409: unknown;
+};
+
 export type ShutdownServerResponses = {
     /**
      * Successful Response
      */
     202: unknown;
 };
+
+export type GetManifestData = {
+    body?: never;
+    path: {
+        /**
+         * File Id
+         */
+        file_id: string;
+    };
+    query?: never;
+    url: '/api/v1/workbooks/{file_id}/manifest';
+};
+
+export type GetManifestErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetManifestError = GetManifestErrors[keyof GetManifestErrors];
+
+export type GetManifestResponses = {
+    /**
+     * Successful Response
+     */
+    200: ManifestSummaryDto;
+};
+
+export type GetManifestResponse = GetManifestResponses[keyof GetManifestResponses];
+
+export type GetRiskData = {
+    body?: never;
+    path: {
+        /**
+         * File Id
+         */
+        file_id: string;
+    };
+    query?: never;
+    url: '/api/v1/workbooks/{file_id}/risk';
+};
+
+export type GetRiskErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetRiskError = GetRiskErrors[keyof GetRiskErrors];
+
+export type GetRiskResponses = {
+    /**
+     * Successful Response
+     */
+    200: RiskAssessmentDto;
+};
+
+export type GetRiskResponse = GetRiskResponses[keyof GetRiskResponses];
+
+export type ListWorksheetsData = {
+    body?: never;
+    path: {
+        /**
+         * File Id
+         */
+        file_id: string;
+    };
+    query?: never;
+    url: '/api/v1/workbooks/{file_id}/worksheets';
+};
+
+export type ListWorksheetsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListWorksheetsError = ListWorksheetsErrors[keyof ListWorksheetsErrors];
+
+export type ListWorksheetsResponses = {
+    /**
+     * Response Listworksheets
+     *
+     * Successful Response
+     */
+    200: Array<WorksheetDto>;
+};
+
+export type ListWorksheetsResponse = ListWorksheetsResponses[keyof ListWorksheetsResponses];
+
+export type GetWorksheetData = {
+    body?: never;
+    path: {
+        /**
+         * Worksheet Id
+         */
+        worksheet_id: string;
+    };
+    query?: never;
+    url: '/api/v1/worksheets/{worksheet_id}';
+};
+
+export type GetWorksheetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetWorksheetError = GetWorksheetErrors[keyof GetWorksheetErrors];
+
+export type GetWorksheetResponses = {
+    /**
+     * Successful Response
+     */
+    200: WorksheetDetailDto;
+};
+
+export type GetWorksheetResponse = GetWorksheetResponses[keyof GetWorksheetResponses];
+
+export type GetCellData = {
+    body?: never;
+    path: {
+        /**
+         * Worksheet Id
+         */
+        worksheet_id: string;
+        /**
+         * Ref
+         */
+        ref: string;
+    };
+    query?: never;
+    url: '/api/v1/worksheets/{worksheet_id}/cells/{ref}';
+};
+
+export type GetCellErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetCellError = GetCellErrors[keyof GetCellErrors];
+
+export type GetCellResponses = {
+    /**
+     * Successful Response
+     */
+    200: CellDetailDto;
+};
+
+export type GetCellResponse = GetCellResponses[keyof GetCellResponses];
+
+export type SetWorksheetHeaderData = {
+    body: HeaderRequest;
+    headers?: {
+        /**
+         * If-Match
+         */
+        'if-match'?: string | null;
+    };
+    path: {
+        /**
+         * Worksheet Id
+         */
+        worksheet_id: string;
+    };
+    query?: never;
+    url: '/api/v1/worksheets/{worksheet_id}/header';
+};
+
+export type SetWorksheetHeaderErrors = {
+    /**
+     * If-Match does not match
+     */
+    412: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * If-Match missing
+     */
+    428: unknown;
+};
+
+export type SetWorksheetHeaderError = SetWorksheetHeaderErrors[keyof SetWorksheetHeaderErrors];
+
+export type SetWorksheetHeaderResponses = {
+    /**
+     * Successful Response
+     */
+    202: JobAccepted;
+};
+
+export type SetWorksheetHeaderResponse = SetWorksheetHeaderResponses[keyof SetWorksheetHeaderResponses];
+
+export type GetRowsData = {
+    body?: never;
+    path: {
+        /**
+         * Worksheet Id
+         */
+        worksheet_id: string;
+    };
+    query?: {
+        /**
+         * Startrow
+         */
+        startRow?: number;
+        /**
+         * Endrow
+         */
+        endRow?: number;
+    };
+    url: '/api/v1/worksheets/{worksheet_id}/rows';
+};
+
+export type GetRowsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetRowsError = GetRowsErrors[keyof GetRowsErrors];
+
+export type GetRowsResponses = {
+    /**
+     * Successful Response
+     */
+    200: RowBlockDto;
+};
+
+export type GetRowsResponse = GetRowsResponses[keyof GetRowsResponses];
 
 export type ListWorkspacesData = {
     body?: never;
@@ -704,6 +1965,87 @@ export type UpdateWorkspaceResponses = {
 };
 
 export type UpdateWorkspaceResponse = UpdateWorkspaceResponses[keyof UpdateWorkspaceResponses];
+
+export type ListFilesData = {
+    body?: never;
+    path: {
+        /**
+         * Workspace Id
+         */
+        workspace_id: string;
+    };
+    query?: {
+        /**
+         * Status
+         */
+        status?: 'new' | 'analyzing' | 'analyzed' | 'has_issues' | 'processed' | 'failed' | 'removed' | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Cursor
+         */
+        cursor?: string | null;
+    };
+    url: '/api/v1/workspaces/{workspace_id}/files';
+};
+
+export type ListFilesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListFilesError = ListFilesErrors[keyof ListFilesErrors];
+
+export type ListFilesResponses = {
+    /**
+     * Successful Response
+     */
+    200: SourceFilePage;
+};
+
+export type ListFilesResponse = ListFilesResponses[keyof ListFilesResponses];
+
+export type UploadFilesData = {
+    body: BodyUploadFiles;
+    path: {
+        /**
+         * Workspace Id
+         */
+        workspace_id: string;
+    };
+    query?: never;
+    url: '/api/v1/workspaces/{workspace_id}/files';
+};
+
+export type UploadFilesErrors = {
+    /**
+     * File too large
+     */
+    413: unknown;
+    /**
+     * Unsupported format
+     */
+    415: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UploadFilesError = UploadFilesErrors[keyof UploadFilesErrors];
+
+export type UploadFilesResponses = {
+    /**
+     * Successful Response
+     */
+    202: UploadAccepted;
+};
+
+export type UploadFilesResponse = UploadFilesResponses[keyof UploadFilesResponses];
 
 export type StartIntegrityCheckData = {
     body?: never;

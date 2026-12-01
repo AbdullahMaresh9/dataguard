@@ -264,26 +264,28 @@ class _SheetPatcher:
         cells = b"".join(self._new_cell(c) for c in sorted(patches, key=lambda c: c.col))
         return b"<" + self.p + f'row r="{r}">'.encode() + cells + b"</" + self.p + b"row>"
 
-    def run(self) -> bytes:
+    def run(self) -> list[bytes | memoryview]:
+        """The patched part as a list of chunks; untouched stretches are zero-copy views of the input."""
         by_row: dict[int, list[CellPatch]] = {}
         for c in self.spec.cells:
             by_row.setdefault(c.row, []).append(c)
         pending_rows = sorted(by_row)
-        data, sd = self.data, self.sd
-        out: list[bytes] = []
+        sd = self.sd
+        data = memoryview(self.data)
+        out: list[bytes | memoryview] = []
         if sd.group(3) == b"/":  # <sheetData/> — no rows at all
             rows = b"".join(self._new_row(r, by_row[r]) for r in pending_rows)
-            open_tag = data[sd.start() : sd.end() - 2] + b">"
-            out = [data[: sd.start()], open_tag, rows, b"</" + self.p + b"sheetData>", data[sd.end() :]]
-            return b"".join(out)
-        sd_close = data.find(b"</" + self.p + b"sheetData>", sd.end())
+            open_tag = bytes(data[sd.start() : sd.end() - 2]) + b">"
+            return [data[: sd.start()], open_tag, rows, b"</" + self.p + b"sheetData>", data[sd.end() :]]
+        raw = self.data
+        sd_close = raw.find(b"</" + self.p + b"sheetData>", sd.end())
         if sd_close < 0:
             raise CorruptFileError("unterminated sheetData", {"part": self.spec.part})
         cursor = 0
         pos = sd.end()
         close = b"</" + self.p + b"row>"
         while pending_rows:
-            rm = self.row_open.search(data, pos, sd_close)
+            rm = self.row_open.search(raw, pos, sd_close)
             if rm is None:
                 break
             r_val = _attr_value(_attrs(rm.group(1)), b"r")
@@ -300,12 +302,12 @@ class _SheetPatcher:
                 if rm.group(2) == b"/":
                     end = rm.end()
                 else:
-                    c_idx = data.find(close, rm.end(), sd_close + 1)
+                    c_idx = raw.find(close, rm.end(), sd_close + 1)
                     if c_idx < 0:
                         raise CorruptFileError("unterminated row", {"part": self.spec.part})
                     end = c_idx + len(close)
                 out.append(data[cursor : rm.start()])
-                out.append(self._patch_row(data[rm.start() : end], r, by_row[r]))
+                out.append(self._patch_row(raw[rm.start() : end], r, by_row[r]))
                 cursor = end
                 pos = end
             else:
@@ -315,7 +317,7 @@ class _SheetPatcher:
             cursor = sd_close
             out.extend(self._new_row(r, by_row[r]) for r in pending_rows)
         out.append(data[cursor:])
-        return b"".join(out)
+        return out
 
 
 # ---------------------------------------------------------------------------- workbook-level edits
@@ -363,10 +365,23 @@ class WorkbookContext:
     calc_chain_part: str | None
 
 
+def _same_bytes(chunks: list[bytes | memoryview], data: bytes) -> bool:
+    if sum(len(c) for c in chunks) != len(data):
+        return False
+    pos = 0
+    view = memoryview(data)
+    for chunk in chunks:
+        n = len(chunk)
+        if view[pos : pos + n] != chunk:
+            return False
+        pos += n
+    return True
+
+
 def write_patched(src: Path, dst: Path, ctx: WorkbookContext, specs: Sequence[SheetPatchSpec]) -> WriteReport:
     """Write a patched copy of ``src`` to the new file ``dst`` (must not exist) and fsync it."""
     report = WriteReport()
-    replaced: dict[str, bytes] = {}
+    replaced: dict[str, bytes | list[bytes | memoryview]] = {}
     with zipfile.ZipFile(src) as zin:
         infos = {i.filename: i for i in zin.infolist()}
         for spec in specs:
@@ -381,7 +396,7 @@ def write_patched(src: Path, dst: Path, ctx: WorkbookContext, specs: Sequence[Sh
             patcher = _SheetPatcher(data, spec, ctx.date1904, report)
             new = patcher.run()
             report.formula_delta[spec.part] = patcher.formula_delta
-            if new != data:
+            if not _same_bytes(new, data):
                 replaced[spec.part] = new
                 report.changed_parts.append(spec.part)
         formula_removed = any(c.old_had_formula for c in report.cells)
@@ -414,8 +429,14 @@ def write_patched(src: Path, dst: Path, ctx: WorkbookContext, specs: Sequence[Sh
                 if info.filename in removed:
                     continue
                 clone = copy.copy(info)
-                if info.filename in replaced:
-                    zout.writestr(clone, replaced[info.filename], compress_type=info.compress_type)
+                content = replaced.get(info.filename)
+                if content is not None:
+                    chunks = [content] if isinstance(content, bytes) else content
+                    size = sum(len(c) for c in chunks)
+                    clone.file_size = size
+                    with zout.open(clone, "w", force_zip64=size > 2**31) as fdst:
+                        for chunk in chunks:
+                            fdst.write(chunk)
                 else:
                     with (
                         zin.open(info) as fsrc,
