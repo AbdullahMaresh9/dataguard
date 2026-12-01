@@ -61,9 +61,11 @@ def test_open_returns_recovery_report(client: TestClient) -> None:
     assert r.status_code == 200
     assert r.json()["recovery"] == {
         "migratedFrom": None,
-        "migratedTo": "w0001",
+        "migratedTo": "w0002",
         "interruptedJobs": [],
         "quickCheckOk": True,
+        "abortedSaves": [],
+        "interruptedImports": [],
     }
     assert client.post(f"{API}/workspaces/01UNKNOWN/open").status_code == 404
 

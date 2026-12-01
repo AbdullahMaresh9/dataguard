@@ -59,6 +59,8 @@ class RecoveryReportDto(ApiModel):
     migrated_to: str
     interrupted_jobs: list[str]
     quick_check_ok: bool
+    aborted_saves: list[str]
+    interrupted_imports: list[str]
 
     @classmethod
     def of(cls, r: RecoveryReport) -> RecoveryReportDto:
@@ -67,6 +69,8 @@ class RecoveryReportDto(ApiModel):
             migrated_to=r.migrated_to,
             interrupted_jobs=list(r.interrupted_jobs),
             quick_check_ok=r.quick_check_ok,
+            aborted_saves=list(r.aborted_saves),
+            interrupted_imports=list(r.interrupted_imports),
         )
 
 

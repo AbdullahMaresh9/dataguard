@@ -51,7 +51,8 @@ def test_missing_or_wrong_csrf_rejected(client: TestClient) -> None:
     good = client.headers.pop(CSRF_HEADER)
     r = client.post(API, json={"name": "x"})
     assert r.status_code == 403 and r.json()["code"] == "CSRF_FAILED"
-    r = client.post(API, json={"name": "x"}, headers={CSRF_HEADER: good[:-1] + "A"})
+    wrong = good[:-1] + ("B" if good.endswith("A") else "A")
+    r = client.post(API, json={"name": "x"}, headers={CSRF_HEADER: wrong})
     assert r.status_code == 403
     assert client.get(API).status_code == 200  # safe methods need the cookie only
     assert client.post(API, json={"name": "x"}, headers={CSRF_HEADER: good}).status_code == 201

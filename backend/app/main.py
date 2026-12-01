@@ -12,7 +12,7 @@ from fastapi.telemetry import TelemetryConfig
 from app.api.errors import install_error_handlers
 from app.api.middleware.security import SecurityMiddleware
 from app.api.routes import auth as auth_routes
-from app.api.routes import system, workspaces
+from app.api.routes import files, system, workspaces
 from app.core.config import API_VERSION, APP_VERSION, Settings, get_settings
 from app.core.container import build_container
 from app.security.host_origin import OriginPolicy
@@ -69,6 +69,7 @@ def create_app(
     prefix = f"/api/{API_VERSION}"
     app.include_router(system.router, prefix=prefix)
     app.include_router(workspaces.router, prefix=prefix)
+    app.include_router(files.router, prefix=prefix)
     app.include_router(auth_routes.api_router, prefix=prefix)
     app.include_router(auth_routes.bootstrap_router)
 

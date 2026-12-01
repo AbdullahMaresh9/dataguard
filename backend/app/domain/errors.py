@@ -85,3 +85,56 @@ class IntegrityViolationError(DomainError):
 
 class JobCancelledError(Exception):
     """Raised inside a job when cancellation was requested (cooperative cancellation, ADR-015)."""
+
+
+class UnsupportedFormatError(DomainError):
+    """XLSB, ODS, Strict OOXML, encrypted or unknown content (EXCEL_PRESERVATION.md §3)."""
+
+    code = "UNSUPPORTED_FORMAT"
+    message_key = "errors.file.unsupportedFormat"
+
+
+class UnsafeArchiveError(DomainError):
+    """Zip bomb, dangerous part names, DTD/entities in XML."""
+
+    code = "UNSAFE_ARCHIVE"
+    message_key = "errors.file.unsafeArchive"
+
+
+class CorruptFileError(DomainError):
+    code = "CORRUPT_FILE"
+    message_key = "errors.file.corrupt"
+
+
+class DuplicateFileError(DomainError):
+    code = "DUPLICATE_FILE"
+    message_key = "errors.file.duplicate"
+
+
+class PreservationRiskBlockedError(DomainError):
+    code = "PRESERVATION_RISK_BLOCKED"
+    message_key = "errors.preservation.blocked"
+
+
+class SaveInProgressError(DomainError):
+    code = "SAVE_IN_PROGRESS"
+    message_key = "errors.save.inProgress"
+
+
+class ConfirmationRequiredError(DomainError):
+    code = "CONFIRMATION_REQUIRED"
+    message_key = "errors.confirmationRequired"
+
+
+class FileNotEditableError(DomainError):
+    """Read-only format (XLS) or a sheet whose structure cannot be patched safely."""
+
+    code = "FILE_NOT_EDITABLE"
+    message_key = "errors.file.notEditable"
+
+
+class VerificationFailedError(DomainError):
+    """The written file did not match the expected diff; nothing was committed."""
+
+    code = "SAVE_VERIFICATION_FAILED"
+    message_key = "errors.save.verificationFailed"

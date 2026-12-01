@@ -27,48 +27,77 @@ class StoredOriginal:
     already_present: bool
 
 
+@dataclass(frozen=True, slots=True)
+class StagedUpload:
+    path: Path
+    sha256: str
+    size: int
+
+
 class FileVault:
     def __init__(self, workspace_root: Path) -> None:
         self._root = workspace_root
         self._originals = workspace_root / "vault" / "originals"
         self._staging = workspace_root / "staging"
 
-    def store_original(self, chunks: Iterable[bytes], extension: str, *, max_bytes: int) -> StoredOriginal:
-        ext = extension.lower().lstrip(".")
-        if ext not in ALLOWED_EXTENSIONS:
-            raise ValidationFailedError("unsupported extension", {"extension": ext})
+    def stage(self, chunks: Iterable[bytes], *, max_bytes: int) -> StagedUpload:
+        """Stream an upload into ``staging/`` (hashing on the way). Content checks happen next;
+        only accepted files reach the vault (``commit``)."""
         self._staging.mkdir(parents=True, exist_ok=True)
-        self._originals.mkdir(parents=True, exist_ok=True)
-        tmp = temp_path_for(self._staging / f"upload.{ext}")
+        tmp = temp_path_for(self._staging / "upload.bin")
         try:
-            try:
-                written = write_stream_to(tmp, chunks, max_bytes=max_bytes)
-            except OverflowError as exc:
-                raise FileTooLargeError("file exceeds the configured limit", {"maxBytes": max_bytes}) from exc
+            written = write_stream_to(tmp, chunks, max_bytes=max_bytes)
+        except OverflowError as exc:
+            with contextlib.suppress(FileNotFoundError):
+                tmp.unlink()
+            raise FileTooLargeError("file exceeds the configured limit", {"maxBytes": max_bytes}) from exc
+        except BaseException:
+            with contextlib.suppress(FileNotFoundError):
+                tmp.unlink()
+            raise
+        return StagedUpload(path=tmp, sha256=written.sha256, size=written.size)
+
+    def commit(self, staged: StagedUpload, extension: str) -> StoredOriginal:
+        """Move a staged upload to ``vault/originals/<sha256>.<ext>`` (read-only). Consumes ``staged``."""
+        ext = extension.lower().lstrip(".")
+        try:
+            if ext not in ALLOWED_EXTENSIONS:
+                raise ValidationFailedError("unsupported extension", {"extension": ext})
+            self._originals.mkdir(parents=True, exist_ok=True)
             # Re-hash what actually landed on disk before trusting it.
-            if sha256_of(tmp) != written.sha256:
+            if sha256_of(staged.path) != staged.sha256:
                 raise IntegrityViolationError("staged copy does not match streamed bytes")
-            target = self._originals / f"{written.sha256}.{ext}"
+            target = self._originals / f"{staged.sha256}.{ext}"
             if target.exists():
-                if sha256_of(target) != written.sha256:
+                if sha256_of(target) != staged.sha256:
                     raise IntegrityViolationError(
-                        "existing vault file is corrupted", {"sha256": written.sha256}
+                        "existing vault file is corrupted", {"sha256": staged.sha256}
                     )
                 present = True
             else:
-                tmp.replace(target)
+                staged.path.replace(target)
                 fsync_directory(self._originals)
                 present = False
             _make_read_only(target)
             return StoredOriginal(
-                sha256=written.sha256,
-                size=written.size,
+                sha256=staged.sha256,
+                size=staged.size,
                 relpath=target.relative_to(self._root).as_posix(),
                 already_present=present,
             )
         finally:
-            with contextlib.suppress(FileNotFoundError):
-                tmp.unlink()
+            self.discard(staged)
+
+    @staticmethod
+    def discard(staged: StagedUpload) -> None:
+        with contextlib.suppress(FileNotFoundError):
+            staged.path.unlink()
+
+    def store_original(self, chunks: Iterable[bytes], extension: str, *, max_bytes: int) -> StoredOriginal:
+        ext = extension.lower().lstrip(".")
+        if ext not in ALLOWED_EXTENSIONS:
+            raise ValidationFailedError("unsupported extension", {"extension": ext})
+        return self.commit(self.stage(chunks, max_bytes=max_bytes), ext)
 
     def path_of(self, relpath: str) -> Path:
         path = (self._root / relpath).resolve()

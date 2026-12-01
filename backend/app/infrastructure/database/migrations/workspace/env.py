@@ -2,6 +2,7 @@
 
 from alembic import context
 
+from app.infrastructure.database.models import files as _files  # noqa: F401 - registers tables
 from app.infrastructure.database.models.workspace import WorkspaceBase
 
 connection = context.config.attributes["connection"]

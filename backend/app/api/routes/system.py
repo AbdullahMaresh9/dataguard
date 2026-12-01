@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Request, status
 from app.api.schemas.system import HealthResponse, SqliteInfo, SystemInfoResponse
 from app.core.config import API_VERSION, APP_VERSION, Settings, get_settings
 from app.core.runtime_info import platform_name, probe_sqlite, python_version
+from app.domain.errors import SaveInProgressError
 
 router = APIRouter(prefix="/system", tags=["system"])
 
@@ -34,10 +35,18 @@ def get_system_info(settings: SettingsDep) -> SystemInfoResponse:
     )
 
 
-@router.post("/shutdown", status_code=status.HTTP_202_ACCEPTED, operation_id="shutdownServer")
+@router.post(
+    "/shutdown",
+    status_code=status.HTTP_202_ACCEPTED,
+    operation_id="shutdownServer",
+    responses={409: {"description": "A save is in progress"}},
+)
 def shutdown(request: Request) -> None:
-    """Orderly stop requested from the UI (ADR-035). Running jobs are asked to cancel and the
-    databases are closed by the lifespan handler. (P3 adds the 409 refusal while a save runs.)"""
+    """Orderly stop requested from the UI (ADR-035). Refused while a save runs (409
+    SAVE_IN_PROGRESS); running jobs are asked to cancel and the lifespan handler closes the databases."""
+    container = getattr(request.app.state, "container", None)
+    if container is not None and container.saves.active_count() > 0:
+        raise SaveInProgressError("a save is in progress")
     callback = getattr(request.app.state, "request_shutdown", None)
     if callable(callback):
         callback()

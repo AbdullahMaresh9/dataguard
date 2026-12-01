@@ -34,6 +34,7 @@ from app.infrastructure.clock_ids import from_iso, new_id, utc_now_iso
 from app.infrastructure.database import job_store
 from app.infrastructure.database.audit_store import append_audit
 from app.infrastructure.database.engine import SqliteDatabase
+from app.infrastructure.database.file_recovery import recover_files
 from app.infrastructure.database.migrations.runner import head_revision, upgrade_to_head
 from app.infrastructure.database.models.catalog import WorkspaceRegistryRow
 from app.infrastructure.database.models.workspace import WorkspaceRow
@@ -111,6 +112,7 @@ class SqliteWorkspaceRepository:
                     raise WorkspaceUnavailableError("quick_check failed", {"workspaceId": row.id})
                 migration = upgrade_to_head(db, "workspace", root / "staging")
                 interrupted = job_store.mark_orphans_interrupted(db)
+                aborted_saves, interrupted_imports = recover_files(db, root)
                 with db.read() as s:
                     ws_name = s.execute(select(WorkspaceRow.name)).scalar_one()
             except BaseException:
@@ -122,6 +124,8 @@ class SqliteWorkspaceRepository:
                 migrated_to=migration.to_revision,
                 interrupted_jobs=interrupted,
                 quick_check_ok=True,
+                aborted_saves=aborted_saves,
+                interrupted_imports=interrupted_imports,
             )
             if interrupted:
                 log.warning(
@@ -142,6 +146,12 @@ class SqliteWorkspaceRepository:
                     reg.schema_revision = schema_revision
         except IntegrityError:
             log.error("workspace.catalog_resync_failed", workspace_id=workspace_id)
+
+    def workspace_root(self, workspace_id: str) -> Path:
+        """Folder of an *opened* workspace (opening runs migration + recovery first)."""
+        row = self._row(workspace_id)
+        self._handle(row)
+        return self._root(row)
 
     def workspace_db(self, workspace_id: str) -> SqliteDatabase:
         return self._handle(self._row(workspace_id)).db

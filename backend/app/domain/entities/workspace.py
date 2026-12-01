@@ -33,3 +33,5 @@ class RecoveryReport:
     migrated_to: str
     interrupted_jobs: tuple[str, ...]
     quick_check_ok: bool
+    aborted_saves: tuple[str, ...] = ()  # save_journal ids rolled back (ADR-037)
+    interrupted_imports: tuple[str, ...] = ()  # source file ids whose analysis was cut short

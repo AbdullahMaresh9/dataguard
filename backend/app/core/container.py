@@ -5,13 +5,22 @@ The API layer only sees ``Container`` and application services; it never imports
 
 from __future__ import annotations
 
+import os
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from app.application.use_cases.files import FileService
+from app.application.use_cases.operations import OperationService
+from app.application.use_cases.save import FAULT_POINTS, SaveService
 from app.application.use_cases.workspaces import WorkspaceService
 from app.core.config import Settings
+from app.infrastructure.clock_ids import new_id
 from app.infrastructure.database.audit_store import SqliteAuditReader
+from app.infrastructure.database.file_store import SqliteFileRepository
 from app.infrastructure.database.integrity import SqliteIntegrityChecker
 from app.infrastructure.database.workspace_store import SqliteWorkspaceRepository
+from app.infrastructure.excel.engine import ExcelEngine
+from app.infrastructure.filesystem.workspace_files import LocalWorkspaceFiles
 from app.security.host_origin import OriginPolicy
 from app.security.tokens import SessionAuthority
 from app.workers.job_runner import ThreadJobRunner
@@ -23,6 +32,9 @@ class Container:
     auth: SessionAuthority
     policy: OriginPolicy
     workspaces: WorkspaceService
+    files: FileService
+    operations: OperationService
+    saves: SaveService
     _repo: SqliteWorkspaceRepository
     _jobs: ThreadJobRunner
     shutdown_requested: bool = field(default=False)
@@ -32,7 +44,30 @@ class Container:
         self._repo.close()
 
 
-def build_container(settings: Settings, auth: SessionAuthority | None = None) -> Container:
+FAULT_ENV = "DATAGUARD_TEST_CRASH_AT"
+
+
+def _env_fault_hook(settings: Settings) -> Callable[[str], None] | None:
+    """Test mode only (TEST G-prime): ``DATAGUARD_TEST_CRASH_AT=<point>`` kills the process at that
+    point of the save protocol, as a power cut would."""
+    point = os.environ.get(FAULT_ENV)
+    if settings.mode != "test" or not point:
+        return None
+    if point not in FAULT_POINTS:
+        raise ValueError(f"unknown fault point {point!r}")
+
+    def crash(current: str) -> None:
+        if current == point:
+            os._exit(137)
+
+    return crash
+
+
+def build_container(
+    settings: Settings,
+    auth: SessionAuthority | None = None,
+    fault_hook: Callable[[str], None] | None = None,
+) -> Container:
     settings.data_dir.mkdir(parents=True, exist_ok=True)
     repo = SqliteWorkspaceRepository(settings.data_dir)
     jobs = ThreadJobRunner(repo.workspace_db, repo.opened_ids, max_workers=settings.job_workers)
@@ -42,12 +77,36 @@ def build_container(settings: Settings, auth: SessionAuthority | None = None) ->
         jobs=jobs,
         integrity=SqliteIntegrityChecker(repo),
     )
+    file_repo = SqliteFileRepository(repo.workspace_db, repo.opened_ids)
+    ws_files = LocalWorkspaceFiles(repo.workspace_root)
+    engine = ExcelEngine()
+    files = FileService(
+        workspaces=repo,
+        repo=file_repo,
+        files=ws_files,
+        engine=engine,
+        jobs=jobs,
+        new_id=new_id,
+        max_upload_bytes=settings.max_upload_mb * 1024 * 1024,
+    )
+    saves = SaveService(
+        workspaces=repo,
+        repo=file_repo,
+        files=ws_files,
+        engine=engine,
+        jobs=jobs,
+        new_id=new_id,
+        fault_hook=fault_hook or _env_fault_hook(settings),
+    )
     extra = (settings.dev_origin,) if settings.dev_origin else ()
     return Container(
         settings=settings,
         auth=auth or SessionAuthority(),
         policy=OriginPolicy.for_port(settings.port, extra),
         workspaces=service,
+        files=files,
+        operations=OperationService(repo, file_repo),
+        saves=saves,
         _repo=repo,
         _jobs=jobs,
     )

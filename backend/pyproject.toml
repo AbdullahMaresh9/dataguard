@@ -78,6 +78,8 @@ known-first-party = ["app"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S603", "S607"]
+"tests/fixtures/**" = ["S101", "E501", "RUF001"]
+"app/infrastructure/database/migrations/**" = ["E501"]
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 # Module-level bans only; instance-method calls (df.to_excel, wb.save) are caught by
@@ -94,7 +96,7 @@ plugins = ["pydantic.mypy"]
 packages = ["app"]
 
 [[tool.mypy.overrides]]
-module = ["openpyxl.*", "xlrd.*", "python_calamine.*", "rapidfuzz.*"]
+module = ["lxml.*", "openpyxl.*", "xlrd.*", "python_calamine.*", "rapidfuzz.*"]
 ignore_missing_imports = true
 
 # ---------------------------------------------------------------- coverage
