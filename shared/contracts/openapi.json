@@ -1,0 +1,153 @@
+{
+  "components": {
+    "schemas": {
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "enum": [
+              "ready",
+              "starting"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "version"
+        ],
+        "title": "HealthResponse",
+        "type": "object"
+      },
+      "SqliteInfo": {
+        "properties": {
+          "fts5": {
+            "title": "Fts5",
+            "type": "boolean"
+          },
+          "jsonFunctions": {
+            "title": "Jsonfunctions",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "fts5",
+          "jsonFunctions"
+        ],
+        "title": "SqliteInfo",
+        "type": "object"
+      },
+      "SystemInfoResponse": {
+        "properties": {
+          "apiVersion": {
+            "title": "Apiversion",
+            "type": "string"
+          },
+          "appVersion": {
+            "title": "Appversion",
+            "type": "string"
+          },
+          "bindHost": {
+            "title": "Bindhost",
+            "type": "string"
+          },
+          "dataDir": {
+            "title": "Datadir",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "web",
+              "desktop",
+              "test"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "platform": {
+            "title": "Platform",
+            "type": "string"
+          },
+          "pythonVersion": {
+            "title": "Pythonversion",
+            "type": "string"
+          },
+          "sqlite": {
+            "$ref": "#/components/schemas/SqliteInfo"
+          }
+        },
+        "required": [
+          "appVersion",
+          "apiVersion",
+          "mode",
+          "bindHost",
+          "pythonVersion",
+          "platform",
+          "sqlite",
+          "dataDir"
+        ],
+        "title": "SystemInfoResponse",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "DataGuard Excel API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/system/health": {
+      "get": {
+        "description": "Readiness probe used by the launcher / Tauri shell. Exposes no user data.",
+        "operationId": "getHealth",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Health",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/v1/system/info": {
+      "get": {
+        "operationId": "getSystemInfo",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemInfoResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get System Info",
+        "tags": [
+          "system"
+        ]
+      }
+    }
+  }
+}

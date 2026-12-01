@@ -1,0 +1,4 @@
+dist
+coverage
+src/api/generated
+node_modules

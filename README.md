@@ -1,0 +1,60 @@
+# DataGuard Excel
+
+Offline-first platform for Excel data quality, matching, duplicate detection and reconciliation.
+Arabic-first (RTL) UI with English. Original workbooks are never modified; all edits go to audited working copies.
+
+> **Status: Phase 1 (repository & environment foundation).** No business features exist yet.
+> The only screen shows the real result of `GET /api/v1/system/health` and `/system/info`.
+> See `docs/IMPLEMENTATION_ROADMAP.md` and `docs/reports/PHASE1_REPORT.md`.
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `backend/` | FastAPI (Python 3.13), layered: `api → application → domain`, `infrastructure` behind interfaces |
+| `apps/web/` | React 19 + Vite 8 + TypeScript 6 + Tailwind 4 + shadcn/ui (RTL) + i18next (ar default, en) |
+| `apps/desktop/` | Tauri 2 shell — placeholder until Phase 12 |
+| `shared/contracts/openapi.json` | API contract exported from the backend; the TS client is generated from it |
+| `scripts/` | dev runners, OpenAPI export, offline dist check, license gate (`windows/` for PowerShell) |
+| `docs/` | SRS, architecture, database, API contracts, Excel preservation, testing, roadmap, ADRs |
+| `data/` | runtime data (git-ignored except `.gitkeep`) |
+
+## Requirements
+
+Python 3.13 · Node 24 LTS (`.nvmrc`) · uv 0.13.x. Reference machine: Windows with Excel 365.
+
+## Setup
+
+```bash
+# backend (hash-verified lock)
+cd backend && uv venv --python 3.13 .venv
+VIRTUAL_ENV=.venv uv pip install --require-hashes -r requirements-dev.lock
+VIRTUAL_ENV=.venv uv pip install --no-deps -e . && cd ..
+# frontend
+npm ci
+```
+
+Windows: `scripts\windows\setup.ps1`, then `scripts\windows\dev.ps1`.
+
+## Run
+
+| Mode | Command | URL |
+|---|---|---|
+| Development | `scripts/dev.sh` (backend + Vite with `/api` proxy) | http://127.0.0.1:5173 |
+| Local web (built UI served by the backend) | `npm run build && backend/.venv/bin/python -m app` | http://127.0.0.1:8765 |
+
+The backend only ever binds `127.0.0.1`. Interactive API docs (Swagger/ReDoc) are disabled because
+they load assets from a CDN; the contract is at `/api/v1/openapi.json`.
+
+## Quality gates (same as CI, `.github/workflows/ci.yml`)
+
+```bash
+cd backend && .venv/bin/ruff check app tests ../scripts && .venv/bin/mypy && .venv/bin/lint-imports \
+  && .venv/bin/python -m pytest && cd ..
+backend/.venv/bin/python scripts/export_openapi.py --check
+npm run lint && npm run typecheck && npm run test && npm run build
+python3 scripts/check_offline_dist.py apps/web/dist
+python3 scripts/check_licenses.py
+```
+
+Changing an API schema: edit the backend → `python scripts/export_openapi.py` → `npm run contracts:gen`.

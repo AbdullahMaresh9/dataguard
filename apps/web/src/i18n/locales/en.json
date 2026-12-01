@@ -1,0 +1,24 @@
+{
+  "app": { "name": "DataGuard Excel", "tagline": "Local Excel data quality and matching platform" },
+  "language": { "label": "Language", "ar": "العربية", "en": "English" },
+  "system": {
+    "title": "System status",
+    "checking": "Checking connection to the local server…",
+    "connected": "Local server connected",
+    "unreachable": "Cannot reach the local server",
+    "unreachableHint": "Make sure the server is running on 127.0.0.1 and try again.",
+    "retry": "Retry",
+    "status": "Status",
+    "statusValue": { "ready": "Ready", "starting": "Starting" },
+    "version": "Server version",
+    "mode": "Run mode",
+    "bindHost": "Listen address",
+    "python": "Python",
+    "sqlite": "SQLite",
+    "fts5": "FTS5 full-text search",
+    "json": "JSON functions",
+    "available": "Available",
+    "missing": "Missing",
+    "error": "Error message"
+  }
+}

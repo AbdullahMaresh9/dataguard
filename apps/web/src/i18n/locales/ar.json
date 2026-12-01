@@ -1,0 +1,24 @@
+{
+  "app": { "name": "DataGuard Excel", "tagline": "منصة محلية لجودة بيانات Excel ومطابقتها" },
+  "language": { "label": "اللغة", "ar": "العربية", "en": "English" },
+  "system": {
+    "title": "حالة النظام",
+    "checking": "جارٍ فحص الاتصال بالخادم المحلي…",
+    "connected": "الخادم المحلي متصل",
+    "unreachable": "تعذّر الاتصال بالخادم المحلي",
+    "unreachableHint": "تأكد من تشغيل الخادم على 127.0.0.1 ثم أعد المحاولة.",
+    "retry": "إعادة المحاولة",
+    "status": "الحالة",
+    "statusValue": { "ready": "جاهز", "starting": "قيد التشغيل" },
+    "version": "إصدار الخادم",
+    "mode": "وضع التشغيل",
+    "bindHost": "عنوان الاستماع",
+    "python": "Python",
+    "sqlite": "SQLite",
+    "fts5": "بحث نصي FTS5",
+    "json": "دوال JSON",
+    "available": "متوفر",
+    "missing": "غير متوفر",
+    "error": "رسالة الخطأ"
+  }
+}

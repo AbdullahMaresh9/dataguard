@@ -1,0 +1,107 @@
+# Phase 1 CI (docs/IMPLEMENTATION_ROADMAP.md): lint, types, unit tests, import contracts,
+# OpenAPI drift, offline dist check, license gate. Linux is the gate; Windows verifies the
+# reference platform (FTS5 in Windows CPython, backend tests, frontend build).
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: "0.13.10"
+  PYTHON_VERSION: "3.13"
+
+jobs:
+  checks:
+    name: checks (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install uv
+        run: python -m pip install "uv==${UV_VERSION}"
+
+      - name: Backend environment (hash-verified lock)
+        working-directory: backend
+        run: |
+          uv venv --python "${PYTHON_VERSION}" .venv
+          if [ "$RUNNER_OS" = "Windows" ]; then BIN=.venv/Scripts; else BIN=.venv/bin; fi
+          echo "BIN=$PWD/$BIN" >> "$GITHUB_ENV"
+          VIRTUAL_ENV=.venv uv pip install --require-hashes -r requirements-dev.lock
+          VIRTUAL_ENV=.venv uv pip install --no-deps -e .
+
+      - name: SQLite capabilities (FTS5 / JSON)
+        working-directory: backend
+        run: |
+          "$BIN/python" -c "from app.core.runtime_info import probe_sqlite as p; c=p(); print(c); assert c.fts5 and c.json"
+
+      - name: Ruff
+        working-directory: backend
+        run: |
+          "$BIN/ruff" check app tests ../scripts
+          "$BIN/ruff" format --check app tests ../scripts
+
+      - name: Mypy
+        working-directory: backend
+        run: '"$BIN/mypy"'
+
+      - name: Import contracts
+        working-directory: backend
+        run: '"$BIN/lint-imports" --no-cache'
+
+      - name: Frontend dependencies
+        run: npm ci
+
+      - name: Backend tests (network disabled)
+        working-directory: backend
+        run: '"$BIN/python" -m pytest --cov=app --cov-report=term'
+
+      - name: OpenAPI contract drift
+        run: '"$BIN/python" scripts/export_openapi.py --check'
+
+      - name: Generated API client is up to date
+        if: runner.os == 'Linux'
+        run: |
+          npm run contracts:gen
+          git diff --exit-code -- apps/web/src/api/generated
+
+      - name: Frontend lint / types / tests
+        run: |
+          npm run lint
+          npm run typecheck
+          npm run test
+          npm run format:check -w apps/web
+
+      - name: Frontend build
+        run: npm run build
+
+      - name: Offline dist check
+        run: '"$BIN/python" scripts/check_offline_dist.py apps/web/dist'
+
+      - name: License gate (runtime dependencies)
+        if: runner.os == 'Linux'
+        run: '"$BIN/python" scripts/check_licenses.py'

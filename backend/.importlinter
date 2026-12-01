@@ -1,0 +1,71 @@
+# Architecture contracts (ARCHITECTURE.md §4, ADR-001). Run: lint-imports
+[importlinter]
+root_package = app
+include_external_packages = True
+
+[importlinter:contract:layers]
+name = Layers: api > application > domain
+type = layers
+layers =
+    app.api
+    app.application
+    app.domain
+
+[importlinter:contract:domain-purity]
+name = Domain is pure Python (no frameworks, no IO libraries, no outer layers)
+type = forbidden
+source_modules =
+    app.domain
+forbidden_modules =
+    fastapi
+    starlette
+    uvicorn
+    pydantic
+    pydantic_settings
+    sqlalchemy
+    alembic
+    openpyxl
+    lxml
+    defusedxml
+    xlsxwriter
+    python_calamine
+    xlrd
+    pandas
+    numpy
+    rapidfuzz
+    structlog
+    orjson
+    app.api
+    app.application
+    app.infrastructure
+    app.workers
+    app.security
+    app.core
+
+[importlinter:contract:application-no-web]
+name = Application layer does not depend on the web framework or on infrastructure
+type = forbidden
+source_modules =
+    app.application
+forbidden_modules =
+    fastapi
+    starlette
+    uvicorn
+    app.api
+    app.infrastructure
+
+[importlinter:contract:api-no-infrastructure]
+name = API does not import infrastructure directly (only via app.core composition root)
+type = forbidden
+source_modules =
+    app.api
+forbidden_modules =
+    app.infrastructure
+allow_indirect_imports = True
+
+[importlinter:contract:infrastructure-independence]
+name = Excel and matching adapters are independent
+type = independence
+modules =
+    app.infrastructure.excel
+    app.infrastructure.matching

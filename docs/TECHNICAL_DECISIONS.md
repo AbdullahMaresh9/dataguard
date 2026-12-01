@@ -1,0 +1,528 @@
+# DataGuard Excel — Technical Decisions (ADR Log)
+
+| البند | القيمة |
+|---|---|
+| المرحلة | Phase 0 — Engineering Foundation |
+| الحالة | **مقترح — بانتظار الاعتماد** (Proposed, pending approval) |
+| تاريخ التحقق من الإصدارات | 2026-12-01 (من سجلات PyPI وnpm وcrates.io مباشرةً) |
+| المراجع | `uploads/SRS.txt` (SRS v1.0) — `uploads/DataGuard Excel MASTER ENGINEERING BUILD PROMPT.txt` |
+
+> **قاعدة التوثيق:** كل قرار يُصنَّف بمستوى الدليل:
+> - **[V-SPIKE]** تم التحقق منه بتجربة فعلية في Phase 0 (`spikes/phase0/out/spike_results.txt`).
+> - **[V-REG]** تم التحقق منه من بيانات السجل الرسمي (PyPI / npm / crates.io) أو من الحزمة نفسها.
+> - **[V-DOC]** مستند إلى الوثائق الرسمية للمكتبة (تمت قراءتها في Phase 0).
+> - **[ASSUMED]** افتراض هندسي لم يُختبر بعد ويجب التحقق منه في المرحلة المذكورة.
+
+---
+
+## فهرس القرارات
+
+| ADR | العنوان | الحالة | الدليل |
+|---|---|---|---|
+| 001 | Modular Monolith + Layered/Clean Architecture مع فرض حدود الطبقات آلياً | Proposed | — |
+| 002 | بيئة التشغيل: Python 3.13.x و Node.js 24 LTS | Proposed | V-REG |
+| 003 | التخزين: `catalog.db` + قاعدة SQLite مستقلة لكل Workspace | Proposed | — |
+| 004 | خزنة الأصول غير القابلة للتعديل (Immutable Original Vault) | Proposed | V-SPIKE (جزئي) |
+| 005 | نسخ عمل بإصدارات + Commit ذري عبر تبديل المؤشرات (Pointer Swap) | Proposed | — |
+| 006 | Record Store داخل SQLite كنموذج التحرير، مع Record UID ثابت | Proposed | — |
+| 007 | **Surgical OOXML Patch Writer** كمسار الحفظ الأساسي — منع حفظ مصنفات المستخدم عبر openpyxl | Proposed | **V-SPIKE** |
+| 008 | العمليات الهيكلية (حذف/نقل صف) عبر Reference Shifter خاص ومقيَّد بتقييم المخاطر | Proposed | **V-SPIKE** |
+| 009 | الاستيراد المتدفق (Streaming) عبر lxml iterparse ومنع التحميل الكامل للملفات الكبيرة | Proposed | **V-SPIKE** |
+| 010 | سياسة الصيغ: حفظ التعبيرات، لا إعادة حساب، علامة `fullCalcOnLoad`، تمييز القيم المخزنة القديمة | Proposed | **V-SPIKE** |
+| 011 | كتابة النصوص المعدلة كـ `inlineStr` | Proposed (مشروط) | V-SPIKE + ASSUMED |
+| 012 | XLS قراءة فقط، XLSM عبر Patch Writer دون لمس VBA، XLSB/ODS/Strict خارج النطاق | Proposed | V-REG |
+| 013 | CSV: ترقيع على مستوى الأسطر يحافظ على البايتات الأصلية | Proposed | ASSUMED |
+| 014 | الشبكة: AG Grid Community (Infinite Row Model) خلف `GridAdapter` | Proposed | **V-REG** (فحص الحزمة) |
+| 015 | المهام الطويلة: Job Runner داخلي + Polling | Proposed | — |
+| 016 | عقود API: REST `/api/v1` + Problem Details + توليد الأنواع من OpenAPI | Proposed | V-REG |
+| 017 | الأمن المحلي: Loopback، فحص Host/Origin، Token لكل تشغيل، CSP | Proposed | — |
+| 018 | Desktop: Tauri 2 + PyInstaller onedir + Job Object + WebView2 Offline Installer | Proposed | V-DOC + V-REG |
+| 019 | التطبيع العربي: تنفيذ داخلي (رفض PyArabic لأن ترخيصها GPL) | Proposed | V-REG |
+| 020 | نموذج حساب درجة المطابقة (Coverage-aware Weighted Score) | Proposed | — |
+| 021 | تجميع التكرارات: أزواج + مكونات مترابطة مع فحص التماسك، دون دمج تلقائي | Proposed | — |
+| 022 | سجل التدقيق Append-only بسلسلة Hash، منفصل عن سجلات التشغيل | Proposed | — |
+| 023 | التقارير: XlsxWriter للمصنفات الجديدة، CSV، PDF عبر طباعة HTML | Proposed | V-REG |
+| 024 | TypeScript 6.0.x بدلاً من 7.x | Proposed | **V-REG** |
+| 025 | Pandas 3.x محصورة في التحليل، لا تُستخدم لكتابة المصنفات | Proposed | V-REG |
+| 026 | Alembic ببيئتي ترحيل (catalog/workspace) و batch mode | Proposed | — |
+| 027 | i18n: i18next، العربية افتراضياً، رسائل الخادم بمفاتيح | Proposed | V-REG |
+| 028 | الخطوط محلية عبر Fontsource (OFL-1.1) | Proposed | V-REG |
+| 029 | أداة تجميع Python: PyInstaller (رفض Nuitka حسب بيانات الترخيص الحالية) | Proposed | V-REG |
+| 030 | نموذج Undo/Redo: تاريخ خطي على مستوى العملية + عمليات تعويضية بعد الـ Commit | Proposed | — |
+| 031 | توليد عميل API بـ `@hey-api/openapi-ts` بدلاً من `openapi-typescript` | Proposed | **V-REG** |
+
+---
+
+## ADR-001 — Modular Monolith + Layered Architecture
+
+**السياق:** الوثيقة تشترط Modular Monolith بأربع طبقات، وأن لا يعتمد الـ Domain على FastAPI/React/OpenPyXL/SQLite.
+
+**القرار:**
+- Backend واحد (عملية واحدة) مقسّم إلى وحدات أعمال (Bounded Modules): `workspace`, `inspection`, `grid`, `cleaning`, `validation`, `matching`, `duplicates`, `reconciliation`, `operations`, `transactions`, `preservation`, `export`, `reporting`, `audit`.
+- الطبقات: `api` → `application` → `domain` ← `infrastructure` (الـ Infrastructure تنفذ واجهات Ports المعرّفة في الـ Domain).
+- **فرض الحدود آلياً** باستخدام `import-linter` (BSD-2-Clause) بعقود من نوع *layers* و *forbidden*: يمنع `app.domain` من استيراد `fastapi`, `sqlalchemy`, `openpyxl`, `lxml`, `pandas`, `app.infrastructure`, `app.api`. يُشغَّل في CI كاختبار فاشل عند المخالفة.
+- حقن الاعتماديات: Composition Root واحد في `app/core/container.py` (حقن يدوي عبر Factories + `Depends` في طبقة API فقط). لا مكتبة DI خارجية في V1.
+
+**البدائل المرفوضة:** Microservices (تعقيد تشغيلي بلا فائدة محلياً)؛ Monolith بلا حدود (يخالف الاشتراط ويضعف الاختبار).
+
+---
+
+## ADR-002 — بيئة التشغيل: Python 3.13.x و Node.js 24 LTS
+
+**الأدلة [V-REG]:**
+- جميع حزم Backend المختارة تشترط `requires_python >= 3.11` (fastapi 0.165.0، SQLAlchemy 2.1.9، pandas 3.1.2، RapidFuzz 3.14.6، uvicorn 0.55.0…).
+- تتوفر عجلات `cp313-win_amd64` لكل الحزم ذات الامتدادات الأصلية: rapidfuzz، lxml، pydantic-core، orjson، python-calamine، pandas، numpy، greenlet، SQLAlchemy (تم الفحص من PyPI).
+- PyInstaller 6.22.3 يدعم `>=3.8,<3.16`.
+- **تعارض مكتشف:** بيئة Phase 0 تحتوي **Node v20.20.2**، بينما: `vitest 5.1.2` يتطلب `^22.12 || ^24 || >=26`، `jsdom 31` يتطلب `^22.22.2 || ^24.15 || >=26`، `react-router 8.5.3` و `i18next 27` يتطلبان `>=22`. أما `vite 8.4.0` فيقبل `^20.19 || >=22.12`.
+
+**القرار:** Python **3.13.x** (64-bit) للخادم، و **Node.js 24 LTS** لأدوات البناء والاختبار فقط (Node لا يُشحن مع التطبيق). يُثبَّت الإصدار عبر `.python-version` و `.nvmrc` و `engines` في `package.json`.
+
+**ملاحظة:** Python free-threaded (3.13t) غير مستخدم — لا توجد عجلات `cp313t` لمعظم الحزم [V-REG].
+
+---
+
+## ADR-003 — التخزين: catalog.db + قاعدة لكل Workspace
+
+**القرار:**
+- `data/database/catalog.db`: سجل مساحات العمل، إعدادات التطبيق، قوالب الملفات الشخصية العامة.
+- `data/workspaces/<workspace_id>/workspace.db`: كل كيانات المساحة (الملفات، الأوراق، السجلات، القضايا، الملفات الشخصية، العمليات، التدقيق، التصدير…).
+- إعدادات SQLite: `journal_mode=WAL`، `foreign_keys=ON` لكل اتصال، `synchronous=FULL`، `busy_timeout=5000`.
+- مبدأ **Single Writer**: كل الكتابات تمر عبر قائمة كتابة متسلسلة (Write Queue) لكل Workspace لتجنب `database is locked`.
+- لا تُخزَّن ملفات المصنفات داخل SQLite (اشتراط صريح)؛ تُخزَّن كملفات مع SHA-256 في القاعدة.
+
+**المبررات:** عزل كامل لكل مساحة (نسخ احتياطي/حذف/نقل)، سلامة المراجع (FK) داخل المساحة، تقليل حجم القاعدة الواحدة، تفادي قيود FK عبر قواعد `ATTACH`.
+
+**المقايضة:** لا توجد مفاتيح أجنبية بين `catalog.db` و `workspace.db` — تُفحص الاتساقية برمجياً عند الفتح.
+
+---
+
+## ADR-004 — خزنة الأصول غير القابلة للتعديل
+
+**القرار:**
+- عند الاستيراد يُنسخ الملف (Streaming copy) إلى `data/workspaces/<id>/vault/originals/<sha256>.<ext>`، ويُحسب SHA-256 أثناء النسخ، ثم يُعاد حسابه من النسخة ويُقارن (Copy verification).
+- تُضبط النسخة كـ Read-only على مستوى نظام الملفات.
+- **الملف الأصلي في موقع المستخدم لا يُفتح أبداً للكتابة** (يُفتح بوضع `rb` فقط). يُسجل الـ Hash الأصلي ويُعاد فحصه في اختبار TEST A.
+- الملفات المتطابقة (نفس Hash) داخل المساحة تُكتشف وتُعرض للمستخدم (FR-01).
+
+**الدليل [V-SPIKE جزئي]:** تجربة الترقيع أثبتت أن Hash الملف المصدر بقي ثابتاً بعد إنتاج نسخة معدلة (`source hash unchanged`).
+
+---
+
+## ADR-005 — نسخ عمل بإصدارات + Commit ذري عبر تبديل المؤشرات
+
+**المشكلة:** المعاملات متعددة الملفات (TEST G) لا يمكن جعلها ذرية عبر استبدال ملفات في مكانها (لا توجد ذرية عبر عدة `rename`).
+
+**القرار:**
+- كل ملف مصدر له **Working Copy** عبارة عن سلسلة **إصدارات غير قابلة للتعديل** `vault/versions/<file_id>/v000N.xlsx`.
+- جدول `working_copies` يحتوي `current_version_id` (مؤشر).
+- بروتوكول الـ Commit (يُفصَّل في `ARCHITECTURE.md §8`):
+  1. **Prepare:** توليد كل ملف جديد في `staging/`، ثم التحقق منه (إعادة القراءة + مقارنة Manifest + فحص الفروقات المتوقعة).
+  2. **Journal:** تسجيل `commit_transactions(state='prepared')` مع قائمة الملفات المرحلية.
+  3. **Commit:** نقل الملفات المرحلية إلى `versions/` (rename داخل نفس القرص)، ثم **معاملة SQLite واحدة** تحدّث مؤشرات كل الملفات + حالة العملية + سجل التدقيق.
+  4. **Recovery:** عند الإقلاع، أي معاملة بحالة `prepared`/`preparing` تُلغى وتُحذف ملفاتها المرحلية؛ المؤشرات القديمة تبقى صالحة.
+- النتيجة: الملفان إما يتقدمان معاً أو لا يتقدم أي منهما — لأن نقطة الالتزام الوحيدة هي معاملة SQLite.
+
+---
+
+## ADR-006 — Record Store داخل SQLite + Record UID ثابت
+
+**القرار:**
+- عند الاستيراد تُستخرج بيانات كل ورقة إلى جدول `records` (صف لكل سجل) مع:
+  - `uid` (ULID) ثابت طوال عمر السجل،
+  - `origin_row` (رقم الصف في الأصل — لا يتغير)،
+  - `current_row` (رقم الصف في نسخة العمل الحالية — يُعاد حسابه بعد العمليات الهيكلية)،
+  - `original_values` و `current_values` (JSON مُرمّز بأنواع، انظر `API_CONTRACTS.md §3`).
+- الشبكة والتحقق والمطابقة تقرأ من الـ Record Store وليس من ملف Excel مباشرة.
+- ملف Excel يُحدَّث فقط عند الـ **Checkpoint/Commit** عبر Preservation Engine (ADR-007) بتطبيق عناصر العمليات المعلقة.
+
+**المبررات:** أداء الشبكة (صفحات من SQLite)، تتبع دقيق (old/new لكل خلية)، Undo سريع قبل الحفظ، تحديد موقع أي قضية بثبات.
+
+---
+
+## ADR-007 — Surgical OOXML Patch Writer كمسار الحفظ الأساسي
+
+**الدليل [V-SPIKE] — تجربة `roundtrip_openpyxl.py` (openpyxl 3.1.5) على ملف اختبار غني بالخصائص، تحميل ثم حفظ بلا أي تعديل:**
+- تم حذف امتدادات `x14` بالكامل: **25 → 0** (Data Bar 2010، Sparklines **4 → 0**) مع تحذيرات صريحة من openpyxl: *"Conditional Formatting extension is not supported and will be removed"*، *"Sparkline Group extension is not supported and will be removed"*.
+- **القيم المخزنة للصيغ اختفت**: `F2` cached value بعد الحفظ = `None` (الصيغة نفسها بقيت `=D2*2`).
+- أُعيد كتابة **21 جزءاً من أصل 23** (فقط جزءان بقيا متطابقين بايتياً)، وتمت إعادة هيكلة التعليقات وحذف `sharedStrings.xml` وتحويل النصوص إلى inline.
+
+**الدليل [V-SPIKE] — تجربة `surgical_patch.py`:** تعديل خليتين (نص + رقم منسق) مع نسخ كل الأجزاء الأخرى كما هي:
+- تغيّر **جزء واحد فقط** (`xl/worksheets/sheet1.xml`) من 23، والباقي متطابق بايتياً.
+- داخل الجزء المعدل: الخلايا المختلفة هي **فقط** `B3` و `D3`؛ كل العناصر خارج `sheetData` متطابقة.
+- فهرس النمط محفوظ (`D3: s=3 → s=3`) وتنسيق الرقم `#,##0.00` محفوظ؛ الصيغ بقيت صيغاً.
+- الملف الناتج يُفتح بـ openpyxl بنجاح. **لم يتم التحقق من فتحه في Microsoft Excel** (غير متاح في البيئة).
+
+**القرار:**
+- **لا يُستخدم openpyxl لحفظ مصنفات المستخدم** (XLSX/XLSM) في أي مسار افتراضي.
+- مسار الحفظ الأساسي `SurgicalPatchWriter` (lxml): يعيد كتابة أجزاء الـ Worksheet المتأثرة فقط (وعند الحاجة `workbook.xml` لعلامة `calcPr`، و `[Content_Types].xml`/العلاقات عند حذف `calcChain.xml`)، وينسخ كل ما عداها بايت-ببايت بنفس ترتيب ونوع الضغط.
+- openpyxl يُستخدم في: (1) فحص مساعد/تحقق متقاطع للقراءة، (2) اختبارات المقارنة. لا يُستخدم للكتابة إلا عند إنشاء مصنف **جديد** لا يمثل ملف المستخدم (وحتى هذا مُسند إلى XlsxWriter — ADR-023).
+- كل كتابة يتبعها **Post-write Verification** (ADR-010 و `EXCEL_PRESERVATION.md §6`).
+
+**المخاطر:** (R-01) يجب إثبات قبول Excel للملفات المرقعة دون "Repair" عبر اختبار يدوي على Excel 365/Windows في Phase 3 و Phase 10.
+
+---
+
+## ADR-008 — العمليات الهيكلية عبر Reference Shifter مقيَّد
+
+**الدليل [V-SPIKE] — تجربة `structural_ops_openpyxl.py`:** بعد `delete_rows(2)` في openpyxl:
+- الصيغة `=SUM(A1:A6)` بقيت كما هي (المتوقع `=SUM(A1:A5)`)، و `=A5*2` لم تُزح.
+- النطاقات المدمجة، Data Validation، Conditional Formatting، و Defined Names **لم تُحدَّث** (`D5:E5`، `F5:F6`، `G5:G6`، `Sheet!$A$5`).
+- النتيجة: استخدام `insert_rows/delete_rows` في openpyxl **يُفسد المراجع بصمت** ← مرفوض.
+
+**القرار:**
+- تنفيذ `StructuralPatchWriter` + `ReferenceShifter` داخلي يعمل على XML ويزيح: الصفوف (`<row r>` و `<c r>`)، `dimension`، `mergeCells`، `conditionalFormatting@sqref`، `dataValidation@sqref`، `autoFilter@ref`، `hyperlinks`، مراجع `tables/*.xml`، `definedNames`، الصيغ في **كل الأوراق** (باستخدام Tokenizer للصيغ — `openpyxl.formula.tokenizer` كأداة تحليل فقط، أو Tokenizer داخلي)، و Shared Formulas.
+- **Gate إلزامي:** تُمنع العملية الهيكلية إذا احتوت الورقة/المصنف على عناصر خارج قائمة الإزاحة المدعومة والمختبرة (مثل: Drawings مرتبطة بخلايا في النطاق المزاح، تعليقات VML، Pivot Caches تشير للورقة، Charts تشير للنطاق، Slicers، Sparklines، External Links، Array/Dynamic Array formulas في النطاق، x14 extensions تحتوي مراجع). يُعرض للمستخدم سبب المنع وبدائل آمنة (مثل: "تفريغ محتوى الصف ووسمه" أو "تصدير مصنف منفصل").
+- **نطاق V1:** حذف صف، إدراج صف في نهاية منطقة البيانات (Append) مع توسيع Excel Table إن وجدت، النقل = (Append في الهدف + حذف من المصدر) داخل معاملة واحدة. الإدراج في منتصف البيانات يُفعَّل فقط بعد نجاح اختبارات الإزاحة.
+
+---
+
+## ADR-009 — الاستيراد المتدفق ومنع التحميل الكامل
+
+**الدليل [V-SPIKE] — `perf_indicative.py` و `full_load_memory.py` (بيئة 2 vCPU / 1.9 GB — ليست الجهاز المرجعي):** ملف 100,000 صف × 10 أعمدة (6.9 MB):
+
+| الطريقة | الزمن | ذروة الذاكرة RSS |
+|---|---:|---:|
+| openpyxl `read_only=True` | 7.85–9.02 s | 56 MB |
+| lxml `iterparse` (مع sharedStrings) | 3.16–3.29 s | 20–25 MB |
+| openpyxl تحميل كامل | 12.38–12.73 s | **454 MB** |
+
+**القرار:**
+- القراءة الأساسية للخلايا عبر `lxml.etree.iterparse` على أجزاء الأوراق مع تنظيف العناصر المعالجة (ذاكرة ثابتة تقريباً).
+- استخراج البنية (Manifest) بتحليل الأجزاء غير البيانية مباشرة (workbook.xml، styles.xml، rels، tables…) مع تخطي `sheetData`.
+- **يُمنع** التحميل الكامل بـ openpyxl للملفات فوق حد قابل للضبط (افتراضي مقترح: 20 MB حجم مضغوط أو 2 مليون خلية)؛ تحت الحد يُسمح به للتحقق المتقاطع في الاختبارات فقط.
+- تقدير خطي (غير مُتحقق): 500 ألف صف بتحميل كامل ≈ 2.2 GB — غير مقبول.
+
+---
+
+## ADR-010 — سياسة الصيغ وإعادة الحساب
+
+**الدليل [V-SPIKE]:** بعد تعديل `D3` من 250 إلى 260 بالترقيع، بقيت القيمة المخزنة لـ `F3 (=D3*2)` = **500.0** (قديمة؛ الصحيح 520 بعد الحساب).
+
+**القرار:**
+- لا يوجد محرك حساب معتمد ← **لا ندّعي إعادة الحساب**.
+- تُحفظ تعبيرات الصيغ حرفياً. لا تُستبدل صيغة بقيمتها المخزنة إطلاقاً (TEST I).
+- عند أي تعديل في مصنف يحتوي صيغاً: يُضبط `<calcPr fullCalcOnLoad="1"/>` في `workbook.xml` ليعيد Excel الحساب عند الفتح.
+- في الواجهة: الخلايا التي تحتوي صيغاً في مصنف عُدِّل تُوسم بـ "قيمة مخزنة قد تكون قديمة" (Stale cached value) مع عرض الصيغة.
+- عند تحويل خلية صيغة إلى قيمة أو حذف صف يحتوي صيغاً: يُحذف `xl/calcChain.xml` مع علاقته و Override نوع المحتوى (Excel يعيد بناءه). [ASSUMED — يُتحقق في Phase 10 على Excel].
+- تعديل خلية تنتمي إلى Shared Formula رئيسية أو Array/Dynamic Array (`t="array"`, `cm=`) يُمنع في V1 مع شرح.
+
+---
+
+## ADR-011 — كتابة النصوص المعدلة كـ inlineStr (مشروط)
+
+**القرار:** النصوص الجديدة تُكتب كـ `t="inlineStr"` داخل الخلية، فلا يُلمس `sharedStrings.xml` (يبقى متطابقاً بايتياً).
+**الدليل:** openpyxl يقرأ الناتج بشكل صحيح [V-SPIKE]. **غير مُتحقق** من سلوك Excel (يُفترض أنه يقبل inlineStr لأنه جزء من ECMA-376، لكن يجب الإثبات) [ASSUMED].
+**البديل الاحتياطي:** إلحاق النص بنهاية `sharedStrings.xml` وتحديث `count/uniqueCount` (تعديل جزء إضافي واحد). يُفعَّل إن فشل اختبار Excel اليدوي.
+**تحذير:** خلية Rich Text (Runs متعددة) تفقد تنسيق الأجزاء عند التعديل ← يُعرض تحذير ويُطلب تأكيد.
+
+---
+
+## ADR-012 — مسارات الصيغ المختلفة
+
+| الصيغة | V1 | القراءة | الكتابة | ملاحظات |
+|---|---|---|---|---|
+| XLSX | مدعوم | lxml (+openpyxl تحقق) | SurgicalPatchWriter | المسار الأساسي |
+| CSV | مدعوم | csv + charset-normalizer | CSV line patcher (ADR-013) | لا توجد تنسيقات للحفاظ عليها |
+| XLSM | محوّل توافق | مثل XLSX | SurgicalPatchWriter؛ `vbaProject.bin` يُنسخ بايتياً؛ الامتداد ونوع المحتوى يبقيان macro-enabled | **لا تنفيذ للماكرو إطلاقاً**؛ لا يوجد في المنظومة أي مكون قادر على تنفيذه |
+| XLS | محوّل قراءة فقط | python-calamine 0.10.0 (MIT) أساسي، xlrd 2.0.2 (BSD) احتياطي | **لا كتابة فوق XLS**؛ التصدير إلى XLSX جديد مع تحذير صريح بفقدان التنسيق | |
+| XLSB، ODS، Strict OOXML، ملفات مشفرة | خارج V1 | كشف ومنع برسالة واضحة | — | يمكن لاحقاً قراءة XLSB/ODS عبر calamine |
+
+---
+
+## ADR-013 — CSV: ترقيع يحافظ على البايتات
+
+**القرار:** كشف الترميز (UTF-8/UTF-8-BOM/UTF-16/Windows-1256) عبر `charset-normalizer` مع تأكيد المستخدم عند انخفاض الثقة، وكشف الفاصل والاقتباس ونهايات الأسطر. كل القيم تُقرأ **كنصوص** (لا استنتاج أنواع → لا ضياع للأصفار البادئة). عند الحفظ: الأسطر غير المعدلة تُنسخ ببايتاتها الأصلية، والأسطر المعدلة فقط يُعاد ترميزها بنفس الإعدادات المكتشفة. [ASSUMED — يُختبر في Phase 3].
+**حالة خاصة:** CSV يحتوي حقولاً متعددة الأسطر داخل اقتباس — يُحلل كسجل منطقي واحد ويُحتفظ بخريطة (byte offset ↔ record).
+
+---
+
+## ADR-014 — الشبكة: AG Grid Community خلف GridAdapter
+
+**الأدلة [V-REG]** — فحص الحزمة `ag-grid-community@36.3.0` مباشرة:
+- الترخيص **MIT** (`LICENSE.txt`: *Copyright (c) 2015-2026 AG GRID LTD*).
+- `InfiniteRowModelModule` و `UndoRedoEditModule` **موجودان** في الحزمة المجانية.
+- `enableRtl?: boolean` موجود في `GridOptions`.
+- `ClipboardModule`، `CellSelectionModule` (تحديد النطاقات)، `ContextMenuModule`، `FindModule` **غير موجودة** في Community (أمثلة الوثائق الرسمية تستوردها من `ag-grid-enterprise`).
+- حجم `dist` ≈ 7.7 MB (يُضمَّن محلياً — لا CDN).
+
+**مقارنة البدائل:**
+
+| المكتبة | الإصدار | الترخيص | RTL | Virtualization | ملاحظات القرار |
+|---|---|---|---|---|---|
+| **AG Grid Community** | 36.3.0 | MIT | نعم (`enableRtl`) | صفوف وأعمدة | **مختار**؛ ميزات Enterprise محظورة |
+| react-data-grid | 7.0.0-beta.64 | MIT | نعم (`direction`) [V-DOC سابق، يُعاد التحقق] | نعم | **احتياطي**؛ لا يزال Beta |
+| Glide Data Grid | 6.0.3 | MIT | غير مؤكد [ASSUMED: ضعيف] | Canvas | إمكانية الوصول أضعف؛ RTL غير مؤكد |
+| Handsontable | 19.0.0 | `SEE LICENSE IN LICENSE.txt` (تجاري) | نعم | نعم | **مرفوض** — ترخيص تجاري |
+| Univer | 1.6.2 | Apache-2.0 | — | — | محرك جداول كامل بنموذج خاص؛ يكرر منطق الخادم؛ ثقيل |
+| Fortune-sheet / x-data-spreadsheet | 1.0.4 / 1.1.9 | MIT | — | يحمّل كل البيانات بالذاكرة | مرفوض للبيانات الكبيرة |
+| TanStack Table + Virtual | 9.3.1 / 3.14.31 | MIT | يدوي | يدوي | خيار "بناء ذاتي" إذا فشل الخياران أعلاه |
+
+**القرار:**
+- AG Grid Community بنموذج **Infinite Row Model** — الصفوف تُجلب على كتل من FastAPI (`API_CONTRACTS.md §6`)، الترتيب والتصفية تُنفذ في الخادم.
+- واجهة `GridAdapter` في `apps/web/src/features/grid/adapter/` تعزل المكتبة (لتبديلها دون تغيير الميزات).
+- الميزات غير المتاحة في Community تُبنى داخلياً: قائمة سياق (shadcn `ContextMenu`)، بحث (عبر API + تنقل)، نسخ خلية واحدة/صف (Clipboard API للمتصفح)، الانتقال إلى عنوان خلية.
+- **يُمنع** استيراد `ag-grid-enterprise` بقاعدة ESLint (`no-restricted-imports`) وفحص في CI.
+- Undo/Redo **لا يعتمد** على `UndoRedoEditModule` كمصدر حقيقة؛ المصدر هو سجل العمليات في الخادم (ADR-030). يمكن استخدامه فقط كـ UX محلي قبل الإرسال — القرار: **عدم استخدامه** لتجنب ازدواج الحالة.
+
+**تحقق مطلوب (Phase 4 Spike):** RTL + Infinite Row Model + تحرير خلية + تثبيت رأس + تنقل لوحة مفاتيح، على 500 ألف صف.
+
+---
+
+## ADR-015 — المهام الطويلة: Job Runner داخلي + Polling
+
+**القرار:**
+- جدول `jobs` في `workspace.db` يحفظ الحالة والتقدم والمرحلة والنتيجة.
+- Job Runner داخلي (ThreadPoolExecutor بعدد عمّال محدود) — المهام الثقيلة CPU في RapidFuzz (`process.cdist(workers=-1)`) تعمل بخيوط C++ وتُحرر الـ GIL. [V-SPIKE: cdist 5,000×5,000 = 25 مليون زوج في ~2 ثانية على 2 vCPU].
+- لا `multiprocessing` في V1 (يعقّد PyInstaller وتعدد كتّاب SQLite).
+- التقدم يُعرض بـ **Polling** (`GET /api/v1/jobs/{id}`) عبر TanStack Query `refetchInterval` (500–1000ms). WebSocket مؤجل (لا يمكن إرسال Header مصادقة في WebSocket من المتصفح، ويضيف تعقيداً بلا حاجة).
+- الإلغاء تعاوني (Cancellation Token يُفحص بين الدُفعات) ومسموح فقط للمهام التحليلية أو مرحلة Prepare؛ مرحلة Commit **غير قابلة للإلغاء** (`cancellable=false`).
+- عند الإقلاع: مهام بحالة `running` تتحول إلى `interrupted` ويُعرض للمستخدم خيار الإعادة.
+
+---
+
+## ADR-016 — عقود API
+
+**القرار:** REST مُصدَّر بـ `/api/v1`، JSON بأسماء camelCase (Pydantic `alias_generator=to_camel`)، أخطاء بصيغة RFC 9457 `application/problem+json` مع `code` ثابت و `messageKey` للترجمة. الـ OpenAPI المولّد من FastAPI هو **مصدر الحقيقة**؛ يُولَّد عميل TypeScript إلى `shared/contracts/` ويُفحص الانحراف في CI. التفاصيل في `API_CONTRACTS.md`.
+
+---
+
+## ADR-017 — الأمن المحلي
+
+**القرار:**
+1. الربط على `127.0.0.1` فقط (ليس `0.0.0.0` ولا `localhost` الذي قد يحل إلى IPv6/شبكة). منفذ عشوائي حر افتراضياً.
+2. **فحص Host header** (مسموح: `127.0.0.1:<port>` و `localhost:<port>`) — يحمي من DNS Rebinding.
+3. **فحص Origin** لكل طلب مغيّر للحالة؛ قائمة مسموحة صريحة (نفس الأصل في وضع Web؛ `http://tauri.localhost` / `tauri://localhost` في Desktop — يُتحقق من القيمة الدقيقة في Phase 12).
+4. **Token لكل تشغيل** (256-bit عشوائي): Web Mode — رابط إقلاع لمرة واحدة `/auth/bootstrap?otp=…` يضبط Cookie `HttpOnly; SameSite=Strict` + Header إضافي `X-DataGuard-CSRF` للطلبات المغيّرة. Desktop — الـ Token يُمرر من Rust للواجهة عبر Tauri Command ويُرسل كـ `Authorization: Bearer`.
+5. CSP صارمة: `default-src 'self'; connect-src 'self' http://127.0.0.1:*; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; frame-ancestors 'none'`.
+6. لا Telemetry، لا خطوط/سكربتات بعيدة، فحص بناء يرفض أي URL خارجي في `dist/` (باستثناء النصوص الوصفية المسموحة صراحة).
+7. حماية المسارات: الكتابة مسموحة فقط داخل جذور مصرح بها (`data/`, مجلدات تصدير مضبوطة، مسارات اختارها المستخدم من Dialog). تطبيع المسار ورفض `..` والروابط الرمزية الخارجة عن الجذر.
+8. نموذج التهديد خارج النطاق: برمجيات خبيثة تعمل بنفس حساب المستخدم (يمكنها قراءة الملفات مباشرة).
+
+---
+
+## ADR-018 — Desktop: Tauri 2
+
+**الأدلة:** [V-REG] `tauri` crate 2.13.0، `@tauri-apps/cli` 2.13.0، `tauri-plugin-dialog` 2.9.0، `tauri-plugin-single-instance` 2.5.5. [V-DOC] وثائق Tauri: وضع `downloadBootstrapper` (الافتراضي) **يتطلب إنترنت** لتثبيت WebView2، بينما `offlineInstaller` (~127MB) "Recommended for offline environments"، و `fixedVersion` (~180MB). الـ Sidecar عبر `bundle.externalBin` مع لاحقة Target Triple.
+
+**القرار:**
+- Backend يُجمَّع بـ **PyInstaller `--onedir`** ويُضمَّن كـ `bundle.resources`، ويُشغَّل من Rust (وليس من JavaScript) بمسار ثابت. سبب تفضيل onedir على onefile: لا فك ضغط إلى `%TEMP%` عند كل تشغيل (إقلاع أسرع، إنذارات مضاد فيروسات أقل). **[ASSUMED]** يُقاس في Phase 12؛ الاحتياطي: onefile كـ `externalBin`.
+- Rust يولّد Token ومنفذاً، يمرّرهما للخادم عبر متغيرات بيئة، ينتظر `GET /api/v1/system/health`، ثم يعرض النافذة.
+- العملية الابنة تُربط بـ **Windows Job Object** (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`) عبر crate `windows` (0.101.0) أو `win32job` (2.1.0) لضمان إنهاء الخادم حتى لو تعطل التطبيق.
+- `tauri-plugin-single-instance` لمنع تشغيلين على نفس البيانات.
+- Capabilities: `dialog:allow-open`, `dialog:allow-save`، والأوامر المخصصة فقط. **لا** `shell` ولا `fs` مكشوفة للواجهة.
+- مُثبّت **NSIS** مع `webviewInstallMode: offlineInstaller`.
+- **قيد:** البناء يجب أن يتم على Windows (PyInstaller لا يدعم Cross-compile). بيئة Phase 0 هي Linux دون Rust.
+
+---
+
+## ADR-019 — التطبيع العربي داخلياً
+
+**الدليل [V-REG]:** `PyArabic 0.6.15` ترخيصه **GPL** ← غير متوافق مع توزيع تطبيق مغلق المصدر محتمل. `arabic-reshaper` (MIT) و `python-bidi` (LGPL) مخصصان للعرض وليس للتطبيع.
+
+**القرار:** وحدة `app/domain/rules/text/arabic.py` نقية (بدون اعتماديات) تحتوي قواعد مستقلة قابلة للتفعيل منفردة. **فصل جوهري:**
+- **Matching Normalization**: تُطبق على نسخ مؤقتة لحساب المفاتيح والدرجات فقط، **لا تغير البيانات**.
+- **Cleaning Proposals**: تنتج اقتراحات (قيمة أصلية / مقترحة) تتطلب موافقة قبل أن تصبح عمليات.
+
+القواعد وقيمها الافتراضية في `SRS.md §FR-04`.
+
+---
+
+## ADR-020 — نموذج حساب درجة المطابقة
+
+لكل زوج (a, b) ولكل حقل i بوزن `wᵢ ≥ 0` ودرجة مقارنة `sᵢ ∈ [0,1]`:
+
+- `presentᵢ` = القيمتان غير فارغتين بعد التطبيع.
+- **Score** = Σ(present) wᵢ·sᵢ / Σ(present) wᵢ
+- **Coverage** = Σ(present) wᵢ / Σ(all) wᵢ
+- سياسة القيم الناقصة لكل حقل: `skip` (يُستبعد من البسط والمقام) أو `penalize` (يدخل المقام بدرجة 0).
+- **قيود التصنيف:**
+  - `Exact Match`: كل الحقول المقارنة `sᵢ = 1` **و** Coverage = 1 **و** كل الحقول الإلزامية حاضرة.
+  - أي تصنيف ≥ Medium يتطلب `Coverage ≥ minCoverage` (افتراضي 0.6) وحضور كل الحقول الإلزامية؛ وإلا يُخفَّض إلى `Low` مع سبب `INSUFFICIENT_EVIDENCE`.
+  - حقل بسياسة `conflict_if_different` (مثل الرقم الوطني) حاضر في الطرفين ومختلف ← `Conflicting Match` إذا كانت بقية الدرجة ≥ Medium، وإلا `No Match`.
+- الحدود الافتراضية (قابلة للضبط): High ≥ 90، Medium ≥ 75، Low ≥ 60، أقل = No Match.
+- **ضمان رياضي يُختبر بـ Hypothesis:** إضافة حقل فارغ لا يرفع الدرجة أبداً؛ إزالة بيانات لا ترفع التصنيف.
+- **Blocking:** مفاتيح لكل ملف شخصي (معرف مطبع، أول/آخر جزء من الاسم بعد التطبيع الهيكلي، Sorted Neighborhood) مع حد أقصى لحجم الكتلة وتحذير عند تجاوزه. لا مقارنة شاملة O(n²) إلا لمجموعات صغيرة (حد قابل للضبط).
+- كل مرشح يُخزَّن مع شرح لكل حقل (القيمتان المطبعتان، المقارن، الدرجة، الوزن، المساهمة).
+
+---
+
+## ADR-021 — تجميع التكرارات
+
+**القرار:** حساب الأزواج المرشحة ثم مكونات مترابطة (Union-Find). لتجنب "السلسلة" (A≈B، B≈C، لكن A≉C) يُحسب `minPairScore` لكل مجموعة؛ المجموعات ذات التماسك المنخفض توسم `low_cohesion` ويُقترح تقسيمها. **لا دمج ولا حذف تلقائي** — كل إجراء يتطلب قراراً صريحاً ومعاينة.
+
+---
+
+## ADR-022 — سجل التدقيق
+
+**القرار:** جدول `audit_logs` Append-only مفروض بـ Triggers (`BEFORE UPDATE/DELETE → RAISE(ABORT)`)، مع سلسلة Hash (`entry_hash = SHA-256(prev_hash ‖ canonical_json(entry))`) لكشف العبث. التراجع يُسجَّل كحدث جديد ولا يحذف سابقه. سجلات التشغيل (`data/logs/*.jsonl`) لا تحتوي قيم خلايا — فقط معرفات ومواقع. التصدير إلى CSV/XLSX.
+
+---
+
+## ADR-023 — التقارير
+
+**القرار:** مصنفات التقارير **الجديدة** تُكتب بـ **XlsxWriter 3.3.5 (BSD-2-Clause)** بوضع `constant_memory` ودعم `right_to_left()`. CSV عبر وحدة `csv`. **PDF في V1 = طباعة صفحة التقرير HTML** (`window.print()` في المتصفح/WebView2) لأن تشكيل العربية و BiDi في مكتبات PDF الخالصة بـ Python (ReportLab) يتطلب `arabic-reshaper` + `python-bidi` (LGPL) وجودة غير مضمونة، و WeasyPrint يتطلب مكتبات Pango أصلية ثقيلة على Windows. [ASSUMED: دعم الطباعة في WebView2 — يُتحقق في Phase 11/12].
+
+---
+
+## ADR-024 — TypeScript 6.0.x
+
+**الدليل [V-REG]:** أحدث TypeScript = 7.0.2، لكن `typescript-eslint 8.74.0` يعلن `peerDependencies.typescript: ">=4.8.4 <6.1.0"`.
+**القرار:** تثبيت **TypeScript 6.0.3**. إعادة التقييم عند صدور typescript-eslint يدعم 7.x.
+
+---
+
+## ADR-025 — Pandas 3.x محصورة
+
+**القرار:** Pandas 3.1.2 تُستخدم للتجميع والإحصاء والتقارير وتجهيز أعمدة المطابقة فقط. **ممنوع** `DataFrame.to_excel` أو `read_excel` في مسارات المصنفات (فحص آلي بـ import-linter/grep في CI). كل القراءات بأنواع صريحة (`dtype="string"`/`object`) لمنع تحويل المعرفات إلى أرقام. Pandas 3 غيّر نوع النصوص الافتراضي و Copy-on-Write — يُغطى باختبارات.
+
+---
+
+## ADR-026 — الترحيلات
+
+Alembic 1.20.1 ببيئتين: `migrations/catalog` و `migrations/workspace`. `render_as_batch=True` (قيود ALTER في SQLite). عند فتح مساحة عمل: نسخة احتياطية (SQLite Online Backup API) ← ترحيل إلى head ← `PRAGMA integrity_check` و `foreign_key_check`.
+
+---
+
+## ADR-027 — i18n
+
+i18next 27 + react-i18next 18 (MIT). العربية افتراضية و `dir="rtl"` على `<html>`. الخادم يعيد `messageKey` + `params` ولا يعيد نصوصاً مترجمة (يتيح الإنجليزية لاحقاً). Tailwind v4 بخصائص منطقية (`ms-*`, `pe-*`, `start-*`). shadcn/ui يدعم RTL رسمياً عبر `rtl: true` في `components.json` [V-DOC].
+
+---
+
+## ADR-028 — الخطوط
+
+`@fontsource/ibm-plex-sans-arabic` أو `@fontsource/noto-sans-arabic` 5.3.0 (OFL-1.1) مضمنة محلياً. خط أرقام/شيفرة أحادي المسافة للخلايا والمعرفات. لا Google Fonts.
+
+---
+
+## ADR-029 — PyInstaller
+
+**الدليل [V-REG]:** PyInstaller 6.22.3: *GPLv2-or-later with a special exception* (الاستثناء يسمح بتوزيع التطبيقات المجمعة بأي ترخيص). Nuitka 4.4: بيانات PyPI الحالية تُظهر **AGPLv3+** ← مرفوض حتى يُراجع قانونياً.
+
+---
+
+## ADR-030 — Undo/Redo
+
+**القرار:** التاريخ على مستوى **العملية المعتمدة** (Operation) لكل Workspace — خطي؛ عملية جديدة بعد Undo تُسقط فرع Redo.
+- قبل الـ Commit: Undo = عكس عناصر العملية في Record Store (من `old_value`) ووسمها `reverted`.
+- بعد الـ Commit: Undo = **عملية تعويضية** جديدة (`reverts_operation_id`) تُعتمد وتُحفظ مثل أي عملية، أو استعادة Checkpoint كاملة.
+- Undo العابر لعدة ملفات يتم كوحدة واحدة (نفس بروتوكول ADR-005).
+- التراجع لا يمس ملفات التصدير المنتهية (هي مخرجات مستقلة).
+
+---
+
+## ADR-031 — توليد عميل API
+
+**الدليل [V-REG]:** `openapi-typescript 7.13.0` يعلن `peer typescript ^5.x` (يتعارض مع ADR-024)، بينما `@hey-api/openapi-ts 0.99.0` (MIT) يقبل `>=5.5.3 || >=6.0.0`.
+**القرار:** `@hey-api/openapi-ts` مع تثبيت الإصدار بدقة (لأنه قبل 1.0). الكود المولد يُحفظ في المستودع ويُفحص انحرافه في CI.
+
+---
+
+## مصفوفة المكتبات (Library Matrix)
+
+> الإصدارات أدناه هي **أحدث إصدار مستقر في السجل بتاريخ 2026-12-01**. التثبيت الفعلي (Lockfiles) يتم في Phase 1 مع `pip-compile`/`uv lock` و `package-lock.json`. "متوافق" يعني توافق متطلبات الإصدار المعلنة فقط — لا يعني أنه اختُبر داخل المشروع.
+
+### Backend (Python 3.13)
+
+| المكتبة | الإصدار | الترخيص | الغرض | ملاحظات التوافق |
+|---|---|---|---|---|
+| fastapi | 0.165.0 | MIT | طبقة API | py>=3.11 |
+| uvicorn | 0.55.0 | BSD-3-Clause | خادم ASGI | بدون `--reload` في الإنتاج |
+| starlette | 1.10.0 | BSD-3-Clause | (اعتمادية FastAPI) | تثبيت عبر fastapi |
+| pydantic | 2.14.4 | MIT | المخططات والتحقق | |
+| pydantic-settings | 2.16.3 | MIT | الإعدادات | |
+| SQLAlchemy | 2.1.9 | MIT | ORM / Core | عجلة abi3 متاحة |
+| alembic | 1.20.1 | MIT | الترحيلات | batch mode |
+| openpyxl | 3.1.5 | MIT | قراءة مساعدة / تحقق متقاطع / Tokenizer | **ليس للكتابة فوق مصنفات المستخدم** |
+| lxml | 6.2.1 | BSD-3-Clause | تحليل وترقيع OOXML | `resolve_entities=False`, `no_network=True` |
+| defusedxml | 0.7.1 | PSF | حماية XML (يستخدمه openpyxl تلقائياً عند وجوده) | |
+| XlsxWriter | 3.3.5 | BSD-2-Clause | إنشاء مصنفات التقارير الجديدة | كتابة فقط |
+| python-calamine | 0.10.0 | MIT | قراءة XLS (وXLSB/ODS لاحقاً) | |
+| xlrd | 2.0.2 | BSD | قراءة XLS احتياطية | XLS فقط |
+| pandas | 3.1.2 | BSD-3-Clause | تحليل وتقارير | أنواع صريحة إلزامياً |
+| numpy | 2.5.5 | BSD-3-Clause | (اعتمادية) | |
+| RapidFuzz | 3.14.6 | MIT | التشابه النصي | `cdist(workers=-1)` |
+| charset-normalizer | 3.5.3 | MIT | كشف ترميز CSV | |
+| python-ulid | 4.2.0 | MIT | معرفات ULID | |
+| orjson | 3.13.0 | MPL-2.0 AND (Apache-2.0 OR MIT) | JSON سريع | MPL-2.0 متطلبات على ملفات المكتبة نفسها فقط |
+| structlog | 26.1.0 | MIT OR Apache-2.0 | سجلات منظمة | |
+| python-multipart | 0.0.34 | Apache-2.0 | رفع الملفات (Web) | |
+| psutil | 7.2.2 | BSD-3-Clause | قياس الذاكرة/الموارد | |
+| pyinstaller | 6.22.3 | GPLv2+ مع استثناء | تجميع Desktop | Windows فقط للبناء |
+
+### اختبارات وجودة (Python)
+
+| المكتبة | الإصدار | الترخيص |
+|---|---|---|
+| pytest | 9.2.0 | MIT |
+| pytest-asyncio | 1.5.0 | Apache-2.0 |
+| pytest-cov | 7.1.0 | MIT |
+| pytest-socket | 0.8.1 | MIT (منع الشبكة في الاختبارات) |
+| pytest-timeout | 2.4.0 | MIT |
+| pytest-benchmark | 5.3.1 | BSD-2-Clause |
+| hypothesis | 6.170.27 | MPL-2.0 (أداة تطوير فقط، لا تُشحن) |
+| schemathesis | 4.34.4 | MIT (اختبار عقود OpenAPI) |
+| httpx | 0.29.0 | BSD-3-Clause (TestClient) |
+| import-linter | 2.17 | BSD-2-Clause |
+| ruff | 0.17.6 | MIT |
+| mypy | 2.4.1 | MIT |
+
+### Frontend (Node 24 LTS للبناء)
+
+| المكتبة | الإصدار | الترخيص | ملاحظات |
+|---|---|---|---|
+| react / react-dom | 19.3.1 | MIT | |
+| typescript | **6.0.3** | Apache-2.0 | ADR-024 |
+| vite | 8.4.0 | MIT | node `^20.19 \|\| >=22.12` |
+| @vitejs/plugin-react | 6.3.0 | MIT | peer `vite ^8` |
+| tailwindcss / @tailwindcss/vite | 4.3.5 | MIT | |
+| shadcn (CLI) | 4.23.1 | MIT | يولد كوداً داخل المستودع |
+| radix-ui | 1.8.1 | MIT | |
+| class-variance-authority | 0.7.1 | Apache-2.0 | |
+| lucide-react | 1.84.0 | ISC | |
+| zustand | 5.1.0 | MIT | |
+| @tanstack/react-query | 5.108.4 | MIT | |
+| ag-grid-community / ag-grid-react | 36.3.0 | MIT | ADR-014 |
+| react-router | 8.5.3 | MIT | node >=22.22 للبناء |
+| i18next / react-i18next | 27.2.10 / 18.0.3 | MIT | node >=22 |
+| zod | 4.6.7 | MIT | تحقق النماذج |
+| react-hook-form | 7.92.0 | MIT | |
+| sonner | 2.0.8 | MIT | الإشعارات |
+| @fontsource/ibm-plex-sans-arabic | 5.3.0 | OFL-1.1 | |
+| @hey-api/openapi-ts | 0.99.0 | MIT | ADR-031 |
+
+### اختبارات Frontend
+
+| المكتبة | الإصدار | الترخيص | ملاحظات |
+|---|---|---|---|
+| vitest / @vitest/coverage-v8 | 5.1.2 | MIT | node >=22.12 |
+| @testing-library/react | 16.3.3 | MIT | |
+| jsdom | 31.0.1 | MIT | node >=22.22.2 |
+| @playwright/test | 1.65.1 | Apache-2.0 | |
+| @axe-core/playwright | 4.14.1 | MPL-2.0 | فحص إمكانية الوصول (أداة تطوير) |
+| eslint / typescript-eslint | 10.16.0 / 8.74.0 | MIT | peer TS <6.1 |
+| prettier | 3.10.1 | MIT | |
+
+### Desktop (Rust)
+
+| Crate / Package | الإصدار | الترخيص |
+|---|---|---|
+| tauri | 2.13.0 | Apache-2.0 OR MIT |
+| tauri-build | 2.8.0 | Apache-2.0 OR MIT |
+| @tauri-apps/cli / @tauri-apps/api | 2.13.0 | Apache-2.0 OR MIT |
+| tauri-plugin-dialog | 2.9.0 | MIT OR Apache-2.0 |
+| tauri-plugin-single-instance | 2.5.5 | MIT OR Apache-2.0 |
+| windows (Job Objects) | 0.101.0 | MIT OR Apache-2.0 [ASSUMED — يُتحقق] |
+
+### مكتبات مرفوضة
+
+| المكتبة | السبب |
+|---|---|
+| Handsontable | ترخيص تجاري |
+| ag-grid-enterprise | ترخيص تجاري — ممنوع استيراده |
+| PyArabic | GPL |
+| Nuitka | AGPLv3+ حسب بيانات PyPI الحالية |
+| WeasyPrint | يتطلب Pango/GTK أصلية على Windows |
+| TypeScript 7.x | خارج نطاق peer لـ typescript-eslint |
+| openapi-typescript 7.x | peer TS ^5 |
+| Pandas `to_excel` كوسيلة حفظ | يفقد التنسيقات والبنية (اشتراط صريح) |

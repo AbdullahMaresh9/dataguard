@@ -1,0 +1,1 @@
+"""Domain entities (frozen dataclasses)."""
