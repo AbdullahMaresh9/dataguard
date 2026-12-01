@@ -1,0 +1,503 @@
+"""Configurable matching (FR-06): profiles, column-mapping suggestions, runs, groups, decisions.
+
+A run reads both worksheets, prepares every compared value with the domain normalisation
+(temporary copies, ADR-019), lets the ``MatchEngine`` block and score, classifies with the
+domain score (ADR-020), groups candidates (one-to-many / many-to-one stay visible, FR-06.07) and
+stores them. Nothing here changes cell data or creates operations (test L); decisions only label
+candidates and groups.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass, replace
+from typing import Any
+
+from app.application.use_cases.quality_common import (
+    MAX_STORED_RESULTS,
+    READY_STATUSES,
+    SheetTarget,
+    check_name,
+    scan_rows,
+)
+from app.domain.entities.files import SourceFile, Worksheet, WorksheetColumn
+from app.domain.entities.job import Job
+from app.domain.entities.matching import (
+    CandidateStatus,
+    GroupAction,
+    GroupCounts,
+    GroupDetail,
+    GroupFilter,
+    GroupStatus,
+    MatchGroup,
+    MatchingProfile,
+    MatchingRun,
+    NewCandidate,
+    NewGroup,
+    ProfileInput,
+)
+from app.domain.entities.quality import RunStatus
+from app.domain.errors import (
+    BlockingRequiredError,
+    JobCancelledError,
+    NotFoundError,
+    ValidationFailedError,
+)
+from app.domain.interfaces.files import FileRepository
+from app.domain.interfaces.matching import MatchEngine, MatchingRepository, MatchSpec, ScoredPair
+from app.domain.interfaces.ports import JobContext, JobRunner, Page, PageRequest
+from app.domain.interfaces.quality import QualityRepository
+from app.domain.rules.matching import (
+    CLASS_RANK,
+    FLAG_AMBIGUOUS,
+    BlockingKey,
+    Comparator,
+    ConflictPolicy,
+    FieldRole,
+    GroupType,
+    MatchClass,
+    MatchConfigError,
+    MatchField,
+    Normalization,
+    block_key,
+    check_config,
+    default_blocking,
+    default_comparator,
+    group_class,
+    group_pairs,
+    normalize_text,
+    prepare,
+    score_pair,
+)
+
+KIND = "matching"
+FULL_COMPARE_LIMIT = 1_000_000  # all-to-all comparison without blocking up to 1M pairs
+MAX_PAIRS = 10_000_000  # candidate pairs scored in one run (after blocking)
+SUGGEST_SAMPLE = 300  # data rows per side read for value-overlap suggestions
+SUGGEST_MIN = 50.0
+GROUP_BATCH = 2_000
+
+
+@dataclass(frozen=True, slots=True)
+class ColumnSuggestion:
+    source_col: int
+    target_col: int
+    score: float  # 0..100
+    comparator: Comparator
+    role: FieldRole
+    conflict_policy: ConflictPolicy
+    reasons: tuple[dict[str, Any], ...]
+
+
+def field_dict(f: MatchField) -> dict[str, Any]:
+    return {
+        "id": f.id,
+        "sourceCol": f.source_col,
+        "targetCol": f.target_col,
+        "comparator": f.comparator.value,
+        "weight": f.weight,
+        "role": f.role.value,
+        "required": f.required,
+        "fieldThreshold": f.field_threshold,
+        "normalization": f.normalization.to_dict(),
+        "missingPolicy": f.missing_policy.value if f.missing_policy else None,
+        "conflictPolicy": f.conflict_policy.value,
+        "tolerance": f.tolerance,
+    }
+
+
+@dataclass(slots=True)
+class _Side:
+    target: SheetTarget
+    uids: list[str]
+    rows: list[int]
+    values: list[list[str]]  # per compared field
+
+
+class MatchingService:
+    def __init__(
+        self,
+        files: FileRepository,
+        matching: MatchingRepository,
+        quality: QualityRepository,
+        jobs: JobRunner,
+        engine: MatchEngine,
+    ) -> None:
+        self._files = files
+        self._matching = matching
+        self._quality = quality
+        self._jobs = jobs
+        self._engine = engine
+
+    # ------------------------------------------------------------------ profiles
+    def list_profiles(self, workspace_id: str) -> list[MatchingProfile]:
+        return self._matching.list_profiles(workspace_id)
+
+    def get_profile(self, workspace_id: str, profile_id: str) -> MatchingProfile:
+        return self._matching.get_profile(workspace_id, profile_id)
+
+    def create_profile(self, workspace_id: str, data: ProfileInput) -> MatchingProfile:
+        return self._matching.create_profile(workspace_id, self._check(workspace_id, data))
+
+    def update_profile(
+        self, workspace_id: str, profile_id: str, data: ProfileInput, expected_version: int | None
+    ) -> MatchingProfile:
+        return self._matching.update_profile(
+            workspace_id, profile_id, self._check(workspace_id, data), expected_version
+        )
+
+    def delete_profile(self, workspace_id: str, profile_id: str) -> bool:
+        return self._matching.delete_profile(workspace_id, profile_id)
+
+    def _sheet(self, workspace_id: str, worksheet_id: str) -> tuple[SourceFile, Worksheet]:
+        sheet = self._files.worksheet(workspace_id, worksheet_id)
+        file = self._files.get_file(workspace_id, sheet.file_id)
+        if file.status not in READY_STATUSES:
+            raise NotFoundError("file not found or not analysed", {"fileId": file.id})
+        return file, sheet
+
+    def _check(self, workspace_id: str, data: ProfileInput) -> ProfileInput:
+        name, description = check_name(data.name, data.description)
+        _, source = self._sheet(workspace_id, data.source_worksheet_id)
+        target_id = data.target_worksheet_id
+        if target_id == data.source_worksheet_id:
+            target_id = None
+        target = self._sheet(workspace_id, target_id)[1] if target_id else source
+        if not any(f.compared for f in data.fields):
+            raise ValidationFailedError("at least one compared field is needed", {"field": "rules"})
+        for f in data.fields:
+            if f.source_col > max(source.max_col, 1) or f.target_col > max(target.max_col, 1):
+                raise ValidationFailedError(
+                    "column outside the sheet", {"field": "rules", "col": f.source_col}
+                )
+        try:
+            check_config(data.fields, data.thresholds, data.blocking, self_match=target_id is None)
+        except MatchConfigError as exc:
+            raise ValidationFailedError(str(exc), exc.params) from exc
+        return replace(data, name=name, description=description, target_worksheet_id=target_id)
+
+    # ------------------------------------------------------------------ column suggestions
+    def suggest_columns(
+        self, workspace_id: str, source_worksheet_id: str, target_worksheet_id: str
+    ) -> list[ColumnSuggestion]:
+        """Suggested column pairs with their evidence (FR-06.08). Never saved automatically."""
+        if source_worksheet_id == target_worksheet_id:
+            raise ValidationFailedError("choose two different worksheets", {"field": "targetWorksheetId"})
+        left = self._target(workspace_id, source_worksheet_id)
+        right = self._target(workspace_id, target_worksheet_id)
+        mappings = self._quality.list_mappings(workspace_id)
+        field_of = {(m.worksheet_id, m.col): m.field_id for m in mappings}
+        fields = {f.id: f for f in self._quality.list_fields(workspace_id)}
+        lcols = [c for c in left.columns if c.header or c.non_empty]
+        rcols = [c for c in right.columns if c.header or c.non_empty]
+        lsample = self._sample(workspace_id, left, lcols)
+        rsample = self._sample(workspace_id, right, rcols)
+        scored: list[tuple[float, int, int, tuple[dict[str, Any], ...]]] = []
+        for lc in lcols:
+            for rc in rcols:
+                reasons: list[dict[str, Any]] = []
+                score = 0.0
+                fid = field_of.get((left.sheet.id, lc.col_index))
+                if fid is not None and fid == field_of.get((right.sheet.id, rc.col_index)):
+                    score = 100.0
+                    label = fields[fid].label_ar if fid in fields else fid
+                    reasons.append({"key": "same_field", "params": {"field": label}})
+                if lc.header and rc.header:
+                    ha = normalize_text(lc.header, Normalization(punctuation=True))
+                    hb = normalize_text(rc.header, Normalization(punctuation=True))
+                    sim = 100.0 * self._engine.similarity(Comparator.TOKEN_SET, ha, hb)
+                    if sim >= SUGGEST_MIN:
+                        reasons.append({"key": "header_similar", "params": {"score": round(sim)}})
+                    score = max(score, sim)
+                a, b = lsample.get(lc.col_index, set()), rsample.get(rc.col_index, set())
+                if a and b:
+                    overlap = 100.0 * len(a & b) / min(len(a), len(b))
+                    if overlap >= 20:
+                        reasons.append({"key": "values_overlap", "params": {"pct": round(overlap)}})
+                    score = max(score, 0.9 * overlap)
+                lt, rt = lc.inferred_type, rc.inferred_type
+                comparable = {lt, rt} in ({"identifier", "phone"}, {"identifier", "number"})
+                if lt and rt and lt != rt and not comparable and not {lt, rt} & {"empty", "mixed"}:
+                    score *= 0.5
+                    reasons.append({"key": "types_differ", "params": {"left": lt, "right": rt}})
+                if score >= SUGGEST_MIN:
+                    scored.append((score, lc.col_index, rc.col_index, tuple(reasons)))
+        scored.sort(key=lambda x: (-x[0], x[1], x[2]))
+        used_l: set[int] = set()
+        used_r: set[int] = set()
+        types = {c.col_index: c.inferred_type for c in lcols}
+        out: list[ColumnSuggestion] = []
+        for score, lcol, rcol, why in scored:
+            if lcol in used_l or rcol in used_r:
+                continue
+            used_l.add(lcol)
+            used_r.add(rcol)
+            kind = types.get(lcol)
+            identifier = kind in ("identifier", "phone", "email")
+            out.append(
+                ColumnSuggestion(
+                    lcol,
+                    rcol,
+                    round(score, 1),
+                    default_comparator(kind),
+                    FieldRole.PRIMARY if identifier else FieldRole.SECONDARY,
+                    ConflictPolicy.CONFLICT_IF_DIFFERENT if kind == "identifier" else ConflictPolicy.NONE,
+                    why,
+                )
+            )
+        return sorted(out, key=lambda s: s.source_col)
+
+    def _target(self, workspace_id: str, worksheet_id: str) -> SheetTarget:
+        file, sheet = self._sheet(workspace_id, worksheet_id)
+        return SheetTarget(file, sheet, tuple(self._files.columns(workspace_id, sheet.id)), {})
+
+    def _sample(
+        self, workspace_id: str, target: SheetTarget, cols: Sequence[WorksheetColumn]
+    ) -> dict[int, set[str]]:
+        out: dict[int, set[str]] = {c.col_index: set() for c in cols}
+        rows = self._files.rows(workspace_id, target.sheet.id, target.first_data_row, SUGGEST_SAMPLE)
+        probe = MatchField(1, 1, Comparator.NORMALIZED_EXACT)
+        for rec in rows:
+            for c in cols:
+                v = prepare(rec.current_at(c.col_index), probe)
+                if v:
+                    out[c.col_index].add(v)
+        return out
+
+    # ------------------------------------------------------------------ runs
+    def start_run(self, workspace_id: str, profile_id: str) -> tuple[MatchingRun, Job]:
+        profile = self._matching.get_profile(workspace_id, profile_id)
+        left = self._target(workspace_id, profile.source_worksheet_id)
+        self_match = profile.target_worksheet_id is None
+        right = left if self_match else self._target(workspace_id, profile.target_worksheet_id or "")
+        fields = tuple(f for f in profile.fields if f.compared)
+        if not fields:
+            raise ValidationFailedError("the profile has no compared fields", {"field": "rules"})
+        keys = profile.blocking.keys or default_blocking(fields)
+        n_left, n_right = left.sheet.record_count, right.sheet.record_count
+        possible = n_left * (n_left - 1) // 2 if self_match else n_left * n_right
+        if not keys and possible > FULL_COMPARE_LIMIT:
+            raise BlockingRequiredError(
+                "too many records for an all-to-all comparison: add blocking keys or a primary field",
+                {"pairs": possible, "limit": FULL_COMPARE_LIMIT},
+            )
+        snapshot: dict[str, Any] = {
+            "name": profile.name,
+            "version": profile.version,
+            "sourceWorksheetId": profile.source_worksheet_id,
+            "targetWorksheetId": profile.target_worksheet_id,
+            "fields": [field_dict(f) for f in profile.fields],
+            "thresholds": profile.thresholds.to_dict(),
+            "blocking": replace(profile.blocking, keys=keys).to_dict(),
+            "defaultBlocking": not profile.blocking.keys and bool(keys),
+            "missingPolicy": profile.missing_policy.value,
+        }
+        run = self._matching.create_run(workspace_id, profile, snapshot)
+
+        def fn(ctx: JobContext) -> dict[str, Any]:
+            self._matching.start_run(workspace_id, run.id)
+            try:
+                stats = self._execute(workspace_id, run.id, profile, fields, keys, left, right, ctx)
+            except JobCancelledError:
+                self._matching.finish_run(workspace_id, run.id, RunStatus.CANCELLED, {})
+                raise
+            except BaseException as exc:
+                err: dict[str, Any] = {"error": type(exc).__name__}
+                code = getattr(exc, "code", None)
+                if isinstance(code, str):
+                    err["code"] = code
+                self._matching.finish_run(workspace_id, run.id, RunStatus.FAILED, err)
+                raise
+            self._matching.finish_run(workspace_id, run.id, RunStatus.COMPLETED, stats)
+            return {"runId": run.id, **{k: v for k, v in stats.items() if isinstance(v, int | bool | str)}}
+
+        job = self._jobs.submit(workspace_id, "matching_run", fn, cancellable=True)
+        self._matching.set_run_job(workspace_id, run.id, job.id)
+        return self._matching.get_run(workspace_id, run.id), job
+
+    def _read(
+        self,
+        workspace_id: str,
+        target: SheetTarget,
+        fields: Sequence[MatchField],
+        use_target_col: bool,
+        ctx: JobContext,
+        progress: tuple[float, float],
+    ) -> _Side:
+        side = _Side(target, [], [], [[] for _ in fields])
+        memo: list[dict[tuple[str, str], str]] = [{} for _ in fields]
+        total = max(1, target.sheet.record_count)
+        lo, hi = progress
+        for batch in scan_rows(self._files, workspace_id, target):
+            ctx.raise_if_cancelled()
+            for rec in batch:
+                side.uids.append(rec.uid)
+                side.rows.append(rec.row)
+                for k, f in enumerate(fields):
+                    cell = rec.current_at(f.target_col if use_target_col else f.source_col)
+                    if cell is None or cell.is_empty:
+                        side.values[k].append("")
+                        continue
+                    key = (cell.t, cell.raw if cell.t != "f" else repr(cell.cached))
+                    value = memo[k].get(key)
+                    if value is None:
+                        value = prepare(cell, f)
+                        memo[k][key] = value
+                    side.values[k].append(value)
+            ctx.report(lo + (hi - lo) * min(1.0, len(side.uids) / total), "matching.reading")
+        return side
+
+    def _execute(
+        self,
+        workspace_id: str,
+        run_id: str,
+        profile: MatchingProfile,
+        fields: tuple[MatchField, ...],
+        keys: tuple[BlockingKey, ...],
+        left_t: SheetTarget,
+        right_t: SheetTarget,
+        ctx: JobContext,
+    ) -> dict[str, Any]:
+        self_match = profile.target_worksheet_id is None
+        left = self._read(workspace_id, left_t, fields, False, ctx, (0.0, 0.1))
+        right = left if self_match else self._read(workspace_id, right_t, fields, True, ctx, (0.1, 0.2))
+        pos = {f.source_col: k for k, f in enumerate(fields)}
+        letters = {c.col_index: c.letter for c in left_t.columns}
+        spec = MatchSpec(
+            fields=fields,
+            left=left.values,
+            right=None if self_match else right.values,
+            left_keys=[[block_key(v, key) for v in left.values[pos[key.source_col]]] for key in keys],
+            right_keys=None
+            if self_match
+            else [[block_key(v, key) for v in right.values[pos[key.source_col]]] for key in keys],
+            key_labels=[
+                f"{letters.get(key.source_col, key.source_col)}:{key.method.value}"
+                + (f"({key.length})" if key.method.value == "prefix" else "")
+                for key in keys
+            ],
+            max_block_size=profile.blocking.max_block_size,
+            window=profile.blocking.window,
+            thresholds=profile.thresholds,
+            default_missing=profile.missing_policy,
+            full_compare_limit=FULL_COMPARE_LIMIT,
+            max_pairs=MAX_PAIRS,
+        )
+        output = self._engine.match(
+            spec, ctx.raise_if_cancelled, lambda p: ctx.report(0.2 + 0.6 * p, "matching.comparing")
+        )
+        by_class: dict[str, int] = {c.value: 0 for c in MatchClass if c is not MatchClass.NONE}
+        kept: list[tuple[ScoredPair, float]] = []
+        for pair in output.pairs:
+            ps = score_pair(fields, pair.sims, profile.thresholds, profile.missing_policy)
+            if ps.classification is MatchClass.NONE:
+                continue
+            by_class[ps.classification.value] += 1
+            kept.append((pair, ps.score))
+        truncated = len(kept) > MAX_STORED_RESULTS
+        if truncated:  # keep the strongest candidates, deterministically
+            kept.sort(key=lambda x: (-x[1], x[0].left, x[0].right))
+            kept = kept[:MAX_STORED_RESULTS]
+            kept.sort(key=lambda x: (x[0].left, x[0].right))
+        ctx.raise_if_cancelled()
+        stored = [p for p, _ in kept]
+        groups = group_pairs([(p.left, p.right) for p in stored], self_match)
+        new_groups: list[NewGroup] = []
+        by_type: dict[str, int] = {}
+        for g in groups:
+            ambiguous = g.group_type not in (GroupType.PAIR,) and len(g.members) > 1
+            cands: list[NewCandidate] = []
+            for idx in g.members:
+                p = stored[idx]
+                values = [(left.values[k][p.left], right.values[k][p.right]) for k in range(len(fields))]
+                ps = score_pair(fields, p.sims, profile.thresholds, profile.missing_policy, values)
+                flags = ps.flags + ((FLAG_AMBIGUOUS,) if ambiguous else ())
+                cands.append(
+                    NewCandidate(
+                        left.uids[p.left],
+                        right.uids[p.right],
+                        left.rows[p.left],
+                        right.rows[p.right],
+                        ps.score,
+                        ps.coverage,
+                        ps.classification,
+                        [r.to_dict() for r in ps.reasons],
+                        flags,
+                    )
+                )
+            cands.sort(key=lambda c: (-c.score, -CLASS_RANK[c.classification], c.left_row, c.right_row))
+            by_type[g.group_type.value] = by_type.get(g.group_type.value, 0) + 1
+            new_groups.append(
+                NewGroup(
+                    g.group_type,
+                    group_class(c.classification for c in cands),
+                    max(c.score for c in cands),
+                    min(c.score for c in cands),
+                    len({c.left_uid for c in cands}),
+                    len({c.right_uid for c in cands}),
+                    tuple(cands),
+                )
+            )
+        new_groups.sort(key=lambda g: (-g.max_score, g.candidates[0].left_row, g.candidates[0].right_row))
+        for i in range(0, len(new_groups), GROUP_BATCH):
+            ctx.raise_if_cancelled()
+            self._matching.add_groups(workspace_id, run_id, new_groups[i : i + GROUP_BATCH])
+            ctx.report(0.8 + 0.2 * min(1.0, (i + GROUP_BATCH) / max(1, len(new_groups))), "matching.storing")
+        return {
+            **output.stats,
+            "fields": len(fields),
+            "blockingKeys": len(keys),
+            "candidates": sum(by_class.values()),
+            "storedCandidates": len(stored),
+            "truncated": truncated,
+            "byClassification": by_class,
+            "groups": len(new_groups),
+            "groupsByType": by_type,
+        }
+
+    def get_run(self, workspace_id: str, run_id: str) -> MatchingRun:
+        return self._matching.get_run(workspace_id, run_id)
+
+    def list_runs(self, workspace_id: str, limit: int = 20) -> list[MatchingRun]:
+        return self._matching.list_runs(workspace_id, limit)
+
+    # ------------------------------------------------------------------ results
+    def list_groups(
+        self, workspace_id: str, run_id: str, f: GroupFilter, page: PageRequest
+    ) -> Page[MatchGroup]:
+        return self._matching.list_groups(workspace_id, run_id, f, page)
+
+    def group_counts(self, workspace_id: str, run_id: str) -> GroupCounts:
+        return self._matching.group_counts(workspace_id, run_id)
+
+    def get_group(self, workspace_id: str, group_id: str) -> GroupDetail:
+        return self._matching.get_group(workspace_id, group_id)
+
+    def decide(
+        self,
+        workspace_id: str,
+        group_id: str,
+        action: GroupAction,
+        candidate_id: str | None,
+        reason: str | None,
+    ) -> GroupDetail:
+        """Non-destructive labels only: no cell changes, no operations (FR-06.07, test L)."""
+        reason = (reason or "").strip()[:500] or None
+        if action in (GroupAction.IGNORE, GroupAction.REOPEN):
+            status = GroupStatus.IGNORED if action is GroupAction.IGNORE else GroupStatus.OPEN
+            self._matching.set_group_status(workspace_id, group_id, status, reason)
+            return self._matching.get_group(workspace_id, group_id)
+        if candidate_id is None:
+            raise ValidationFailedError(
+                "candidateId is required for a pair decision", {"field": "candidateId"}
+            )
+        detail = self._matching.get_group(workspace_id, group_id)
+        if all(c.id != candidate_id for c in detail.candidates):
+            raise NotFoundError("candidate not in this group", {"candidateId": candidate_id})
+        status_for = {
+            GroupAction.CONFIRM_PAIR: CandidateStatus.CONFIRMED,
+            GroupAction.REJECT_PAIR: CandidateStatus.REJECTED,
+            GroupAction.RESET_PAIR: CandidateStatus.CANDIDATE,
+        }
+        self._matching.set_candidate_status(workspace_id, candidate_id, status_for[action], reason)
+        return self._matching.get_group(workspace_id, group_id)

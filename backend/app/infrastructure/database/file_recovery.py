@@ -36,6 +36,7 @@ from app.infrastructure.database.models.files import (
     WorksheetColumnRow,
     WorksheetRow,
 )
+from app.infrastructure.database.models.matching import MatchingRunRow
 from app.infrastructure.database.models.quality import CleaningRunRow, ValidationRunRow
 
 log = structlog.get_logger(__name__)
@@ -59,7 +60,7 @@ def recover_files(db: SqliteDatabase, root: Path) -> tuple[tuple[str, ...], tupl
         s.execute(delete(ViewRowRow))
         s.execute(delete(ViewSnapshotRow))
         # Quality runs die with the process that ran them (their partial results stay listed).
-        for model in (ValidationRunRow, CleaningRunRow):
+        for model in (ValidationRunRow, CleaningRunRow, MatchingRunRow):
             s.execute(
                 update(model)
                 .where(model.status.in_(("queued", "running")))

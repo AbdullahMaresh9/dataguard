@@ -59,6 +59,12 @@ from app.infrastructure.database.models.files import (
     WorksheetColumnRow,
     WorksheetRow,
 )
+from app.infrastructure.database.models.matching import (
+    MatchCandidateRow,
+    MatchGroupRow,
+    MatchingProfileRow,
+    MatchingRunRow,
+)
 from app.infrastructure.database.models.quality import (
     CanonicalFieldRow,
     CleaningProfileRow,
@@ -124,6 +130,10 @@ _LOCATE: dict[str, Any] = {
     "cleaning_run": CleaningRunRow,
     "cleaning_proposal": CleaningProposalRow,
     "canonical_field": CanonicalFieldRow,
+    "matching_profile": MatchingProfileRow,
+    "matching_run": MatchingRunRow,
+    "match_group": MatchGroupRow,
+    "match_candidate": MatchCandidateRow,
 }
 
 

@@ -1,0 +1,174 @@
+"""Matching profiles, runs, groups and candidates (DATABASE.md §4.5, API_CONTRACTS.md §9)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from enum import StrEnum
+from typing import Any
+
+from app.domain.entities.quality import RunStatus
+from app.domain.rules.matching import (
+    Blocking,
+    GroupType,
+    MatchClass,
+    MatchField,
+    MissingPolicy,
+    Thresholds,
+)
+from app.domain.value_objects.cell import CellValue
+
+
+class GroupStatus(StrEnum):
+    OPEN = "open"
+    IGNORED = "ignored"
+    # Phase 7 (reconciliation) adds kept_both / resolved / split.
+
+
+class CandidateStatus(StrEnum):
+    CANDIDATE = "candidate"
+    CONFIRMED = "confirmed"
+    REJECTED = "rejected"
+
+
+class GroupAction(StrEnum):
+    IGNORE = "ignore"
+    REOPEN = "reopen"
+    CONFIRM_PAIR = "confirm_pair"
+    REJECT_PAIR = "reject_pair"
+    RESET_PAIR = "reset_pair"
+
+
+@dataclass(frozen=True, slots=True)
+class ProfileInput:
+    name: str
+    description: str | None
+    source_worksheet_id: str
+    target_worksheet_id: str | None  # None = within the source sheet (self match)
+    fields: tuple[MatchField, ...]
+    thresholds: Thresholds = field(default_factory=Thresholds)
+    blocking: Blocking = field(default_factory=Blocking)
+    missing_policy: MissingPolicy = MissingPolicy.SKIP
+
+
+@dataclass(frozen=True, slots=True)
+class MatchingProfile:
+    id: str
+    name: str
+    description: str | None
+    purpose: str
+    source_worksheet_id: str
+    target_worksheet_id: str | None
+    fields: tuple[MatchField, ...]
+    thresholds: Thresholds
+    blocking: Blocking
+    missing_policy: MissingPolicy
+    version: int
+    updated_at: str
+
+
+@dataclass(frozen=True, slots=True)
+class MatchingRun:
+    id: str
+    profile_id: str | None
+    profile_name: str
+    status: RunStatus
+    job_id: str | None
+    source_worksheet_id: str
+    target_worksheet_id: str | None
+    stats: dict[str, Any]
+    started_at: str
+    finished_at: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class NewCandidate:
+    left_uid: str
+    right_uid: str
+    left_row: int
+    right_row: int
+    score: float
+    coverage: float
+    classification: MatchClass
+    reasons: list[dict[str, Any]]
+    flags: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class NewGroup:
+    group_type: GroupType
+    classification: MatchClass
+    max_score: float
+    min_pair_score: float
+    left_count: int
+    right_count: int
+    candidates: tuple[NewCandidate, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Side:
+    file_id: str
+    worksheet_id: str
+    sheet: str
+    row: int
+    ref: str  # "A{row}" — the row as a whole
+    record_uid: str
+
+
+@dataclass(frozen=True, slots=True)
+class Candidate:
+    id: str
+    group_id: str
+    left: Side
+    right: Side
+    score: float
+    coverage: float
+    classification: MatchClass
+    reasons: list[dict[str, Any]]
+    flags: tuple[str, ...]
+    status: CandidateStatus
+
+
+@dataclass(frozen=True, slots=True)
+class MatchGroup:
+    id: str
+    run_id: str
+    seq: int
+    group_type: GroupType
+    classification: MatchClass
+    max_score: float
+    min_pair_score: float
+    left_count: int
+    right_count: int
+    candidate_count: int
+    status: GroupStatus
+    best: Candidate | None
+
+
+@dataclass(frozen=True, slots=True)
+class GroupFilter:
+    classification: MatchClass | None = None
+    status: GroupStatus | None = None
+    group_type: GroupType | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class GroupCounts:
+    by_classification: dict[str, int]
+    by_group_type: dict[str, int]
+    by_status: dict[str, int]
+    candidates_by_status: dict[str, int]
+
+
+@dataclass(frozen=True, slots=True)
+class RecordValues:
+    uid: str
+    worksheet_id: str
+    row: int
+    values: tuple[CellValue | None, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class GroupDetail:
+    group: MatchGroup
+    candidates: tuple[Candidate, ...]
+    records: tuple[RecordValues, ...]

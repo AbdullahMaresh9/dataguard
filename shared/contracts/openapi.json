@@ -332,6 +332,73 @@
         "title": "AuditVerifyResponse",
         "type": "object"
       },
+      "BlockingDto": {
+        "properties": {
+          "keys": {
+            "items": {
+              "$ref": "#/components/schemas/BlockingKeyDto"
+            },
+            "maxItems": 5,
+            "title": "Keys",
+            "type": "array"
+          },
+          "maxBlockSize": {
+            "default": 2000,
+            "maximum": 100000.0,
+            "minimum": 2.0,
+            "title": "Maxblocksize",
+            "type": "integer"
+          },
+          "window": {
+            "anyOf": [
+              {
+                "maximum": 200.0,
+                "minimum": 2.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window"
+          }
+        },
+        "title": "BlockingDto",
+        "type": "object"
+      },
+      "BlockingKeyDto": {
+        "properties": {
+          "length": {
+            "default": 3,
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Length",
+            "type": "integer"
+          },
+          "method": {
+            "default": "exact",
+            "enum": [
+              "exact",
+              "first_token",
+              "last_token",
+              "prefix"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "sourceCol": {
+            "maximum": 16384.0,
+            "minimum": 1.0,
+            "title": "Sourcecol",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sourceCol"
+        ],
+        "title": "BlockingKeyDto",
+        "type": "object"
+      },
       "Body_uploadFiles": {
         "properties": {
           "files": {
@@ -348,6 +415,81 @@
           "files"
         ],
         "title": "Body_uploadFiles",
+        "type": "object"
+      },
+      "CandidateDto": {
+        "properties": {
+          "classification": {
+            "enum": [
+              "exact",
+              "high",
+              "medium",
+              "low",
+              "none",
+              "conflicting"
+            ],
+            "title": "Classification",
+            "type": "string"
+          },
+          "coverage": {
+            "title": "Coverage",
+            "type": "number"
+          },
+          "flags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
+          "groupId": {
+            "title": "Groupid",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "left": {
+            "$ref": "#/components/schemas/SideDto"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/FieldReasonDto"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "right": {
+            "$ref": "#/components/schemas/SideDto"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "candidate",
+              "confirmed",
+              "rejected"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "groupId",
+          "left",
+          "right",
+          "score",
+          "coverage",
+          "classification",
+          "reasons",
+          "flags",
+          "status"
+        ],
+        "title": "CandidateDto",
         "type": "object"
       },
       "CellDetailDto": {
@@ -985,6 +1127,88 @@
         "title": "ColumnFilterDto",
         "type": "object"
       },
+      "ColumnSuggestionDto": {
+        "properties": {
+          "comparator": {
+            "enum": [
+              "exact",
+              "normalized_exact",
+              "ratio",
+              "token_sort",
+              "token_set",
+              "partial",
+              "numeric_tolerance",
+              "date_equal",
+              "identifier"
+            ],
+            "title": "Comparator",
+            "type": "string"
+          },
+          "conflictPolicy": {
+            "enum": [
+              "none",
+              "conflict_if_different"
+            ],
+            "title": "Conflictpolicy",
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/ReasonDto"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "role": {
+            "enum": [
+              "primary",
+              "secondary",
+              "excluded"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "sourceCol": {
+            "title": "Sourcecol",
+            "type": "integer"
+          },
+          "targetCol": {
+            "title": "Targetcol",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sourceCol",
+          "targetCol",
+          "score",
+          "comparator",
+          "role",
+          "conflictPolicy",
+          "reasons"
+        ],
+        "title": "ColumnSuggestionDto",
+        "type": "object"
+      },
+      "ColumnSuggestionListDto": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ColumnSuggestionDto"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ColumnSuggestionListDto",
+        "type": "object"
+      },
       "CreateWorkspaceRequest": {
         "properties": {
           "name": {
@@ -1209,6 +1433,83 @@
         "title": "FieldListDto",
         "type": "object"
       },
+      "FieldReasonDto": {
+        "properties": {
+          "comparator": {
+            "title": "Comparator",
+            "type": "string"
+          },
+          "contribution": {
+            "title": "Contribution",
+            "type": "number"
+          },
+          "left": {
+            "title": "Left",
+            "type": "string"
+          },
+          "present": {
+            "title": "Present",
+            "type": "boolean"
+          },
+          "rawSimilarity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rawsimilarity"
+          },
+          "reasonKey": {
+            "title": "Reasonkey",
+            "type": "string"
+          },
+          "right": {
+            "title": "Right",
+            "type": "string"
+          },
+          "similarity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Similarity"
+          },
+          "sourceCol": {
+            "title": "Sourcecol",
+            "type": "integer"
+          },
+          "targetCol": {
+            "title": "Targetcol",
+            "type": "integer"
+          },
+          "weight": {
+            "title": "Weight",
+            "type": "number"
+          }
+        },
+        "required": [
+          "sourceCol",
+          "targetCol",
+          "comparator",
+          "present",
+          "similarity",
+          "rawSimilarity",
+          "weight",
+          "contribution",
+          "reasonKey",
+          "left",
+          "right"
+        ],
+        "title": "FieldReasonDto",
+        "type": "object"
+      },
       "FileErrorDto": {
         "properties": {
           "code": {
@@ -1236,6 +1537,118 @@
           "code"
         ],
         "title": "FileErrorDto",
+        "type": "object"
+      },
+      "GroupCountsDto": {
+        "properties": {
+          "byClassification": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Byclassification",
+            "type": "object"
+          },
+          "byGroupType": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Bygrouptype",
+            "type": "object"
+          },
+          "byStatus": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Bystatus",
+            "type": "object"
+          },
+          "candidatesByStatus": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Candidatesbystatus",
+            "type": "object"
+          }
+        },
+        "required": [
+          "byClassification",
+          "byGroupType",
+          "byStatus",
+          "candidatesByStatus"
+        ],
+        "title": "GroupCountsDto",
+        "type": "object"
+      },
+      "GroupDecisionRequest": {
+        "properties": {
+          "action": {
+            "enum": [
+              "ignore",
+              "reopen",
+              "confirm_pair",
+              "reject_pair",
+              "reset_pair"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "candidateId": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Candidateid"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "GroupDecisionRequest",
+        "type": "object"
+      },
+      "GroupDetailDto": {
+        "properties": {
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateDto"
+            },
+            "title": "Candidates",
+            "type": "array"
+          },
+          "group": {
+            "$ref": "#/components/schemas/MatchGroupDto"
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/RecordValuesDto"
+            },
+            "title": "Records",
+            "type": "array"
+          }
+        },
+        "required": [
+          "group",
+          "candidates",
+          "records"
+        ],
+        "title": "GroupDetailDto",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -2080,6 +2493,593 @@
         "title": "MappingsPut",
         "type": "object"
       },
+      "MatchFieldDto": {
+        "properties": {
+          "comparator": {
+            "enum": [
+              "exact",
+              "normalized_exact",
+              "ratio",
+              "token_sort",
+              "token_set",
+              "partial",
+              "numeric_tolerance",
+              "date_equal",
+              "identifier"
+            ],
+            "title": "Comparator",
+            "type": "string"
+          },
+          "conflictPolicy": {
+            "default": "none",
+            "enum": [
+              "none",
+              "conflict_if_different"
+            ],
+            "title": "Conflictpolicy",
+            "type": "string"
+          },
+          "fieldThreshold": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fieldthreshold"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "missingPolicy": {
+            "anyOf": [
+              {
+                "enum": [
+                  "skip",
+                  "penalize"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missingpolicy"
+          },
+          "normalization": {
+            "$ref": "#/components/schemas/NormalizationDto"
+          },
+          "required": {
+            "default": false,
+            "title": "Required",
+            "type": "boolean"
+          },
+          "role": {
+            "default": "secondary",
+            "enum": [
+              "primary",
+              "secondary",
+              "excluded"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "sourceCol": {
+            "maximum": 16384.0,
+            "minimum": 1.0,
+            "title": "Sourcecol",
+            "type": "integer"
+          },
+          "targetCol": {
+            "maximum": 16384.0,
+            "minimum": 1.0,
+            "title": "Targetcol",
+            "type": "integer"
+          },
+          "tolerance": {
+            "default": 0.0,
+            "maximum": 1000000000000.0,
+            "minimum": 0.0,
+            "title": "Tolerance",
+            "type": "number"
+          },
+          "weight": {
+            "default": 1.0,
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Weight",
+            "type": "number"
+          }
+        },
+        "required": [
+          "sourceCol",
+          "targetCol",
+          "comparator"
+        ],
+        "title": "MatchFieldDto",
+        "type": "object"
+      },
+      "MatchGroupDto": {
+        "properties": {
+          "best": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CandidateDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "candidateCount": {
+            "title": "Candidatecount",
+            "type": "integer"
+          },
+          "classification": {
+            "enum": [
+              "exact",
+              "high",
+              "medium",
+              "low",
+              "none",
+              "conflicting"
+            ],
+            "title": "Classification",
+            "type": "string"
+          },
+          "groupType": {
+            "enum": [
+              "pair",
+              "one_to_many",
+              "many_to_one",
+              "many_to_many",
+              "duplicate_cluster"
+            ],
+            "title": "Grouptype",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "leftCount": {
+            "title": "Leftcount",
+            "type": "integer"
+          },
+          "maxScore": {
+            "title": "Maxscore",
+            "type": "number"
+          },
+          "minPairScore": {
+            "title": "Minpairscore",
+            "type": "number"
+          },
+          "rightCount": {
+            "title": "Rightcount",
+            "type": "integer"
+          },
+          "runId": {
+            "title": "Runid",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "ignored"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "runId",
+          "groupType",
+          "classification",
+          "maxScore",
+          "minPairScore",
+          "leftCount",
+          "rightCount",
+          "candidateCount",
+          "status",
+          "best"
+        ],
+        "title": "MatchGroupDto",
+        "type": "object"
+      },
+      "MatchGroupPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MatchGroupDto"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextcursor"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "title": "MatchGroupPage",
+        "type": "object"
+      },
+      "MatchingProfileDto": {
+        "properties": {
+          "blocking": {
+            "$ref": "#/components/schemas/BlockingDto"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "missingValuePolicy": {
+            "enum": [
+              "skip",
+              "penalize"
+            ],
+            "title": "Missingvaluepolicy",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "purpose": {
+            "enum": [
+              "match",
+              "duplicates",
+              "reconcile"
+            ],
+            "title": "Purpose",
+            "type": "string"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/MatchFieldDto"
+            },
+            "title": "Rules",
+            "type": "array"
+          },
+          "sourceWorksheetId": {
+            "title": "Sourceworksheetid",
+            "type": "string"
+          },
+          "targetWorksheetId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Targetworksheetid"
+          },
+          "thresholds": {
+            "$ref": "#/components/schemas/ThresholdsDto"
+          },
+          "updatedAt": {
+            "title": "Updatedat",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "purpose",
+          "sourceWorksheetId",
+          "targetWorksheetId",
+          "rules",
+          "thresholds",
+          "blocking",
+          "missingValuePolicy",
+          "version",
+          "updatedAt"
+        ],
+        "title": "MatchingProfileDto",
+        "type": "object"
+      },
+      "MatchingProfileListDto": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MatchingProfileDto"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "MatchingProfileListDto",
+        "type": "object"
+      },
+      "MatchingProfileWrite": {
+        "properties": {
+          "blocking": {
+            "$ref": "#/components/schemas/BlockingDto"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "missingValuePolicy": {
+            "default": "skip",
+            "enum": [
+              "skip",
+              "penalize"
+            ],
+            "title": "Missingvaluepolicy",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/MatchFieldDto"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Rules",
+            "type": "array"
+          },
+          "sourceWorksheetId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Sourceworksheetid",
+            "type": "string"
+          },
+          "targetWorksheetId": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Targetworksheetid"
+          },
+          "thresholds": {
+            "$ref": "#/components/schemas/ThresholdsDto"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Expected version (optimistic concurrency) on update",
+            "title": "Version"
+          }
+        },
+        "required": [
+          "name",
+          "sourceWorksheetId",
+          "rules"
+        ],
+        "title": "MatchingProfileWrite",
+        "type": "object"
+      },
+      "MatchingRunDto": {
+        "properties": {
+          "finishedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finishedat"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "jobId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jobid"
+          },
+          "profileId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profileid"
+          },
+          "profileName": {
+            "title": "Profilename",
+            "type": "string"
+          },
+          "sourceWorksheetId": {
+            "title": "Sourceworksheetid",
+            "type": "string"
+          },
+          "startedAt": {
+            "title": "Startedat",
+            "type": "string"
+          },
+          "stats": {
+            "additionalProperties": true,
+            "title": "Stats",
+            "type": "object"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "completed",
+              "failed",
+              "cancelled",
+              "superseded"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "targetWorksheetId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Targetworksheetid"
+          }
+        },
+        "required": [
+          "id",
+          "profileId",
+          "profileName",
+          "status",
+          "jobId",
+          "sourceWorksheetId",
+          "targetWorksheetId",
+          "stats",
+          "startedAt",
+          "finishedAt"
+        ],
+        "title": "MatchingRunDto",
+        "type": "object"
+      },
+      "MatchingRunListDto": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MatchingRunDto"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "MatchingRunListDto",
+        "type": "object"
+      },
+      "MatchingRunRequest": {
+        "properties": {
+          "profileId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Profileid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "profileId"
+        ],
+        "title": "MatchingRunRequest",
+        "type": "object"
+      },
+      "NormalizationDto": {
+        "properties": {
+          "arabic": {
+            "default": true,
+            "title": "Arabic",
+            "type": "boolean"
+          },
+          "casefold": {
+            "default": true,
+            "title": "Casefold",
+            "type": "boolean"
+          },
+          "digits": {
+            "default": true,
+            "title": "Digits",
+            "type": "boolean"
+          },
+          "leadingZeros": {
+            "default": false,
+            "title": "Leadingzeros",
+            "type": "boolean"
+          },
+          "punctuation": {
+            "default": false,
+            "title": "Punctuation",
+            "type": "boolean"
+          },
+          "taaMarbuta": {
+            "default": false,
+            "title": "Taamarbuta",
+            "type": "boolean"
+          }
+        },
+        "title": "NormalizationDto",
+        "type": "object"
+      },
       "OpenWorkspaceResponse": {
         "properties": {
           "recovery": {
@@ -2542,6 +3542,55 @@
           "nextCursor"
         ],
         "title": "ProposalPage",
+        "type": "object"
+      },
+      "ReasonDto": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": true,
+            "title": "Params",
+            "type": "object"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "title": "ReasonDto",
+        "type": "object"
+      },
+      "RecordValuesDto": {
+        "properties": {
+          "recordUid": {
+            "title": "Recorduid",
+            "type": "string"
+          },
+          "row": {
+            "title": "Row",
+            "type": "integer"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/CellValueDto-Output"
+            },
+            "title": "Values",
+            "type": "array"
+          },
+          "worksheetId": {
+            "title": "Worksheetid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "recordUid",
+          "worksheetId",
+          "row",
+          "values"
+        ],
+        "title": "RecordValuesDto",
         "type": "object"
       },
       "RecoveryReportDto": {
@@ -3218,6 +4267,39 @@
         "title": "SearchRequest",
         "type": "object"
       },
+      "SideDto": {
+        "properties": {
+          "fileId": {
+            "title": "Fileid",
+            "type": "string"
+          },
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          },
+          "row": {
+            "title": "Row",
+            "type": "integer"
+          },
+          "sheet": {
+            "title": "Sheet",
+            "type": "string"
+          },
+          "worksheetId": {
+            "title": "Worksheetid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fileId",
+          "worksheetId",
+          "sheet",
+          "row",
+          "ref"
+        ],
+        "title": "SideDto",
+        "type": "object"
+      },
       "SortKeyDto": {
         "properties": {
           "col": {
@@ -3433,6 +4515,28 @@
         "title": "SqliteInfo",
         "type": "object"
       },
+      "SuggestRequest": {
+        "properties": {
+          "sourceWorksheetId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Sourceworksheetid",
+            "type": "string"
+          },
+          "targetWorksheetId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Targetworksheetid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sourceWorksheetId",
+          "targetWorksheetId"
+        ],
+        "title": "SuggestRequest",
+        "type": "object"
+      },
       "SystemInfoResponse": {
         "properties": {
           "apiVersion": {
@@ -3546,6 +4650,40 @@
           "raw"
         ],
         "title": "TextValue",
+        "type": "object"
+      },
+      "ThresholdsDto": {
+        "properties": {
+          "high": {
+            "default": 90.0,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "High",
+            "type": "number"
+          },
+          "low": {
+            "default": 60.0,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Low",
+            "type": "number"
+          },
+          "medium": {
+            "default": 75.0,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Medium",
+            "type": "number"
+          },
+          "minCoverage": {
+            "default": 0.6,
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Mincoverage",
+            "type": "number"
+          }
+        },
+        "title": "ThresholdsDto",
         "type": "object"
       },
       "UpdateWorkspaceRequest": {
@@ -5474,6 +6612,457 @@
         "tags": [
           "workspaces",
           "jobs"
+        ]
+      }
+    },
+    "/api/v1/matching/groups/{group_id}": {
+      "get": {
+        "operationId": "getMatchGroup",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupDetailDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Group",
+        "tags": [
+          "matching"
+        ]
+      }
+    },
+    "/api/v1/matching/groups/{group_id}/decision": {
+      "post": {
+        "operationId": "decideMatchGroup",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupDecisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupDetailDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Decide",
+        "tags": [
+          "matching"
+        ]
+      }
+    },
+    "/api/v1/matching/profiles/{profile_id}": {
+      "delete": {
+        "operationId": "deleteMatchingProfile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletedDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Profile",
+        "tags": [
+          "matching"
+        ]
+      },
+      "get": {
+        "operationId": "getMatchingProfile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchingProfileDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Profile",
+        "tags": [
+          "matching"
+        ]
+      },
+      "put": {
+        "operationId": "updateMatchingProfile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MatchingProfileWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchingProfileDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "412": {
+            "description": "version does not match (the profile was changed meanwhile)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Profile",
+        "tags": [
+          "matching"
+        ]
+      }
+    },
+    "/api/v1/matching/runs/{run_id}": {
+      "get": {
+        "operationId": "getMatchingRun",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchingRunDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Run",
+        "tags": [
+          "matching"
+        ]
+      }
+    },
+    "/api/v1/matching/runs/{run_id}/counts": {
+      "get": {
+        "operationId": "getMatchGroupCounts",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupCountsDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Group Counts",
+        "tags": [
+          "matching"
+        ]
+      }
+    },
+    "/api/v1/matching/runs/{run_id}/groups": {
+      "get": {
+        "operationId": "listMatchGroups",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "classification",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "exact",
+                    "high",
+                    "medium",
+                    "low",
+                    "none",
+                    "conflicting"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Classification"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "open",
+                    "ignored"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "groupType",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "pair",
+                    "one_to_many",
+                    "many_to_one",
+                    "many_to_many",
+                    "duplicate_cluster"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Grouptype"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchGroupPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Groups",
+        "tags": [
+          "matching"
         ]
       }
     },
@@ -7960,6 +9549,254 @@
         "summary": "Start Integrity Check",
         "tags": [
           "workspaces"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/matching/column-suggestions": {
+      "post": {
+        "operationId": "suggestMatchingColumns",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuggestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ColumnSuggestionListDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Suggest Columns",
+        "tags": [
+          "matching"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/matching/profiles": {
+      "get": {
+        "operationId": "listMatchingProfiles",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchingProfileListDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Profiles",
+        "tags": [
+          "matching"
+        ]
+      },
+      "post": {
+        "operationId": "createMatchingProfile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MatchingProfileWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchingProfileDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Profile",
+        "tags": [
+          "matching"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/matching/runs": {
+      "get": {
+        "operationId": "listMatchingRuns",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchingRunListDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Runs",
+        "tags": [
+          "matching"
+        ]
+      },
+      "post": {
+        "operationId": "startMatchingRun",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MatchingRunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunAccepted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Run",
+        "tags": [
+          "matching"
         ]
       }
     },

@@ -377,3 +377,60 @@ BUILDERS: dict[str, Callable[[Path], Path]] = {
     "csv_semicolon_lf.csv": lambda p: csv_file(p, delimiter=";", newline="\n"),
     "legacy_students.xls": legacy_students,
 }
+
+
+# ------------------------------------------------------------------ matching (Phase 6)
+MATCH_LEFT_HEADERS = ["الرقم الوطني", "الاسم", "تاريخ الميلاد", "الهاتف"]
+MATCH_RIGHT_HEADERS = ["الاسم الكامل", "رقم الهوية", "الجوال", "تاريخ الميلاد", "ملاحظات"]
+# (id, name, birth, phone) — left sheet rows 2..
+MATCH_LEFT = [
+    ("1001", "أحمد محمد علي حسن", "2001-01-15", "0771234567"),  # 2: exact
+    ("1002", "فاطمة عبد الله صالح", "2002-02-01", "0772345678"),  # 3: spelling variant
+    ("1003", "إبراهيم خالد أحمد", "2000-03-10", "0773456789"),  # 4: hamza/alef only
+    ("1004", "آمنة سعيد ناصر", "1999-04-05", "0774567890"),  # 5: word order
+    ("1005", "عبد الرحمن يحيى", "2003-05-20", "0775678901"),  # 6: same name, other ID -> conflict
+    ("1006", "مريم علي قاسم", "2001-06-30", ""),  # 7: phone missing on both sides
+    ("1007", "خالد عمر سالم", "1998-07-07", "0777777777"),  # 8: registered twice -> one to many
+    ("1008", "سارة حسن", "2004-08-08", "0778888888"),  # 9: similar to another person
+    ("1009", "يوسف أحمد", "2005-09-09", "0779999999"),  # 10: no counterpart
+]
+# (name, id, phone, birth, note) — right sheet rows 2..
+MATCH_RIGHT = [
+    ("أحمد محمد علي حسن", "1001", "0771234567", "2001-01-15", ""),  # 2 <- L2
+    ("فاطمه عبدالله صالح", "1002", "0772345678", "2002-02-01", ""),  # 3 <- L3
+    ("ابراهيم خالد احمد", "1003", "0773456789", "2000-03-10", ""),  # 4 <- L4
+    ("سعيد ناصر آمنة", "1004", "0774567890", "1999-04-05", ""),  # 5 <- L5
+    ("عبد الرحمن يحيى", "2005", "0775678901", "2003-05-20", ""),  # 6: all alike but the ID
+    ("مريم علي قاسم", "1006", "", "2001-06-30", ""),  # 7 <- L7
+    ("خالد عمر سالم", "1007", "0777777777", "1998-07-07", "تسجيل أول"),  # 8 <- L8
+    ("خالد عمر سالم", "1007", "0777777777", "1998-07-07", "تسجيل مكرر"),  # 9 <- L8
+    ("سارة حسين", "3008", "0700000000", "1980-12-12", ""),  # 10: other person
+    ("نور الهدى محمد", "4001", "0712345678", "2006-10-10", ""),  # 11: no counterpart
+]
+# Ground truth: (left row, right row) pairs that really are the same person.
+MATCH_TRUTH = {(2, 2), (3, 3), (4, 4), (5, 5), (7, 7), (8, 8), (8, 9)}
+
+
+def matching_pair(path: Path) -> Path:
+    """Two worksheets with a known answer key (MATCH_TRUTH) and different column order."""
+    wb = _wb(path)
+    text = wb.add_format({"num_format": "@"})
+    left = wb.add_worksheet("الطلاب")
+    left.right_to_left()
+    left.write_row(0, 0, MATCH_LEFT_HEADERS)
+    for r, row in enumerate(MATCH_LEFT, start=1):
+        for c, value in enumerate(row):
+            if value:
+                left.write_string(r, c, value, text)
+    right = wb.add_worksheet("السجل")
+    right.right_to_left()
+    right.write_row(0, 0, MATCH_RIGHT_HEADERS)
+    for r, row in enumerate(MATCH_RIGHT, start=1):
+        for c, value in enumerate(row):
+            if value:
+                right.write_string(r, c, value, text)
+    wb.close()
+    return path
+
+
+BUILDERS["matching_pair.xlsx"] = matching_pair

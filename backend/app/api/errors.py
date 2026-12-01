@@ -39,6 +39,8 @@ STATUS_BY_CODE: dict[str, int] = {
     "STALE_PROPOSAL": 409,
     "RUN_NOT_READY": 409,
     "PROFILE_NAME_TAKEN": 409,
+    "BLOCKING_REQUIRED": 422,
+    "TOO_MANY_PAIRS": 422,
 }
 
 _HTTP_CODES: dict[int, tuple[str, str]] = {

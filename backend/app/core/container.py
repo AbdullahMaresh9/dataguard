@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from app.application.use_cases.cleaning import CleaningService
 from app.application.use_cases.editing import GridService, HistoryService
 from app.application.use_cases.files import FileService
+from app.application.use_cases.matching import MatchingService
 from app.application.use_cases.operations import OperationService
 from app.application.use_cases.quality_common import FieldService
 from app.application.use_cases.save import FAULT_POINTS, SaveService
@@ -23,10 +24,12 @@ from app.infrastructure.database.audit_store import SqliteAuditReader
 from app.infrastructure.database.edit_store import SqliteEditRepository
 from app.infrastructure.database.file_store import SqliteFileRepository
 from app.infrastructure.database.integrity import SqliteIntegrityChecker
+from app.infrastructure.database.matching_store import SqliteMatchingRepository
 from app.infrastructure.database.quality_store import SqliteQualityRepository
 from app.infrastructure.database.workspace_store import SqliteWorkspaceRepository
 from app.infrastructure.excel.engine import ExcelEngine
 from app.infrastructure.filesystem.workspace_files import LocalWorkspaceFiles
+from app.infrastructure.matching.engine import RapidFuzzEngine
 from app.security.host_origin import OriginPolicy
 from app.security.tokens import SessionAuthority
 from app.workers.job_runner import ThreadJobRunner
@@ -46,6 +49,7 @@ class Container:
     fields: FieldService
     validation: ValidationService
     cleaning: CleaningService
+    matching: MatchingService
     _repo: SqliteWorkspaceRepository
     _jobs: ThreadJobRunner
     shutdown_requested: bool = field(default=False)
@@ -127,6 +131,9 @@ def build_container(
         fields=FieldService(file_repo, quality),
         validation=ValidationService(file_repo, quality, jobs, operations),
         cleaning=CleaningService(file_repo, quality, jobs, operations),
+        matching=MatchingService(
+            file_repo, SqliteMatchingRepository(repo.workspace_db), quality, jobs, RapidFuzzEngine()
+        ),
         _repo=repo,
         _jobs=jobs,
     )

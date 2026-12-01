@@ -171,3 +171,17 @@ class RunNotReadyError(DomainError):
 class ProfileNameTakenError(DomainError):
     code = "PROFILE_NAME_TAKEN"
     message_key = "errors.quality.profileNameTaken"
+
+
+class BlockingRequiredError(DomainError):
+    """A matching profile without blocking keys on data too large for an all-to-all comparison."""
+
+    code = "BLOCKING_REQUIRED"
+    message_key = "errors.matching.blockingRequired"
+
+
+class TooManyPairsError(DomainError):
+    """Blocking still produces more candidate pairs than the engine compares in one run."""
+
+    code = "TOO_MANY_PAIRS"
+    message_key = "errors.matching.tooManyPairs"
