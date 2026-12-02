@@ -45,7 +45,9 @@
     "files": "Files",
     "cleaning": "Cleaning",
     "validation": "Validation",
-    "matching": "Matching"
+    "matching": "Matching",
+    "exports": "Export",
+    "audit": "Audit log"
   },
   "auth": {
     "required": "Local sign-in required",
@@ -185,6 +187,14 @@
     },
     "operations": {
       "confirmationMismatch": "The data changed since the preview, or the confirmation is not valid. Preview again, then approve."
+    },
+    "export": {
+      "unsavedChanges": "The file has unsaved changes. Save it before exporting.",
+      "verificationFailed": "The exported file failed verification; nothing was delivered.",
+      "sourceChanged": "The file was saved again during the export. Start the export again.",
+      "notReady": "This export is not available for download.",
+      "targetInvalid": "The export folder cannot be used.",
+      "interrupted": "The export was interrupted; no partial file was left."
     }
   },
   "files": {
@@ -1325,5 +1335,128 @@
     "skip": "Leave unchanged",
     "reopen": "Reopen",
     "appliedNote": "Applied. Use Undo in the file editor to revert it."
+  },
+  "export": {
+    "title": "Export",
+    "intro": "Export the corrected file: an exact copy of the last saved version, verified again before it is handed over. The original you uploaded is never changed.",
+    "file": "File",
+    "fileName": "Output file name (optional)",
+    "fileNamePlaceholder": "<name>-corrected-v<N>",
+    "format": "Format: {{format}} (the file's own format)",
+    "target": "Destination",
+    "mode": {
+      "download": "Download in the browser",
+      "export_folder": "Save to the export folder"
+    },
+    "folder": {
+      "title": "Export folder",
+      "default": "Default",
+      "change": "Change",
+      "label": "Folder path",
+      "hint": "A folder on this computer, outside the application data. Leave empty to use the default.",
+      "save": "Save folder",
+      "reset": "Use the default"
+    },
+    "xlsValuesOnly": "Legacy XLS files are exported as a new XLSX with values only: formatting, formulas and macros of the XLS are not carried over.",
+    "xlsmKept": "This workbook contains macros. It is exported as XLSM with the macros byte-identical; it is never converted to XLSX.",
+    "unsaved_zero": "There are {{count}} unsaved changes. Save the file first: an export takes the last saved version only.",
+    "unsaved_two": "There are {{count}} unsaved changes. Save the file first: an export takes the last saved version only.",
+    "unsaved_few": "There are {{count}} unsaved changes. Save the file first: an export takes the last saved version only.",
+    "unsaved_many": "There are {{count}} unsaved changes. Save the file first: an export takes the last saved version only.",
+    "unsaved_one": "There is 1 unsaved change. Save the file first: an export takes the last saved version only.",
+    "unsaved_other": "There are {{count}} unsaved changes. Save the file first: an export takes the last saved version only.",
+    "originalUntouched": "The export never overwrites the original file or the stored versions.",
+    "start": "Export",
+    "noFiles": "No file is ready for export in this workspace.",
+    "status": {
+      "queued": "Queued",
+      "running": "Copying…",
+      "verifying": "Verifying…",
+      "completed": "Completed",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    },
+    "nothingWritten": "Nothing was written: no partial file was left in the destination.",
+    "done": "Exported: {{name}}",
+    "savedTo": "Saved to",
+    "overwritten": "replaced the existing file",
+    "download": "Download the file",
+    "verified": "Verified before delivery:",
+    "checks": {
+      "sha256_matches_version": "The file is byte-identical to the saved version (SHA-256)",
+      "csv_decodes": "The CSV decodes with its original encoding",
+      "container_safe": "The package passed the safety checks",
+      "manifest_equal": "Its structure equals the saved version (sheets, names, styles, merges, tables, parts)",
+      "vba_preserved": "Macros (VBA) are kept unchanged",
+      "independent_reopen": "It reopens with an independent reader",
+      "written": "The file was written",
+      "sheets": "Every sheet is present",
+      "cell_values": "Every cell value equals the source"
+    },
+    "valuesOnlyDone": "Values only: the formatting of the XLS file was not carried over.",
+    "overwriteTitle": "Replace the existing file?",
+    "overwriteBody": "A file named “{{name}}” already exists in the export folder. Replacing it cannot be undone.",
+    "overwriteConfirm": "Replace",
+    "cancel": "Cancel",
+    "recent": "Recent exports",
+    "recentEmpty": "No exports yet.",
+    "col": {
+      "file": "Source",
+      "output": "Output file",
+      "target": "Destination",
+      "status": "Status",
+      "at": "Time"
+    }
+  },
+  "audit": {
+    "title": "Audit log",
+    "intro": "Every change in this workspace, newest first. The log is append-only and chained: each event includes the hash of the previous one.",
+    "verify": "Verify the log integrity",
+    "chainValid_zero": "The log is intact: {{count}} events checked, none altered.",
+    "chainValid_one": "The log is intact: 1 event checked, none altered.",
+    "chainValid_two": "The log is intact: {{count}} events checked, none altered.",
+    "chainValid_few": "The log is intact: {{count}} events checked, none altered.",
+    "chainValid_many": "The log is intact: {{count}} events checked, none altered.",
+    "chainValid_other": "The log is intact: {{count}} events checked, none altered.",
+    "chainBroken": "The log was altered: the chain breaks at event #{{seq}} ({{count}} events checked).",
+    "filters": "Filters",
+    "from": "From",
+    "to": "To",
+    "file": "File",
+    "eventType": "Event type",
+    "operation": "Operation ID",
+    "all": "All",
+    "group": "{{name}} (all)",
+    "apply": "Apply",
+    "clear": "Clear",
+    "badRange": "The start date must not be after the end date.",
+    "tableCaption": "Audit events",
+    "col": {
+      "at": "Time",
+      "event": "Event",
+      "file": "File",
+      "location": "Location",
+      "change": "Change",
+      "result": "Result"
+    },
+    "sameOperation": "Show this operation",
+    "becomes": "becomes",
+    "result": {
+      "success": "Success",
+      "failure": "Failure"
+    },
+    "rollback": {
+      "none": "",
+      "reverted": "Reverted",
+      "rolled_back": "Rolled back"
+    },
+    "empty": "No events match these filters.",
+    "shown_zero": "{{count}} events shown",
+    "shown_one": "1 event shown",
+    "shown_two": "{{count}} events shown",
+    "shown_few": "{{count}} events shown",
+    "shown_many": "{{count}} events shown",
+    "shown_other": "{{count}} events shown",
+    "more": "Load more"
   }
 }

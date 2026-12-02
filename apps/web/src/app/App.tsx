@@ -25,6 +25,10 @@ const ValidationPage = lazy(() =>
 const MatchingPage = lazy(() =>
   import('@/features/matching/MatchingPage').then((m) => ({ default: m.MatchingPage })),
 );
+const ExportPage = lazy(() =>
+  import('@/features/exports/ExportPage').then((m) => ({ default: m.ExportPage })),
+);
+const AuditPage = lazy(() => import('@/features/audit/AuditPage').then((m) => ({ default: m.AuditPage })));
 
 /** The editor is opened from the files page or from an issue / proposal (with a target cell). */
 interface Editing {
@@ -89,6 +93,10 @@ export function App() {
             ) : (
               <MatchingPage onOpenCell={openCell} />
             )}
+          </Suspense>
+        ) : page === 'exports' || page === 'audit' ? (
+          <Suspense fallback={<p role="status">{loadingText}</p>}>
+            {page === 'exports' ? <ExportPage /> : <AuditPage />}
           </Suspense>
         ) : (
           <SystemStatusPage />

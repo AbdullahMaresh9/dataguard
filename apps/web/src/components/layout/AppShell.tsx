@@ -6,7 +6,16 @@ import { Button } from '@/components/ui/button';
 import { LanguageSwitcher } from './LanguageSwitcher';
 
 /** Pages that exist so far. Navigation entries are added only when the module is implemented. */
-export const PAGES = ['workspaces', 'files', 'cleaning', 'validation', 'matching', 'system'] as const;
+export const PAGES = [
+  'workspaces',
+  'files',
+  'cleaning',
+  'validation',
+  'matching',
+  'exports',
+  'audit',
+  'system',
+] as const;
 export type Page = (typeof PAGES)[number];
 
 export function AppShell({
@@ -34,7 +43,7 @@ export function AppShell({
           </div>
           <LanguageSwitcher />
         </div>
-        <nav aria-label={t('nav.label')} className="mx-auto flex max-w-5xl gap-1 px-6 pb-2">
+        <nav aria-label={t('nav.label')} className="mx-auto flex max-w-5xl flex-wrap gap-1 px-6 pb-2">
           {PAGES.map((p) => (
             <Button
               key={p}
