@@ -413,6 +413,7 @@
       "readOnlyFormat": "The format is read-only",
       "richTextLost": "Rich-text formatting will be lost",
       "sharedFormulaMaster": "Master cell of a shared formula",
+      "sharedFormulaDependent": "Part of a shared formula: this cell will be unshared",
       "sheetNotEditable": "The sheet cannot be edited",
       "tableHeader": "Excel table header",
       "unsupportedValueType": "Unsupported value type"

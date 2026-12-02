@@ -1,6 +1,6 @@
 """Child process for TEST G-prime / Q: drives the real app and dies mid-way (os._exit), as a power cut would.
 
-usage: python -m tests.integrity.crash_child <data_dir> <save|import> <state.json>
+usage: python -m tests.integrity.crash_child <data_dir> <save|import|export> <state.json>
 The save variant relies on DATAGUARD_TEST_CRASH_AT=<fault point> (honoured in test mode only).
 """
 
@@ -10,6 +10,7 @@ import json
 import os
 import sys
 from pathlib import Path
+from typing import Any
 
 from fastapi.testclient import TestClient
 
@@ -39,6 +40,26 @@ def main() -> None:
             state["file"] = f["id"]
             state_path.write_text(json.dumps(state))
             r = client.post(f"{API}/files/{f['id']}/save")
+            wait_job(client, r.json()["jobId"])
+        elif mode == "export":
+            from app.infrastructure.filesystem.export_files import LocalExportFiles
+
+            f = import_file(client, ws, factory.normal_students(data_dir.parent / "s.xlsx"))
+            folder = data_dir.parent / "exports"
+            assert client.put(f"{API}/settings/export-folder", json={"path": str(folder)}).status_code == 200
+
+            def power_cut(fh: Any, chunk: bytes) -> None:
+                fh.write(chunk[: len(chunk) // 2])
+                fh.flush()
+                os._exit(137)  # half of the file is in the temp file of the export folder
+
+            LocalExportFiles._write_chunk = staticmethod(power_cut)  # type: ignore[method-assign,assignment]
+            state["file"] = f["id"]
+            state_path.write_text(json.dumps(state))
+            r = client.post(
+                f"{API}/exports",
+                json={"fileId": f["id"], "format": "xlsx", "target": {"mode": "export_folder"}},
+            )
             wait_job(client, r.json()["jobId"])
         else:
             calls = {"n": 0}

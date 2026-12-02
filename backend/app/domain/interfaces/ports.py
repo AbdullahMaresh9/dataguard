@@ -6,7 +6,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
 
-from app.domain.entities.audit import AuditChainVerification, AuditEntry
+from app.domain.entities.audit import AuditChainVerification, AuditEntry, AuditFilter
 from app.domain.entities.job import Job
 from app.domain.entities.workspace import RecoveryReport, Workspace, WorkspaceStatus
 
@@ -43,7 +43,11 @@ class WorkspaceRepository(Protocol):
 
 
 class AuditReader(Protocol):
-    def page(self, workspace_id: str, page: PageRequest) -> Page[AuditEntry]: ...
+    def page(
+        self, workspace_id: str, page: PageRequest, filt: AuditFilter | None = None
+    ) -> Page[AuditEntry]: ...
+
+    def event_types(self, workspace_id: str) -> list[str]: ...
 
     def verify(self, workspace_id: str) -> AuditChainVerification: ...
 

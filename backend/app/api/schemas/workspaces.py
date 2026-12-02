@@ -138,6 +138,7 @@ class AuditEntryDto(ApiModel):
     approval_status: str | None
     result: Literal["success", "failure"]
     rollback_status: Literal["none", "reverted", "rolled_back"]
+    detail: dict[str, str | int | float | bool | None] | None = None
 
     @classmethod
     def of(cls, e: AuditEntry) -> AuditEntryDto:
@@ -158,7 +159,19 @@ class AuditEntryDto(ApiModel):
             approval_status=ev.approval_status,
             result=ev.result.value,
             rollback_status=ev.rollback_status.value,
+            detail=_flat(ev.detail),
         )
+
+
+def _flat(detail: Any) -> dict[str, str | int | float | bool | None] | None:
+    """Scalar detail fields only (nested values are internal diagnostics)."""
+    if not isinstance(detail, dict):
+        return None
+    return {str(k): v for k, v in detail.items() if v is None or isinstance(v, str | int | float | bool)}
+
+
+class AuditEventTypes(ApiModel):
+    items: list[str]
 
 
 class AuditPage(ApiModel):

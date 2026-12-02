@@ -413,6 +413,7 @@
       "readOnlyFormat": "الصيغة للقراءة فقط",
       "richTextLost": "سيفقد تنسيق النص المنسق",
       "sharedFormulaMaster": "خلية رئيسية لصيغة مشتركة",
+      "sharedFormulaDependent": "خلية تابعة لصيغة مشتركة: ستُفصل عن الصيغة المشتركة",
       "sheetNotEditable": "الورقة غير قابلة للتعديل",
       "tableHeader": "عنوان جدول Excel",
       "unsupportedValueType": "نوع قيمة غير مدعوم"

@@ -39,6 +39,11 @@ def default_data_dir() -> Path:
     return _REPO_ROOT / "data"
 
 
+def default_export_dir() -> Path:
+    """Default export folder until the user sets one: ``Documents\\DataGuardExcel Exports``."""
+    return Path.home() / "Documents" / "DataGuardExcel Exports"
+
+
 def default_web_dist_dir() -> Path:
     if is_frozen():
         return Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent)) / "web"
@@ -54,6 +59,8 @@ class Settings(BaseSettings):
     host: Literal["127.0.0.1"] = LOOPBACK_HOST
     port: int = Field(default=8765, ge=1024, le=65535)
     data_dir: Path = Field(default_factory=default_data_dir)
+    # Default export folder (FR-12.03) until one is set in the settings page.
+    export_dir: Path = Field(default_factory=default_export_dir)
     web_dist_dir: Path | None = Field(default_factory=default_web_dist_dir)
     log_level: Literal["debug", "info", "warning", "error"] = "info"
     # Development only: the Vite dev server origin (e.g. http://localhost:5173) that proxies /api

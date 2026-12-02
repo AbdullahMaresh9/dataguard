@@ -202,6 +202,27 @@ def macro_xlsm(path: Path, tmp: Path) -> Path:
     return path
 
 
+def with_vba_signature(src: Path, path: Path) -> Path:
+    """``src`` (an XLSM) plus a VBA signature part wired as Excel does (EXCEL_PRESERVATION.md §9)."""
+    with zipfile.ZipFile(src) as zf:
+        parts: dict[str, str | bytes] = {n: zf.read(n) for n in zf.namelist()}
+    ct = parts["[Content_Types].xml"]
+    assert isinstance(ct, bytes)
+    parts["[Content_Types].xml"] = ct.replace(
+        b"</Types>",
+        b'<Override PartName="/xl/vbaProjectSignature.bin" '
+        b'ContentType="application/vnd.ms-office.vbaProjectSignature"/></Types>',
+    )
+    parts["xl/_rels/vbaProject.bin.rels"] = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" Type="http://schemas.microsoft.com/office/2006/relationships/vbaProjectSignature"'
+        ' Target="vbaProjectSignature.bin"/></Relationships>'
+    )
+    parts["xl/vbaProjectSignature.bin"] = b"\x01\x00\x00\x00" + b"fake-pkcs7-signature-for-tests" * 8
+    return write_package(path, parts)
+
+
 # ------------------------------------------------------------------ hand-written Excel-like package
 _CT = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/><Override PartName="/xl/calcChain.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.calcChain+xml"/></Types>"""

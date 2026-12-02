@@ -4,7 +4,8 @@ Runs before the workspace serves any request in this process, so nothing can be 
 * ``save_journal`` rows in ``writing``/``verified`` → ``aborted``; their staged/promoted files are
   deleted unless a version row references them. Pending operations stay ``applied`` (re-savable).
 * superseded versions whose files survived a crash between commit and cleanup are purged;
-* orphan files in ``staging/``, ``versions/`` and ``manifests/`` (not referenced) are deleted;
+* orphan files in ``staging/``, ``versions/``, ``manifests/`` and ``exports/`` are deleted;
+* exports cut short → ``failed``; their temp file in the export folder is removed (TEST P);
 * imports cut short (``new``/``analyzing``) → ``failed`` with ``IMPORT_INTERRUPTED``; partial
   extraction rows are removed so a re-analysis starts clean.
 The vault (``vault/originals``) is never touched.
@@ -22,6 +23,7 @@ from app.domain.entities.audit import AuditEvent, AuditResult
 from app.infrastructure.clock_ids import utc_now_iso
 from app.infrastructure.database.audit_store import append_audit
 from app.infrastructure.database.engine import SqliteDatabase
+from app.infrastructure.database.export_store import recover_exports
 from app.infrastructure.database.file_store import dumps
 from app.infrastructure.database.models.files import (
     OperationItemRow,
@@ -126,14 +128,26 @@ def recover_files(db: SqliteDatabase, root: Path) -> tuple[tuple[str, ...], tupl
             ).scalars()
         )
         live_manifests = set(s.execute(select(WorkbookManifestRow.relpath)).scalars())
+        export_temps, live_exports = recover_exports(s)
     _sweep(root, "versions", live_versions)
     _sweep(root, "manifests", live_manifests)
     _sweep(root, "staging", set())
+    _sweep(root, "exports", live_exports)
+    for temp in export_temps:
+        _unlink_export_temp(temp)
     if aborted or interrupted:
         log.warning(
             "workspace.recovery.files", aborted_saves=len(aborted), interrupted_imports=len(interrupted)
         )
     return tuple(aborted), tuple(interrupted)
+
+
+def _unlink_export_temp(path_str: str) -> None:
+    """A temp file an interrupted export left in the export folder (``.<name>.<hex>.tmp`` only)."""
+    path = Path(path_str)
+    if path.is_absolute() and path.name.startswith(".") and path.name.endswith(".tmp"):
+        with contextlib.suppress(OSError):
+            path.unlink()
 
 
 def _sweep(root: Path, folder: str, keep: set[str]) -> None:

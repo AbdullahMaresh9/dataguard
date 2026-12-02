@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
-from app.domain.entities.audit import AuditChainVerification, AuditEntry
+from app.domain.entities.audit import AuditChainVerification, AuditEntry, AuditFilter
 from app.domain.entities.job import Job
 from app.domain.entities.workspace import RecoveryReport, Workspace, WorkspaceStatus
 from app.domain.errors import PreconditionRequiredError
@@ -48,9 +49,15 @@ class WorkspaceService:
     def get(self, workspace_id: str) -> Workspace:
         return self._repo.get(workspace_id)
 
-    def audit_page(self, workspace_id: str, page: PageRequest) -> Page[AuditEntry]:
+    def audit_page(
+        self, workspace_id: str, page: PageRequest, filt: AuditFilter | None = None
+    ) -> Page[AuditEntry]:
         self._repo.get(workspace_id)  # 404 for unknown ids, before touching any file
-        return self._audit.page(workspace_id, page)
+        return self._audit.page(workspace_id, page, None if filt is None or filt.empty else filt)
+
+    def audit_event_types(self, workspace_id: str) -> Sequence[str]:
+        self._repo.get(workspace_id)
+        return self._audit.event_types(workspace_id)
 
     def verify_audit(self, workspace_id: str) -> AuditChainVerification:
         self._repo.get(workspace_id)

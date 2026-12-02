@@ -13,7 +13,9 @@ BASE_URL = "http://127.0.0.1:8765"
 
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
-    return Settings(mode="test", data_dir=tmp_path / "data", web_dist_dir=None)
+    return Settings(
+        mode="test", data_dir=tmp_path / "data", web_dist_dir=None, export_dir=tmp_path / "exports"
+    )
 
 
 @pytest.fixture

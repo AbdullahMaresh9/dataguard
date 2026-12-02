@@ -142,6 +142,10 @@ def assess_cell_edit(
         block("ARRAY_FORMULA", "arrayFormula")
     if any(in_range(ref, row, col) for ref in f.get("sharedMasters", [])):
         block("SHARED_FORMULA_MASTER", "sharedFormulaMaster")
+    elif any(in_range(ref, row, col) for ref in f.get("sharedRanges", [])):
+        # a dependent: the writer replaces it by a standalone cell (unshared); the master and the
+        # other dependents keep their bytes (EXCEL_PRESERVATION.md §4)
+        warn("SHARED_FORMULA_DEPENDENT", "sharedFormulaDependent")
     for table in f.get("tables", []):
         header_rows = int(table.get("headerRowCount", 1))
         if header_rows <= 0:

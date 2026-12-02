@@ -67,6 +67,8 @@ def values_match(expected: CellValue, actual: CellValue | None, date1904: bool) 
             return _num_eq(actual.serial or iso_to_serial(actual.raw, date1904), serial)
         return actual.t == "n" and _num_eq(actual.raw, serial)
     if expected.t == "n":
+        if actual.t == "d":  # a number written into a date-styled cell decodes as a date serial
+            return actual.serial is not None and _num_eq(actual.serial, expected.raw)
         return actual.t == "n" and _num_eq(actual.raw, expected.raw)
     return actual.t == expected.t and actual.raw == expected.raw
 

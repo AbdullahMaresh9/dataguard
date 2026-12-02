@@ -199,3 +199,38 @@ class ConfirmationMismatchError(DomainError):
 
     code = "CONFIRMATION_MISMATCH"
     message_key = "errors.operations.confirmationMismatch"
+
+
+class UnsavedChangesError(DomainError):
+    """Exports copy a saved version only; the file still has pending (unsaved) changes."""
+
+    code = "UNSAVED_CHANGES"
+    message_key = "errors.export.unsavedChanges"
+
+
+class ExportVerificationFailedError(DomainError):
+    """The exported file failed its verification; nothing was published (FR-12.04)."""
+
+    code = "EXPORT_VERIFICATION_FAILED"
+    message_key = "errors.export.verificationFailed"
+
+
+class ExportSourceChangedError(DomainError):
+    """The file was saved again after the export was requested; request a new export."""
+
+    code = "EXPORT_SOURCE_CHANGED"
+    message_key = "errors.export.sourceChanged"
+
+
+class ExportNotReadyError(DomainError):
+    """The export has not completed, failed, or its downloadable copy was cleaned up."""
+
+    code = "EXPORT_NOT_READY"
+    message_key = "errors.export.notReady"
+
+
+class ExportTargetError(DomainError):
+    """The export folder cannot be used (missing, not a folder, not writable, inside app data)."""
+
+    code = "EXPORT_TARGET_INVALID"
+    message_key = "errors.export.targetInvalid"

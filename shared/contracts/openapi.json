@@ -152,6 +152,36 @@
             "title": "At",
             "type": "string"
           },
+          "detail": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
           "eventType": {
             "title": "Eventtype",
             "type": "string"
@@ -275,6 +305,22 @@
           "rollbackStatus"
         ],
         "title": "AuditEntryDto",
+        "type": "object"
+      },
+      "AuditEventTypes": {
+        "properties": {
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "AuditEventTypes",
         "type": "object"
       },
       "AuditPage": {
@@ -1282,6 +1328,51 @@
         "title": "ColumnSuggestionListDto",
         "type": "object"
       },
+      "CreateExportRequest": {
+        "properties": {
+          "fileId": {
+            "maxLength": 64,
+            "title": "Fileid",
+            "type": "string"
+          },
+          "fileName": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filename"
+          },
+          "format": {
+            "enum": [
+              "xlsx",
+              "xlsm",
+              "csv"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "overwrite": {
+            "default": false,
+            "title": "Overwrite",
+            "type": "boolean"
+          },
+          "target": {
+            "$ref": "#/components/schemas/ExportTargetDto"
+          }
+        },
+        "required": [
+          "fileId",
+          "format",
+          "target"
+        ],
+        "title": "CreateExportRequest",
+        "type": "object"
+      },
       "CreateWorkspaceRequest": {
         "properties": {
           "name": {
@@ -1389,6 +1480,245 @@
           "archived"
         ],
         "title": "DeletedDto",
+        "type": "object"
+      },
+      "ExportAccepted": {
+        "properties": {
+          "exportId": {
+            "title": "Exportid",
+            "type": "string"
+          },
+          "jobId": {
+            "title": "Jobid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "exportId",
+          "jobId"
+        ],
+        "title": "ExportAccepted",
+        "type": "object"
+      },
+      "ExportDto": {
+        "properties": {
+          "createdAt": {
+            "title": "Createdat",
+            "type": "string"
+          },
+          "downloadable": {
+            "title": "Downloadable",
+            "type": "boolean"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "exportType": {
+            "enum": [
+              "corrected_workbook",
+              "xls_converted"
+            ],
+            "title": "Exporttype",
+            "type": "string"
+          },
+          "fileId": {
+            "title": "Fileid",
+            "type": "string"
+          },
+          "fileName": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "finishedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finishedat"
+          },
+          "format": {
+            "enum": [
+              "xlsx",
+              "xlsm",
+              "csv"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "jobId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jobid"
+          },
+          "overwritten": {
+            "title": "Overwritten",
+            "type": "boolean"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha256"
+          },
+          "sizeBytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sizebytes"
+          },
+          "sourceVersionNo": {
+            "title": "Sourceversionno",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "verifying",
+              "completed",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "target": {
+            "enum": [
+              "download",
+              "export_folder"
+            ],
+            "title": "Target",
+            "type": "string"
+          },
+          "targetPath": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Targetpath"
+          },
+          "verification": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verification"
+          }
+        },
+        "required": [
+          "id",
+          "fileId",
+          "exportType",
+          "format",
+          "sourceVersionNo",
+          "target",
+          "fileName",
+          "status",
+          "targetPath",
+          "downloadable",
+          "sha256",
+          "sizeBytes",
+          "overwritten",
+          "verification",
+          "error",
+          "jobId",
+          "createdAt",
+          "finishedAt"
+        ],
+        "title": "ExportDto",
+        "type": "object"
+      },
+      "ExportFolderDto": {
+        "properties": {
+          "isDefault": {
+            "title": "Isdefault",
+            "type": "boolean"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "isDefault"
+        ],
+        "title": "ExportFolderDto",
+        "type": "object"
+      },
+      "ExportList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ExportDto"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ExportList",
+        "type": "object"
+      },
+      "ExportTargetDto": {
+        "properties": {
+          "mode": {
+            "enum": [
+              "download",
+              "export_folder"
+            ],
+            "title": "Mode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode"
+        ],
+        "title": "ExportTargetDto",
         "type": "object"
       },
       "FieldCreate": {
@@ -5750,6 +6080,24 @@
         "title": "ThresholdsDto",
         "type": "object"
       },
+      "UpdateExportFolderRequest": {
+        "properties": {
+          "path": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          }
+        },
+        "title": "UpdateExportFolderRequest",
+        "type": "object"
+      },
       "UpdateWorkspaceRequest": {
         "properties": {
           "archived": {
@@ -6598,6 +6946,7 @@
   "paths": {
     "/api/v1/audit": {
       "get": {
+        "description": "Newest first. ``eventType`` ending in ``*`` matches a prefix (``file.*``).",
         "operationId": "listAudit",
         "parameters": [
           {
@@ -6608,6 +6957,91 @@
               "maxLength": 64,
               "title": "Workspaceid",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fileId",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Fileid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "operationId",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Operationid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "eventType",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Eventtype"
             }
           },
           {
@@ -6663,6 +7097,50 @@
           }
         },
         "summary": "List Audit",
+        "tags": [
+          "workspaces",
+          "audit"
+        ]
+      }
+    },
+    "/api/v1/audit/event-types": {
+      "get": {
+        "operationId": "listAuditEventTypes",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "title": "Workspaceid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditEventTypes"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Audit Event Types",
         "tags": [
           "workspaces",
           "audit"
@@ -7268,6 +7746,206 @@
         "summary": "List Proposals",
         "tags": [
           "cleaning"
+        ]
+      }
+    },
+    "/api/v1/exports": {
+      "get": {
+        "operationId": "listExports",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "title": "Workspaceid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fileId",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Fileid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Exports",
+        "tags": [
+          "exports"
+        ]
+      },
+      "post": {
+        "operationId": "createExport",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateExportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportAccepted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "PATH_NOT_ALLOWED"
+          },
+          "409": {
+            "description": "UNSAVED_CHANGES, CONFIRMATION_REQUIRED (target exists), FILE_NOT_EDITABLE"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Export",
+        "tags": [
+          "exports"
+        ]
+      }
+    },
+    "/api/v1/exports/{export_id}": {
+      "get": {
+        "operationId": "getExport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "title": "Export Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Export",
+        "tags": [
+          "exports"
+        ]
+      }
+    },
+    "/api/v1/exports/{export_id}/download": {
+      "get": {
+        "operationId": "downloadExport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "title": "Export Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {}
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "EXPORT_NOT_READY"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download Export",
+        "tags": [
+          "exports"
         ]
       }
     },
@@ -8727,6 +9405,64 @@
         "tags": [
           "files",
           "save"
+        ]
+      }
+    },
+    "/api/v1/settings/export-folder": {
+      "get": {
+        "operationId": "getExportFolder",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportFolderDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Export Folder",
+        "tags": [
+          "exports",
+          "settings"
+        ]
+      },
+      "put": {
+        "operationId": "setExportFolder",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateExportFolderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportFolderDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "PATH_NOT_ALLOWED"
+          },
+          "422": {
+            "description": "EXPORT_TARGET_INVALID"
+          }
+        },
+        "summary": "Set Export Folder",
+        "tags": [
+          "exports",
+          "settings"
         ]
       }
     },

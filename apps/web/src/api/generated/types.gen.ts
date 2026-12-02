@@ -88,6 +88,12 @@ export type AuditEntryDto = {
      */
     at: string;
     /**
+     * Detail
+     */
+    detail?: {
+        [key: string]: string | number | number | boolean | null;
+    } | null;
+    /**
      * Eventtype
      */
     eventType: string;
@@ -129,6 +135,16 @@ export type AuditEntryDto = {
      * Sheetname
      */
     sheetName: string | null;
+};
+
+/**
+ * AuditEventTypes
+ */
+export type AuditEventTypes = {
+    /**
+     * Items
+     */
+    items: Array<string>;
 };
 
 /**
@@ -635,6 +651,29 @@ export type ColumnSuggestionListDto = {
 };
 
 /**
+ * CreateExportRequest
+ */
+export type CreateExportRequest = {
+    /**
+     * Fileid
+     */
+    fileId: string;
+    /**
+     * Filename
+     */
+    fileName?: string | null;
+    /**
+     * Format
+     */
+    format: 'xlsx' | 'xlsm' | 'csv';
+    /**
+     * Overwrite
+     */
+    overwrite?: boolean;
+    target: ExportTargetDto;
+};
+
+/**
  * CreateWorkspaceRequest
  */
 export type CreateWorkspaceRequest = {
@@ -696,6 +735,136 @@ export type DeletedDto = {
      * Deleted
      */
     deleted: boolean;
+};
+
+/**
+ * ExportAccepted
+ */
+export type ExportAccepted = {
+    /**
+     * Exportid
+     */
+    exportId: string;
+    /**
+     * Jobid
+     */
+    jobId: string;
+};
+
+/**
+ * ExportDto
+ */
+export type ExportDto = {
+    /**
+     * Createdat
+     */
+    createdAt: string;
+    /**
+     * Downloadable
+     */
+    downloadable: boolean;
+    /**
+     * Error
+     */
+    error: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * Exporttype
+     */
+    exportType: 'corrected_workbook' | 'xls_converted';
+    /**
+     * Fileid
+     */
+    fileId: string;
+    /**
+     * Filename
+     */
+    fileName: string;
+    /**
+     * Finishedat
+     */
+    finishedAt: string | null;
+    /**
+     * Format
+     */
+    format: 'xlsx' | 'xlsm' | 'csv';
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Jobid
+     */
+    jobId: string | null;
+    /**
+     * Overwritten
+     */
+    overwritten: boolean;
+    /**
+     * Sha256
+     */
+    sha256: string | null;
+    /**
+     * Sizebytes
+     */
+    sizeBytes: number | null;
+    /**
+     * Sourceversionno
+     */
+    sourceVersionNo: number;
+    /**
+     * Status
+     */
+    status: 'queued' | 'running' | 'verifying' | 'completed' | 'failed' | 'cancelled';
+    /**
+     * Target
+     */
+    target: 'download' | 'export_folder';
+    /**
+     * Targetpath
+     */
+    targetPath: string | null;
+    /**
+     * Verification
+     */
+    verification: {
+        [key: string]: unknown;
+    } | null;
+};
+
+/**
+ * ExportFolderDto
+ */
+export type ExportFolderDto = {
+    /**
+     * Isdefault
+     */
+    isDefault: boolean;
+    /**
+     * Path
+     */
+    path: string;
+};
+
+/**
+ * ExportList
+ */
+export type ExportList = {
+    /**
+     * Items
+     */
+    items: Array<ExportDto>;
+};
+
+/**
+ * ExportTargetDto
+ */
+export type ExportTargetDto = {
+    /**
+     * Mode
+     */
+    mode: 'download' | 'export_folder';
 };
 
 /**
@@ -3111,6 +3280,16 @@ export type ThresholdsDto = {
 };
 
 /**
+ * UpdateExportFolderRequest
+ */
+export type UpdateExportFolderRequest = {
+    /**
+     * Path
+     */
+    path?: string | null;
+};
+
+/**
  * UpdateWorkspaceRequest
  */
 export type UpdateWorkspaceRequest = {
@@ -3607,6 +3786,26 @@ export type ListAuditData = {
          */
         workspaceId: string;
         /**
+         * From
+         */
+        from?: string | null;
+        /**
+         * To
+         */
+        to?: string | null;
+        /**
+         * Fileid
+         */
+        fileId?: string | null;
+        /**
+         * Operationid
+         */
+        operationId?: string | null;
+        /**
+         * Eventtype
+         */
+        eventType?: string | null;
+        /**
          * Limit
          */
         limit?: number;
@@ -3635,6 +3834,36 @@ export type ListAuditResponses = {
 };
 
 export type ListAuditResponse = ListAuditResponses[keyof ListAuditResponses];
+
+export type ListAuditEventTypesData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Workspaceid
+         */
+        workspaceId: string;
+    };
+    url: '/api/v1/audit/event-types';
+};
+
+export type ListAuditEventTypesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListAuditEventTypesError = ListAuditEventTypesErrors[keyof ListAuditEventTypesErrors];
+
+export type ListAuditEventTypesResponses = {
+    /**
+     * Successful Response
+     */
+    200: AuditEventTypes;
+};
+
+export type ListAuditEventTypesResponse = ListAuditEventTypesResponses[keyof ListAuditEventTypesResponses];
 
 export type VerifyAuditData = {
     body: AuditVerifyRequest;
@@ -3998,6 +4227,141 @@ export type ListCleaningProposalsResponses = {
 };
 
 export type ListCleaningProposalsResponse = ListCleaningProposalsResponses[keyof ListCleaningProposalsResponses];
+
+export type ListExportsData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Workspaceid
+         */
+        workspaceId: string;
+        /**
+         * Fileid
+         */
+        fileId?: string | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/v1/exports';
+};
+
+export type ListExportsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListExportsError = ListExportsErrors[keyof ListExportsErrors];
+
+export type ListExportsResponses = {
+    /**
+     * Successful Response
+     */
+    200: ExportList;
+};
+
+export type ListExportsResponse = ListExportsResponses[keyof ListExportsResponses];
+
+export type CreateExportData = {
+    body: CreateExportRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/exports';
+};
+
+export type CreateExportErrors = {
+    /**
+     * PATH_NOT_ALLOWED
+     */
+    403: unknown;
+    /**
+     * UNSAVED_CHANGES, CONFIRMATION_REQUIRED (target exists), FILE_NOT_EDITABLE
+     */
+    409: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateExportError = CreateExportErrors[keyof CreateExportErrors];
+
+export type CreateExportResponses = {
+    /**
+     * Successful Response
+     */
+    202: ExportAccepted;
+};
+
+export type CreateExportResponse = CreateExportResponses[keyof CreateExportResponses];
+
+export type GetExportData = {
+    body?: never;
+    path: {
+        /**
+         * Export Id
+         */
+        export_id: string;
+    };
+    query?: never;
+    url: '/api/v1/exports/{export_id}';
+};
+
+export type GetExportErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetExportError = GetExportErrors[keyof GetExportErrors];
+
+export type GetExportResponses = {
+    /**
+     * Successful Response
+     */
+    200: ExportDto;
+};
+
+export type GetExportResponse = GetExportResponses[keyof GetExportResponses];
+
+export type DownloadExportData = {
+    body?: never;
+    path: {
+        /**
+         * Export Id
+         */
+        export_id: string;
+    };
+    query?: never;
+    url: '/api/v1/exports/{export_id}/download';
+};
+
+export type DownloadExportErrors = {
+    /**
+     * EXPORT_NOT_READY
+     */
+    409: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DownloadExportError = DownloadExportErrors[keyof DownloadExportErrors];
+
+export type DownloadExportResponses = {
+    /**
+     * Successful Response
+     */
+    200: Blob | File;
+};
+
+export type DownloadExportResponse = DownloadExportResponses[keyof DownloadExportResponses];
 
 export type RemoveFileData = {
     body: RemoveFileRequest;
@@ -4886,6 +5250,49 @@ export type GetSaveResponses = {
 };
 
 export type GetSaveResponse = GetSaveResponses[keyof GetSaveResponses];
+
+export type GetExportFolderData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/settings/export-folder';
+};
+
+export type GetExportFolderResponses = {
+    /**
+     * Successful Response
+     */
+    200: ExportFolderDto;
+};
+
+export type GetExportFolderResponse = GetExportFolderResponses[keyof GetExportFolderResponses];
+
+export type SetExportFolderData = {
+    body: UpdateExportFolderRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/settings/export-folder';
+};
+
+export type SetExportFolderErrors = {
+    /**
+     * PATH_NOT_ALLOWED
+     */
+    403: unknown;
+    /**
+     * EXPORT_TARGET_INVALID
+     */
+    422: unknown;
+};
+
+export type SetExportFolderResponses = {
+    /**
+     * Successful Response
+     */
+    200: ExportFolderDto;
+};
+
+export type SetExportFolderResponse = SetExportFolderResponses[keyof SetExportFolderResponses];
 
 export type GetHealthData = {
     body?: never;

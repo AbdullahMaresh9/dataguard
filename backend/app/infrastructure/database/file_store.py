@@ -55,6 +55,7 @@ from app.domain.value_objects.cell import CellValue, cell_from_dict, cell_ref, c
 from app.infrastructure.clock_ids import new_id, utc_now_iso
 from app.infrastructure.database.audit_store import append_audit, append_audit_many
 from app.infrastructure.database.engine import SqliteDatabase
+from app.infrastructure.database.models.exports import ExportJobRow
 from app.infrastructure.database.models.files import (
     ImportHistoryRow,
     OperationItemRow,
@@ -148,6 +149,7 @@ _LOCATE: dict[str, Any] = {
     "match_candidate": MatchCandidateRow,
     "reconciliation_session": ReconciliationSessionRow,
     "reconciliation_item": ReconciliationItemRow,
+    "export": ExportJobRow,
 }
 
 

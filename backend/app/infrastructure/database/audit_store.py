@@ -16,6 +16,7 @@ from app.domain.entities.audit import (
     AuditChainVerification,
     AuditEntry,
     AuditEvent,
+    AuditFilter,
     AuditResult,
     RollbackStatus,
 )
@@ -124,10 +125,24 @@ def _to_entry(row: AuditLogRow) -> AuditEntry:
     )
 
 
-def read_page(db: SqliteDatabase, page: PageRequest) -> Page[AuditEntry]:
+def read_page(db: SqliteDatabase, page: PageRequest, filt: AuditFilter | None = None) -> Page[AuditEntry]:
     """Newest first; ``cursor`` is the ``seq`` of the last item of the previous page."""
     with db.read() as s:
         q = select(AuditLogRow).order_by(AuditLogRow.seq.desc()).limit(page.limit + 1)
+        if filt is not None:
+            if filt.at_from:
+                q = q.where(AuditLogRow.at >= filt.at_from)
+            if filt.at_before:
+                q = q.where(AuditLogRow.at < filt.at_before)
+            if filt.file_id:
+                q = q.where(AuditLogRow.source_file_id == filt.file_id)
+            if filt.operation_id:
+                q = q.where(AuditLogRow.operation_id == filt.operation_id)
+            if filt.event_type:
+                if filt.event_type.endswith("*"):
+                    q = q.where(AuditLogRow.event_type.startswith(filt.event_type[:-1], autoescape=True))
+                else:
+                    q = q.where(AuditLogRow.event_type == filt.event_type)
         if page.cursor is not None:
             if not page.cursor.isdigit():
                 raise ValidationFailedError("invalid cursor", {"param": "cursor"})
@@ -177,8 +192,12 @@ class SqliteAuditReader:
     def __init__(self, resolve_db: Callable[[str], SqliteDatabase]) -> None:
         self._resolve_db = resolve_db
 
-    def page(self, workspace_id: str, page: PageRequest) -> Page[AuditEntry]:
-        return read_page(self._resolve_db(workspace_id), page)
+    def page(self, workspace_id: str, page: PageRequest, filt: AuditFilter | None = None) -> Page[AuditEntry]:
+        return read_page(self._resolve_db(workspace_id), page, filt)
+
+    def event_types(self, workspace_id: str) -> list[str]:
+        with self._resolve_db(workspace_id).read() as s:
+            return sorted(s.execute(select(AuditLogRow.event_type).distinct()).scalars())
 
     def verify(self, workspace_id: str) -> AuditChainVerification:
         return verify(self._resolve_db(workspace_id))

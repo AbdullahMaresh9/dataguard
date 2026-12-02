@@ -224,6 +224,7 @@ def _sheet_features(zf: zipfile.ZipFile, summ: SheetSummary, rels: list[Relation
     f = dict(summ.features)
     f["arrayRanges"] = summ.array_ranges
     f["sharedMasters"] = summ.shared_masters
+    f["sharedRanges"] = summ.shared_ranges
     f["richTextCells"] = summ.rich_text_cells
     f["longNumbers"] = summ.long_numbers
     f["formulaCount"] = summ.formula_count

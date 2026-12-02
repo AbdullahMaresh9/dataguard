@@ -55,6 +55,8 @@ class AuditLogRow(WorkspaceBase):
         CheckConstraint("seq >= 1", name="seq_positive"),
         Index("ix_audit_logs_operation_id", "operation_id"),
         Index("ix_audit_logs_at", "at"),
+        Index("ix_audit_logs_event_type", "event_type"),
+        Index("ix_audit_logs_source_file_id", "source_file_id"),
     )
 
     id: Mapped[str] = mapped_column(String, primary_key=True)

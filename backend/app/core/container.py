@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 
 from app.application.use_cases.cleaning import CleaningService
 from app.application.use_cases.editing import GridService, HistoryService
+from app.application.use_cases.exports import EXPORT_FAULT_POINTS, ExportService
 from app.application.use_cases.files import FileService
 from app.application.use_cases.matching import MatchingService
 from app.application.use_cases.operations import OperationService
@@ -20,16 +21,20 @@ from app.application.use_cases.save import FAULT_POINTS, SaveService
 from app.application.use_cases.validation import ValidationService
 from app.application.use_cases.workspaces import WorkspaceService
 from app.core.config import Settings
-from app.infrastructure.clock_ids import new_id
+from app.infrastructure.clock_ids import new_id, utc_now_iso
 from app.infrastructure.database.audit_store import SqliteAuditReader
 from app.infrastructure.database.edit_store import SqliteEditRepository
+from app.infrastructure.database.export_store import SqliteExportRepository
 from app.infrastructure.database.file_store import SqliteFileRepository
 from app.infrastructure.database.integrity import SqliteIntegrityChecker
 from app.infrastructure.database.matching_store import SqliteMatchingRepository
 from app.infrastructure.database.quality_store import SqliteQualityRepository
 from app.infrastructure.database.reconciliation_store import SqliteReconciliationRepository
+from app.infrastructure.database.settings_store import SqliteAppSettings
 from app.infrastructure.database.workspace_store import SqliteWorkspaceRepository
 from app.infrastructure.excel.engine import ExcelEngine
+from app.infrastructure.excel.export_writer import ExcelExportWriter
+from app.infrastructure.filesystem.export_files import LocalExportFiles
 from app.infrastructure.filesystem.workspace_files import LocalWorkspaceFiles
 from app.infrastructure.matching.engine import RapidFuzzEngine
 from app.security.host_origin import OriginPolicy
@@ -53,6 +58,7 @@ class Container:
     cleaning: CleaningService
     matching: MatchingService
     reconciliation: ReconciliationService
+    exports: ExportService
     _repo: SqliteWorkspaceRepository
     _jobs: ThreadJobRunner
     shutdown_requested: bool = field(default=False)
@@ -71,7 +77,7 @@ def _env_fault_hook(settings: Settings) -> Callable[[str], None] | None:
     point = os.environ.get(FAULT_ENV)
     if settings.mode != "test" or not point:
         return None
-    if point not in FAULT_POINTS:
+    if point not in FAULT_POINTS + EXPORT_FAULT_POINTS:
         raise ValueError(f"unknown fault point {point!r}")
 
     def crash(current: str) -> None:
@@ -108,6 +114,7 @@ def build_container(
         new_id=new_id,
         max_upload_bytes=settings.max_upload_mb * 1024 * 1024,
     )
+    hook = fault_hook or _env_fault_hook(settings)
     saves = SaveService(
         workspaces=repo,
         repo=file_repo,
@@ -115,7 +122,7 @@ def build_container(
         engine=engine,
         jobs=jobs,
         new_id=new_id,
-        fault_hook=fault_hook or _env_fault_hook(settings),
+        fault_hook=hook,
         edits=edit_repo,
     )
     matching_repo = SqliteMatchingRepository(repo.workspace_db)
@@ -138,6 +145,21 @@ def build_container(
         cleaning=CleaningService(file_repo, quality, jobs, operations),
         matching=MatchingService(file_repo, matching_repo, quality, jobs, RapidFuzzEngine()),
         reconciliation=ReconciliationService(file_repo, matching_repo, recon_repo),
+        exports=ExportService(
+            workspaces=repo,
+            files_repo=file_repo,
+            exports=SqliteExportRepository(repo.workspace_db),
+            files=ws_files,
+            writer=ExcelExportWriter(engine),
+            out=LocalExportFiles(ws_files),
+            settings=SqliteAppSettings(repo.catalog),
+            jobs=jobs,
+            new_id=new_id,
+            now=utc_now_iso,
+            data_dir=settings.data_dir,
+            default_folder=settings.export_dir,
+            fault_hook=hook,
+        ),
         _repo=repo,
         _jobs=jobs,
     )

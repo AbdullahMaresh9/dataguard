@@ -70,6 +70,7 @@ class SheetSummary:
     formula_count: int = 0
     shared_formula_count: int = 0
     shared_masters: list[str] = field(default_factory=list)
+    shared_ranges: list[str] = field(default_factory=list)  # the master's ref="D2:D4" (dependents inside)
     array_formula_count: int = 0
     array_ranges: list[str] = field(default_factory=list)
     implicit_refs: bool = False
@@ -255,6 +256,7 @@ class SheetScanner:
             s.shared_formula_count += 1
             if ref_attr is not None:
                 s.shared_masters.append(ref)
+                s.shared_ranges.append(ref_attr)
         elif kind == "array":
             s.array_formula_count += 1
             s.array_ranges.append(ref_attr or ref)

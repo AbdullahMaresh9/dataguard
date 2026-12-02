@@ -4,6 +4,7 @@
 <workspace>/versions/<file_id>/v0001.<ext>    current version of each file (one kept, ADR-037)
 <workspace>/manifests/<version_id>.json.gz    structural manifest (hashes only, no cell text)
 <workspace>/staging/                          temporary files of an in-flight save/import
+<workspace>/exports/<export_id>.<ext>         verified copies offered for download (newest kept)
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ from app.domain.interfaces.files import StoredUpload
 from app.infrastructure.filesystem.atomic import atomic_write_bytes, fsync_directory, sha256_of, temp_path_for
 from app.infrastructure.filesystem.vault import FileVault, StagedUpload
 
-DERIVED_DIRS = ("versions", "manifests", "staging")
+DERIVED_DIRS = ("versions", "manifests", "staging", "exports")
 
 
 class LocalWorkspaceFiles:

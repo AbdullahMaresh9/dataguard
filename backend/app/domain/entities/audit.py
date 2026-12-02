@@ -51,3 +51,19 @@ class AuditChainVerification:
     valid: bool
     checked: int
     first_broken_seq: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class AuditFilter:
+    """Audit-log page filters (API_CONTRACTS.md §12). Bounds are normalised UTC ISO strings:
+    ``at_from`` inclusive, ``at_before`` exclusive. ``event_type`` ending in ``*`` is a prefix."""
+
+    at_from: str | None = None
+    at_before: str | None = None
+    file_id: str | None = None
+    operation_id: str | None = None
+    event_type: str | None = None
+
+    @property
+    def empty(self) -> bool:
+        return not any((self.at_from, self.at_before, self.file_id, self.operation_id, self.event_type))

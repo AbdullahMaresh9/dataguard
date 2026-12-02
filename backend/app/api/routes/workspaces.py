@@ -9,6 +9,7 @@ from fastapi import APIRouter, Query, Response, status
 from app.api.deps import IfMatchDep, PageDep, WorkspacesDep, etag
 from app.api.schemas.workspaces import (
     AuditEntryDto,
+    AuditEventTypes,
     AuditPage,
     AuditVerifyRequest,
     AuditVerifyResponse,
@@ -25,6 +26,7 @@ from app.api.schemas.workspaces import (
 from app.application.use_cases.workspaces import WorkspaceChanges
 from app.core.config import API_VERSION
 from app.domain.entities.workspace import WorkspaceStatus
+from app.domain.rules.audit_filter import build_filter
 
 router = APIRouter(tags=["workspaces"])
 _PREFIX = f"/api/{API_VERSION}"
@@ -111,10 +113,28 @@ def cancel_job(job_id: str, svc: WorkspacesDep) -> JobDto:
 
 @router.get("/audit", response_model=AuditPage, operation_id="listAudit", tags=["audit"])
 def list_audit(
-    svc: WorkspacesDep, page: PageDep, workspace_id: Annotated[str, Query(alias="workspaceId", max_length=64)]
+    svc: WorkspacesDep,
+    page: PageDep,
+    workspace_id: Annotated[str, Query(alias="workspaceId", max_length=64)],
+    at_from: Annotated[str | None, Query(alias="from", max_length=40)] = None,
+    at_to: Annotated[str | None, Query(alias="to", max_length=40)] = None,
+    file_id: Annotated[str | None, Query(alias="fileId", max_length=64)] = None,
+    operation_id: Annotated[str | None, Query(alias="operationId", max_length=64)] = None,
+    event_type: Annotated[str | None, Query(alias="eventType", max_length=80)] = None,
 ) -> AuditPage:
-    result = svc.audit_page(workspace_id, page)
+    """Newest first. ``eventType`` ending in ``*`` matches a prefix (``file.*``)."""
+    filt = build_filter(at_from, at_to, file_id, operation_id, event_type)
+    result = svc.audit_page(workspace_id, page, filt)
     return AuditPage(items=[AuditEntryDto.of(e) for e in result.items], next_cursor=result.next_cursor)
+
+
+@router.get(
+    "/audit/event-types", response_model=AuditEventTypes, operation_id="listAuditEventTypes", tags=["audit"]
+)
+def list_audit_event_types(
+    svc: WorkspacesDep, workspace_id: Annotated[str, Query(alias="workspaceId", max_length=64)]
+) -> AuditEventTypes:
+    return AuditEventTypes(items=list(svc.audit_event_types(workspace_id)))
 
 
 @router.post("/audit/verify", response_model=AuditVerifyResponse, operation_id="verifyAudit", tags=["audit"])
