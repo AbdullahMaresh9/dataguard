@@ -553,24 +553,35 @@ Trigger: `current_version_id` يجب أن ينتمي لنفس `source_file_id`.
 | prev_hash | TEXT | NN |
 | entry_hash | TEXT | NN U |
 
-Triggers: `BEFORE UPDATE ON audit_logs → RAISE(ABORT,'audit log is append-only')` و `BEFORE DELETE` كذلك. تغيير حالة التراجع يتم بإضافة حدث جديد يشير للعملية (وليس تعديل الصف). `INDEX(operation_id)`, `INDEX(at)`.
+Triggers: `BEFORE UPDATE ON audit_logs → RAISE(ABORT,'audit log is append-only')` و `BEFORE DELETE` كذلك. تغيير حالة التراجع يتم بإضافة حدث جديد يشير للعملية (وليس تعديل الصف). `INDEX(operation_id)`, `INDEX(at)`، و (P8، w0007، لمرشحات صفحة سجل التدقيق) `INDEX(event_type)`, `INDEX(source_file_id)`.
 
-#### `export_jobs` (ExportJobs)
+#### `export_jobs` (ExportJobs) — منفذ في P8 (ترحيل `w0007_exports`)
 | العمود | النوع | القيود |
 |---|---|---|
 | id | TEXT | PK |
+| source_file_id | TEXT | NN FK→source_files ON DELETE CASCADE *(إضافة P8: قائمة التصدير لكل ملف)* |
 | export_type | TEXT | NN CHECK IN (`corrected_workbook`,`xls_converted`) — لا تقارير (ADR-038)؛ الملف الموحد مؤجل (Q-13) |
 | format | TEXT | NN CHECK IN (`xlsx`,`xlsm`,`csv`) |
-| source_version_id | TEXT | NULL FK→workbook_versions |
+| source_version_id | TEXT | NULL FK→workbook_versions ON DELETE SET NULL |
+| source_version_no | INTEGER | NN *(إضافة P8: يبقى معروفاً بعد حذف الإصدار؛ يدخل في الاسم الافتراضي)* |
 | params_json | TEXT | NN |
 | target | TEXT | NN CHECK IN (`download`,`export_folder`) |
+| file_name | TEXT | NN *(إضافة P8: الاسم المنقّح للملف الناتج)* |
 | target_path | TEXT | NULL (المسار النهائي عند `export_folder` فقط) |
-| temp_relpath | TEXT | NULL |
+| temp_relpath | TEXT | NULL (الملف المؤقت في مجلد الوجهة أثناء النشر؛ يحذفه الاسترداد) |
+| stored_relpath | TEXT | NULL *(إضافة P8: نسخة التنزيل `exports/{id}.{fmt}` داخل المساحة؛ يُحتفظ بآخر 10)* |
 | status | TEXT | NN CHECK IN (`queued`,`running`,`verifying`,`completed`,`failed`,`cancelled`) |
 | verification_report_json | TEXT | NULL |
+| error_json | TEXT | NULL *(إضافة P8: `{code, messageKey, params}`)* |
 | sha256 | TEXT | NULL |
-| job_id | TEXT | NULL FK→jobs |
+| size_bytes | INTEGER | NULL *(إضافة P8)* |
+| overwritten | INTEGER | NN DEFAULT 0 *(إضافة P8: استُبدل ملف موجود بعد تأكيد صريح)* |
+| job_id | TEXT | NULL — **بلا FK** (انحراف P8: سجل `jobs` قد يُنظف قبل سجل التصدير؛ الرابط معلوماتي) |
+| created_at | TEXT | NN |
 | finished_at | TEXT | NULL |
+| purged_at | TEXT | NULL *(إضافة P8: وقت حذف نسخة التنزيل القديمة)* |
+
+`INDEX(source_file_id)`, `INDEX(status)`. الاسترداد عند فتح المساحة: كل صف `queued`/`running`/`verifying` ⇒ `failed` مع `EXPORT_INTERRUPTED`، حذف الملف المؤقت وملف `staging/`، وحدث تدقيق `export.failed`. إعداد مجلد التصدير محفوظ في `app_settings` (الكتالوج) بالمفتاح `export.folder`.
 
 #### `jobs`
 `id` PK, `kind` NN, `status` CHECK IN (`queued`,`running`,`succeeded`,`failed`,`cancelling`,`cancelled`,`interrupted`), `progress` REAL CHECK 0..1, `stage_key`, `message_key`, `cancellable` INTEGER, `payload_json`, `result_json`, `error_json`, `started_at`, `finished_at`, `heartbeat_at`. `INDEX(status)`.

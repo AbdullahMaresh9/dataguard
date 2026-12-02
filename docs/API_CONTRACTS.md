@@ -436,12 +436,17 @@ type OperationPreview = {
 
 | Method | Path | الوصف |
 |---|---|---|
-| POST | `/exports` | `{fileId, format: "xlsx"\|"xlsm"\|"csv" (= صيغة الملف الأصلية؛ ملفات XLS ⇒ "xlsx" محوّل بالقيم فقط), target: {mode:"download"} \| {mode:"export_folder"} }` ⇒ `202 {exportId, jobId}`. التصدير لإصدار محفوظ فقط؛ وجود تغييرات غير محفوظة ⇒ `409 UNSAVED_CHANGES` |
-| GET | `/exports/{id}` | الحالة + نتيجة التحقق |
-| GET | `/exports/{id}/download` | تنزيل الملف بعد `completed` فقط (`Content-Disposition` مع اسم UTF-8) |
-| GET | `/audit` | `?workspaceId=&from=&to=&fileId=&operationId=&eventType=&cursor=` ⇒ `Page<AuditEntry>` (عرض فقط). **منفذ في P2:** `workspaceId` (إلزامي) + `limit` + `cursor` (الأحدث أولاً). المرشحات الأخرى تُضاف مع صفحة سجل التدقيق (P8) |
+| POST | `/exports` | `{fileId, format: "xlsx"\|"xlsm"\|"csv" (= صيغة الملف الأصلية؛ ملفات XLS ⇒ "xlsx" محوّل بالقيم فقط), target: {mode:"download"} \| {mode:"export_folder"}, fileName?, overwrite? }` ⇒ `202 {exportId, jobId}` + `Location`. التصدير لإصدار محفوظ فقط؛ وجود تغييرات غير محفوظة ⇒ `409 UNSAVED_CHANGES {pendingChanges}`. صيغة مختلفة عن صيغة الملف ⇒ `422 VALIDATION_ERROR {reason: format_not_allowed, expected}` (XLSM لا يُصدَّر XLSX أبداً). في `export_folder`: الاسم موجود ولم يُرسل `overwrite: true` ⇒ `409 CONFIRMATION_REQUIRED {reason: target_exists, fileName}`؛ مجلد بالاسم نفسه ⇒ `422 EXPORT_TARGET_INVALID {reason: target_is_folder}` |
+| GET | `/exports?workspaceId=&fileId=&limit=` | آخر عمليات التصدير (الأحدث أولاً) ⇒ `{items: ExportDto[]}` *(إضافة P8)* |
+| GET | `/exports/{id}` | الحالة + تقرير التحقق (`verification.checks`) أو `error {code, messageKey, params}` |
+| GET | `/exports/{id}/download` | تنزيل الملف بعد `completed` فقط (`Content-Disposition`: اسم ASCII بديل + `filename*` UTF-8؛ `Cache-Control: no-store`). غير ذلك ⇒ `409 EXPORT_NOT_READY` |
+| GET · PUT | `/settings/export-folder` | `{path, isDefault}` · `{path: string \| null}` (null = الافتراضي `~/Documents/DataGuardExcel Exports`). مسار نسبي/`..`/أجهزة ⇒ `403 PATH_NOT_ALLOWED`؛ داخل بيانات التطبيق أو غير قابل للكتابة ⇒ `422 EXPORT_TARGET_INVALID` *(إضافة P8)* |
+| GET | `/audit` | `?workspaceId=&from=&to=&fileId=&operationId=&eventType=&limit=&cursor=` ⇒ `Page<AuditEntry>` (عرض فقط، الأحدث أولاً). `from` شامل؛ `to` شامل (تاريخ بلا وقت = اليوم كاملاً بتوقيت UTC؛ الواجهة ترسل لحظات بتوقيت المستخدم المحلي)؛ `eventType` المنتهي بـ `*` = بادئة (`file.*`). تاريخ غير صالح أو `from > to` أو نمط حدث غير صالح ⇒ `422 VALIDATION_ERROR {param}` |
+| GET | `/audit/event-types?workspaceId=` | أنواع الأحداث الموجودة (مرتبة) لقائمة التصفية ⇒ `{items: string[]}` *(إضافة P8)* |
 | POST | `/audit/verify` | التحقق من سلسلة الـ Hash ⇒ `{valid, checked, firstBrokenSeq?}` |
-| GET | `/jobs/{jobId}` · POST `/jobs/{jobId}/cancel` | الحالة / إلغاء (إن كان `cancellable`) |
+| GET | `/jobs/{jobId}` · POST `/jobs/{jobId}/cancel` | الحالة / إلغاء (إن كان `cancellable`؛ التصدير غير قابل للإلغاء) |
+
+رموز أخطاء التصدير: `UNSAVED_CHANGES` 409 · `EXPORT_SOURCE_CHANGED` 409 (حُفظ إصدار جديد بين الطلب والتنفيذ) · `EXPORT_NOT_READY` 409 · `EXPORT_TARGET_INVALID` 422 (`reason`: `inside_app_data`، `not_a_folder`، `not_writable`، `target_is_folder`، `disk_full`، `io_error`) · `EXPORT_VERIFICATION_FAILED` 500 (`params.check` = الفحص الذي فشل) · `EXPORT_INTERRUPTED` (يُسجَّل في `error` بعد الاسترداد عند إعادة فتح المساحة).
 
 > **محذوف (SCOPE_V1 S-4):** `/reports/dashboard` و `DashboardStats`، `/reports/{kind}`، تصدير سجل التدقيق. الأعداد المختصرة تأتي ضمن استجابات كل صفحة (مثل `ValidationRun.summary`، `MatchingRun.stats`). `exportType` الموحد/المنفصل مؤجل (Q-13).
 
@@ -451,6 +456,14 @@ type AuditEntry = {
   operationId?: string; fileId?: string; sheetName?: string; location?: string;
   oldValue?: CellValue; newValue?: CellValue; reason?: string;
   approvalStatus?: string; result: "success"|"failure"; rollbackStatus: "none"|"reverted"|"rolled_back";
+  detail?: Record<string, string|number|boolean|null>;   // P8: scalar fields of the event detail (e.g. exportId, format)
+};
+type ExportDto = {
+  id: string; fileId: string; exportType: "corrected_workbook"|"xls_converted"; format: "xlsx"|"xlsm"|"csv";
+  target: "download"|"export_folder"; fileName: string; targetPath: string|null; sourceVersionNo: number;
+  status: "queued"|"running"|"verifying"|"completed"|"failed"|"cancelled"; downloadable: boolean;
+  sha256: string|null; sizeBytes: number|null; overwritten: boolean; verification: object|null;
+  error: Problem|null; jobId: string|null; createdAt: string; finishedAt: string|null;
 };
 ```
 

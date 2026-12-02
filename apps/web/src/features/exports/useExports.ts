@@ -48,12 +48,17 @@ export function useExportList(workspaceId: string) {
   });
 }
 
-export function useExport(exportId: string | null) {
+export function useExport(exportId: string | null, workspaceId?: string) {
+  const qc = useQueryClient();
   return useQuery({
     queryKey: ['export', exportId],
     enabled: exportId !== null,
-    queryFn: async ({ signal }) =>
-      (await getExport({ path: { export_id: exportId ?? '' }, signal, throwOnError: true })).data,
+    queryFn: async ({ signal }) => {
+      const e = (await getExport({ path: { export_id: exportId ?? '' }, signal, throwOnError: true })).data;
+      // the recent-exports list follows the export it is showing as soon as it settles
+      if (workspaceId && isExportDone(e)) void qc.invalidateQueries({ queryKey: exportsKey(workspaceId) });
+      return e;
+    },
     refetchInterval: (q) => (isExportDone(q.state.data) ? false : 500),
     retry: false,
   });

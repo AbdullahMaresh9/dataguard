@@ -98,42 +98,44 @@ flowchart TB
 
 > عمود "العمليات الهيكلية" حُذف من المصفوفة لأن V1 لا يتضمن عمليات هيكلية (ADR-036).
 
-الرموز: ✅V = مُتحقق في Spike Phase 0 · 🧪 = مخطط له اختبار آلي (لم يُنفذ) · 🖥️ = يتطلب تحققاً يدوياً على Excel · ⛔ = يُمنع · ⚠️ = يُسمح مع تحذير وتأكيد.
+الرموز: ✅V = مُتحقق في Spike Phase 0 · ✅T = مغطى باختبار آلي في مجموعة الاختبارات (Phase 8) · 🧪 = لا يوجد Fixture يحتوي الخاصية بعد (يُغطى عند توفر Golden fixtures — §4.2 في TESTING_STRATEGY) · 🖥️ = يتطلب تحققاً يدوياً على Excel · ⛔ = يُمنع · ⚠️ = يُسمح مع تحذير وتأكيد.
 
-| الخاصية | الكشف في Manifest | تعديل قيمة خلية (Surgical) |
-|---|---|---|
-| قيم الخلايا (نص/رقم/منطقي/تاريخ) | 🧪 | ✅V (نص، رقم) 🧪 (منطقي، تاريخ) 🖥️ |
-| نمط الخلية (خط، تعبئة، حدود، محاذاة، تنسيق رقم) | 🧪 | ✅V (فهرس النمط محفوظ) |
-| عرض الأعمدة / ارتفاع الصفوف | 🧪 | ✅V (خارج sheetData متطابق) |
-| صفوف/أعمدة مخفية | 🧪 | ✅V |
-| الخلايا المدمجة | 🧪 | ✅V؛ ⛔ تعديل خلية غير-أولى داخل نطاق مدمج |
-| الصيغ العادية | 🧪 | ✅V (لا تُستبدل)؛ تعديل الصيغة نفسها ⚠️ |
-| Shared formulas | 🧪 | ⛔ للخلية الرئيسية في V1؛ الخلايا التابعة ⚠️ (تُفك إلى صيغة مستقلة) |
-| Array / Dynamic arrays (`t="array"`, `cm`) | 🧪 | ⛔ داخل النطاق |
-| القيم المخزنة للصيغ | 🧪 | تبقى؛ توسم stale + `fullCalcOnLoad=1` ✅V (ثبات القيمة القديمة) |
-| `calcChain.xml` | 🧪 | يبقى إن لم تتغير خلايا صيغ؛ يُحذف إن حُذفت/حُوّلت صيغة 🖥️ |
-| أسماء الأوراق وترتيبها وحالتها | 🧪 | ✅V (workbook.xml لا يُلمس إلا لـ calcPr) |
-| التجميد (panes) / RTL / sheetViews | 🧪 | ✅V |
-| Auto filter | 🧪 | ✅V |
-| Excel Tables | 🧪 | ✅V (جزء الجدول لا يُلمس)؛ تعديل خلية رأس جدول ⛔ (يتطلب تحديث `tableColumn@name`) |
-| Defined names | 🧪 | ✅V |
-| Data validation | 🧪 | ✅V؛ قيمة تخالف قاعدة DV ⇒ ⚠️ |
-| Conditional formatting (عادي) | 🧪 | ✅V |
-| CF / DV امتدادات x14 | 🧪 | ✅V (لا تُلمس) |
-| Sparklines | 🧪 | ✅V |
-| ارتباطات تشعبية | 🧪 | ✅V |
-| تعليقات (Legacy VML) / Threaded comments | 🧪 | ✅V (الأجزاء لا تُلمس)؛ تعديل خلية عليها تعليق: مسموح |
-| صور / أشكال / مخططات (Drawings) | 🧪 | ✅V (لا تُلمس) |
-| Pivot tables / caches | 🧪 | مسموح ⚠️ (Pivot لا يتحدث إلا عند Refresh في Excel) |
-| Slicers / Timelines | 🧪 | مسموح (لا تُلمس) |
-| External links | 🧪 | مسموح (لا تُلمس؛ لا تحديث) |
-| Workbook / document properties (core, app, custom) | 🧪 | ✅V (لا تُلمس) |
-| Theme | 🧪 | ✅V |
-| حماية الورقة / المصنف | 🧪 | ⚠️ تعديل ورقة محمية يتطلب تأكيداً صريحاً (التطبيق لا يكسر الحماية لكنه يعدل XML مباشرة) |
-| VBA (`vbaProject.bin`) في XLSM | 🧪 | الجزء يُنسخ بايتياً 🧪؛ نوع المحتوى والامتداد يبقيان macro-enabled؛ **لا تنفيذ** |
-| ActiveX / Form controls / OLE | 🧪 | مسموح (لا تُلمس) |
-| Rich text داخل خلية | 🧪 | ⚠️ يفقد التنسيق الجزئي عند التعديل |
-| Custom XML parts / Power Query (`customXml`, DataMashup) | 🧪 | لا تُلمس |
+> **حالة Phase 8:** كل صف أدناه يذكر الاختبار الآلي الذي يثبته. "بايتياً" تعني أن الجزء نفسه (ملف XML/ثنائي داخل الحزمة) متطابق SHA-256 قبل وبعد: اختبار H يفرض أن الأجزاء المتغيرة بعد تعديل خلية محصورة في `{جزء الورقة المعدلة، workbook.xml، sharedStrings.xml}` وأن كل جزء آخر وكل العلاقات متطابقة. التصدير نسخة بايتية من الإصدار المحفوظ يُعاد التحقق منها مستقلاً (SHA-256 + Manifest + إعادة فتح مستقلة)، فكل ما يثبت للحفظ يثبت للتصدير. التقرير الكامل: `docs/reports/EXCEL_PRESERVATION_VERIFICATION.md`.
+
+| الخاصية | الكشف في Manifest | تعديل قيمة خلية (Surgical) | الاختبار الآلي |
+|---|---|---|---|
+| قيم الخلايا (نص/رقم/منطقي/تاريخ) | ✅T | ✅T (نص، رقم، منطقي، تاريخ، نظام 1904) 🖥️ EV-01 | `test_roundtrip_*`، `test_export_round_trip[*]`، `test_patch_writer`، `test_h_*[dates_1904]` |
+| نمط الخلية (خط، تعبئة، حدود، محاذاة، تنسيق رقم) | ✅T | ✅T (فهرس النمط محفوظ؛ `styles.xml` بايتياً) | `test_c_edited_cells_keep_their_style`، H (`styles`) |
+| عرض الأعمدة / ارتفاع الصفوف | ✅T | ✅T | H على `merged_hidden` (cols/rows في Manifest) |
+| صفوف/أعمدة مخفية | ✅T | ✅T | H على `merged_hidden` |
+| الخلايا المدمجة | ✅T | ✅T؛ ⛔ تعديل خلية غير-أولى داخل نطاق مدمج | H على `merged_hidden`؛ `test_phase3_rules` (`MERGED_CELL`) |
+| الصيغ العادية | ✅T | ✅T (كل `<f>` متطابق نصاً)؛ تعديل الصيغة نفسها ⚠️ | `test_i_formulas_survive_export`، `test_i_formulas_survive_and_are_marked_stale` |
+| Shared formulas | ✅T | ⛔ للخلية الرئيسية؛ الخلايا التابعة ⚠️ `SHARED_FORMULA_DEPENDENT` (تُفك إلى صيغة مستقلة؛ الرئيسية والتابعة الأخرى بايتياً) | `test_i_shared_formulas_master_blocked_dependent_unshared`، `test_shared_master_blocked_dependent_warned_array_blocked` |
+| Array / Dynamic arrays (`t="array"`, `cm`) | ✅T | ⛔ داخل النطاق | `test_i_array_formula_range_is_blocked` |
+| القيم المخزنة للصيغ | ✅T | تبقى؛ توسم stale + `fullCalcOnLoad=1` ✅T 🖥️ EV-02 | `test_i_formulas_survive_export` |
+| `calcChain.xml` | ✅T | يبقى بايتياً إن لم تتغير خلايا صيغ ✅T؛ يُحذف مع علاقته و Override إن حُوّلت صيغة إلى قيمة ✅T 🖥️ EV-03 | `test_i_calc_chain_kept_*`، `test_i_calc_chain_removed_*` |
+| أسماء الأوراق وترتيبها وحالتها | ✅T | ✅T (workbook.xml لا يُلمس إلا لـ calcPr) | H (`workbook.sheets`) |
+| التجميد (panes) / RTL / sheetViews | ✅T | ✅T | `test_b_cell_edit_touches_nothing_else` (خارج sheetData بايتياً) |
+| Auto filter | ✅T | ✅T | H على `tables_filters` |
+| Excel Tables | ✅T | ✅T (جزء الجدول بايتياً)؛ تعديل خلية رأس جدول ⛔ | H على `tables_filters` |
+| Defined names | ✅T | ✅T | H (`definedNames`)، `test_i_formulas_survive_export` (`=SUM(Totals)`) |
+| Data validation | ✅T | ✅T؛ قيمة تخالف قاعدة DV ⇒ ⚠️ | H على `tables_filters` |
+| Conditional formatting (عادي) | ✅T | ✅T | H على `tables_filters` |
+| CF / DV امتدادات x14 | ✅T | ✅T (لا تُلمس) | H على `tables_filters` (data bar 2010 = `x14`) |
+| Sparklines | ✅T | ✅T | H على `unsupported_features` |
+| ارتباطات تشعبية | ✅T | ✅T | H على `unsupported_features` |
+| تعليقات (Legacy VML) / Threaded comments | ✅T (VML) 🧪 (threaded) | ✅T (الأجزاء بايتياً)؛ تعديل خلية عليها تعليق: مسموح | H على `unsupported_features` |
+| صور / أشكال / مخططات (Drawings) | ✅T | ✅T (بايتياً) | H على `unsupported_features` (chart) |
+| Pivot tables / caches | 🧪 | مسموح ⚠️ (Pivot لا يتحدث إلا عند Refresh في Excel) | قاعدة "كل جزء آخر بايتياً" عامة؛ لا Fixture بعد |
+| Slicers / Timelines | 🧪 | مسموح (لا تُلمس) | كالسابق |
+| External links | 🧪 | مسموح (لا تُلمس؛ لا تحديث) | كالسابق |
+| Workbook / document properties (core, app, custom) | ✅T | ✅T (بايتياً) | H (`package.parts`) |
+| Theme | ✅T | ✅T (بايتياً) | H (`package.parts`) |
+| حماية الورقة / المصنف | ✅T | ⚠️ تعديل ورقة محمية يتطلب تأكيداً صريحاً | H على `tables_filters` (ورقة F محمية) |
+| VBA (`vbaProject.bin`) في XLSM | ✅T | ✅T `vbaProject.bin` و `vbaProjectSignature.bin` وعلاقتهما و `[Content_Types].xml` بايتياً؛ الامتداد ونوع المحتوى macro-enabled؛ XLSM ⇒ XLSX ممنوع؛ **لا تنفيذ ولا COM** 🖥️ EV-05 | `test_xlsm_vba_and_signature_bytes_survive_edit_save_export`، `test_export_round_trip[macro.xlsm]`، `test_forbidden_calls` (COM) |
+| ActiveX / Form controls / OLE | 🧪 | مسموح (لا تُلمس) | قاعدة "كل جزء آخر بايتياً"؛ لا Fixture بعد |
+| Rich text داخل خلية | ✅T | ⚠️ يفقد التنسيق الجزئي عند التعديل | `test_rich_shared_string_is_never_reused`، `test_phase3_rules` (`RICH_TEXT_LOST`) |
+| Custom XML parts / Power Query (`customXml`, DataMashup) | 🧪 | لا تُلمس | قاعدة "كل جزء آخر بايتياً"؛ لا Fixture بعد |
 
 **ملاحظة:** كل "✅V" تعني أن الـ Spike أثبت بقاء الجزء/العنصر دون تغيير في **ملف مولد بـ XlsxWriter**. يجب إعادة الإثبات على **ملفات محفوظة من Microsoft Excel** (Golden fixtures — انظر `TESTING_STRATEGY.md §4.2`).
 
@@ -284,7 +286,7 @@ ASSERT الملف يُفتح بقارئ مستقل (openpyxl read-only) دون �
 | EV-05 | XLSM بعد التعديل: الماكرو موجود، التوقيع (إن وجد) صالح، لا رسائل إصلاح | Phase 8 |
 | ~~EV-06~~ | ~~الجدول الموسّع بعد Append~~ — غير منطبق (ADR-036) | — |
 
-البروتوكول: Excel 365 (Windows، إصدار موثق) — فتح كل ملف ناتج من مجموعة `golden_excel/` بعد كل عملية، تسجيل لقطة شاشة + النتيجة في `docs/reports/EXCEL_VERIFICATION_<date>.md`. **مطلوب من صاحب المشروع توفير جهاز/شخص لتنفيذه.**
+البروتوكول: Excel 365 (Windows، إصدار موثق) — فتح كل ملف ناتج من مجموعة `golden_excel/` بعد كل عملية، تسجيل لقطة شاشة + النتيجة في `docs/reports/EXCEL_VERIFICATION_<date>.md`. **مطلوب من صاحب المشروع توفير جهاز/شخص لتنفيذه.** الملفات تُنتج بـ `scripts/make_ev_files.py` (EV-01/02/03 تلقائياً؛ EV-05 من مصنف XLSM حقيقي يقدمه صاحب المشروع)، والخطوات ونموذج تسجيل النتيجة في `docs/reports/EXCEL_PRESERVATION_VERIFICATION.md` §6.
 
 ---
 

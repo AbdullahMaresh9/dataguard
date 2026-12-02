@@ -138,9 +138,9 @@ function FolderSetting() {
 }
 
 // ------------------------------------------------------------------ result of one export
-function ExportResult({ exportId }: { exportId: string }) {
+function ExportResult({ exportId, workspaceId }: { exportId: string; workspaceId: string }) {
   const { t } = useTranslation();
-  const exp = useExport(exportId);
+  const exp = useExport(exportId, workspaceId);
   if (exp.error) return <ProblemMessage error={exp.error} />;
   const e = exp.data;
   if (!e || !isExportDone(e)) {
@@ -247,13 +247,8 @@ function ExportForm({ workspaceId, files }: { workspaceId: string; files: Source
     start.error.code === 'CONFIRMATION_REQUIRED' &&
     start.error.params?.reason === 'target_exists';
   return (
-    <form
-      className="space-y-4"
-      onSubmit={(e) => {
-        e.preventDefault();
-        run(false);
-      }}
-    >
+    // A <div>, not a <form>: the export-folder setting below is a form of its own (no nested forms).
+    <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1">
           <label htmlFor={`${id}-file`} className="text-sm font-medium">
@@ -332,11 +327,17 @@ function ExportForm({ workspaceId, files }: { workspaceId: string; files: Source
       )}
       <p className="text-xs text-muted-foreground">{t('export.originalUntouched')}</p>
       {start.error && !needsConfirm && <ProblemMessage error={start.error} />}
-      <Button type="submit" disabled={unsaved || start.isPending}>
+      <Button
+        type="button"
+        disabled={unsaved || start.isPending}
+        onClick={() => {
+          run(false);
+        }}
+      >
         <Download aria-hidden />
         {t('export.start')}
       </Button>
-      {exportId && <ExportResult key={exportId} exportId={exportId} />}
+      {exportId && <ExportResult key={exportId} exportId={exportId} workspaceId={workspaceId} />}
       <Dialog
         open={confirmName !== null}
         onOpenChange={(open) => {
@@ -371,7 +372,7 @@ function ExportForm({ workspaceId, files }: { workspaceId: string; files: Source
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </form>
+    </div>
   );
 }
 
@@ -429,7 +430,7 @@ export function ExportPage() {
   const { t } = useTranslation();
   const workspace = useActiveWorkspace((s) => s.workspace);
   const wsId = workspace?.id ?? '';
-  const files = useFileList(wsId);
+  const files = useFileList(wsId, { fresh: true });
   if (!workspace) {
     return (
       <Card>

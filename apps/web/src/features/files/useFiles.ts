@@ -24,8 +24,10 @@ export async function ifMatch(workspaceId: string): Promise<string> {
   return `"${ws.revision ?? 0}"`;
 }
 
-export function useFileList(workspaceId: string) {
+/** ``fresh``: refetch on every mount (pages that gate an action on ``pendingChanges``). */
+export function useFileList(workspaceId: string, { fresh = false }: { fresh?: boolean } = {}) {
   return useQuery({
+    refetchOnMount: fresh ? 'always' : true,
     queryKey: filesKey(workspaceId),
     queryFn: async ({ signal }) =>
       (
