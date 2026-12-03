@@ -23,11 +23,17 @@ function ContextMenuContent({
   );
 }
 
-function ContextMenuItem({ className, ...props }: React.ComponentProps<typeof ContextMenuPrimitive.Item>) {
+function ContextMenuItem({
+  className,
+  variant = 'default',
+  ...props
+}: React.ComponentProps<typeof ContextMenuPrimitive.Item> & { variant?: 'default' | 'destructive' }) {
   return (
     <ContextMenuPrimitive.Item
+      data-variant={variant}
       className={cn(
         'flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 outline-none select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-accent [&_svg]:size-4',
+        variant === 'destructive' && 'text-destructive data-[highlighted]:bg-destructive/10',
         className,
       )}
       {...props}

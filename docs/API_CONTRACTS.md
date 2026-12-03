@@ -475,3 +475,19 @@ type ExportDto = {
 2. CI: إعادة التوليد ثم `git diff --exit-code` (أي انحراف = فشل).
 3. اختبارات عقد آلية: `schemathesis` ضد الخادم المحلي (حالات حدية، رموز الأخطاء، Problem Details).
 4. الواجهة لا تعرّف أنواع API يدوياً؛ تستورد من `src/api/generated` فقط.
+
+## Phase 8.1 — حذف صفوف/أعمدة كاملة، قوالب قواعد المطابقة، النتائج القديمة
+
+| الطريقة | المسار | الوصف |
+|---|---|---|
+| POST | `/files/{fileId}/structure/preview` | `{worksheetId, axis: "row"\|"col", indexes[1..5000]}` ← `{blockers[], warnings[], adjustments{}, removed{nonEmptyCells, records, headers, samples[]}, canApply}`. لا يغيّر شيئاً |
+| POST | `/files/{fileId}/structure/delete` | الجسم نفسه + `confirm: true` و `If-Match` ← 202 `{jobId, saveId}`. أخطاء: 409 `CONFIRMATION_REQUIRED`، 409 `PRESERVATION_RISK_BLOCKED` (`params.blockers`)، 412/428 |
+| GET | `/files/{fileId}/structure/last` | آخر حذف `{id, axis, indexes, status, createdAt, undoable}` أو `null` |
+| POST | `/files/{fileId}/structure/undo` | `{editId}` + `If-Match` ← 202. ليس الأخير/حُفظ بعده ⇒ 409 `UNDO_NOT_POSSIBLE` |
+| GET | `/workspaces/{id}/matching/templates` | القواعد المحفوظة بأسماء العناوين (تُحفظ تلقائياً مع كل ملف مطابقة؛ الاسم نفسه يحدّث القالب) |
+| POST | `/workspaces/{id}/matching/templates/apply` | `{sourceWorksheetId, targetWorksheetId?, templateId?}` ← أنسب قالب معاد توجيهه إلى أعمدة هذه الأوراق `{template, rules[], missing[], coverage, thresholds, blocking, missingValuePolicy}` أو `null` (تغطية < 50٪). لا يحفظ شيئاً |
+| DELETE | `/workspaces/{id}/matching/templates/{templateId}` | حذف قالب |
+
+- `column-suggestions`: يقبل الآن الورقة نفسها مصدراً وهدفاً (التكرار داخل ورقة) ويعيد الأعمدة التي تميّز السجل (سبب `identifies_record`)؛ وسبب جديد `header_synonym` لعنوانين من مجموعة المرادفات نفسها (`domain/rules/header_match.py`).
+- `MatchingRunDto` += `stale: bool`, `staleReasons: ("edited"|"structure")[]`. `GroupDetailDto` += `changedRecords: string[]`.
+- قرارات المجموعة (عدا `ignore`/`reopen`)، `merge_fields`، و`reconcile_apply` على سجلات تغيّرت بعد التشغيل ⇒ 409 `RECORDS_CHANGED`.

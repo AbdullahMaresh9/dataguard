@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -394,5 +394,112 @@ describe('WorkbookEditor', () => {
     const post = calls.find((c) => c.method === 'POST' && c.path === '/api/v1/files/01F/restore-original');
     expect(post?.body).toEqual({ confirm: true, reason: 'بداية جديدة' });
     expect(post?.ifMatch).toBe('"7"');
+  });
+
+  it('deletes a whole row from the context menu after a preview, then offers undo', async () => {
+    let applied = false;
+    const calls = server({ amount: '10', edited: [], pending: 0, canUndo: false }, (req) => {
+      const path = new URL(req.url).pathname;
+      if (path === '/api/v1/files/01F/structure/preview')
+        return json({
+          fileId: '01F',
+          worksheetId: '01S',
+          sheet: 'الطلاب',
+          axis: 'row',
+          indexes: [2],
+          blockers: [],
+          warnings: [
+            {
+              code: 'STRUCT_VALUES_REMOVED',
+              messageKey: 'risk.structure.structValuesRemoved',
+              params: { count: 2 },
+            },
+          ],
+          adjustments: { rowsRemoved: 1, mergeShifted: 1 },
+          removed: {
+            nonEmptyCells: 2,
+            records: 1,
+            headers: [],
+            samples: [{ index: 2, values: ['أحمد', '10'] }],
+          },
+          canApply: true,
+        });
+      if (path === '/api/v1/files/01F/structure/delete') {
+        applied = true;
+        return json({ jobId: 'J3', saveId: 'S3' }, 202);
+      }
+      if (path === '/api/v1/jobs/J3')
+        return json({
+          id: 'J3',
+          status: 'succeeded',
+          stageKey: null,
+          progress: 1,
+          kind: 'files.structure_delete',
+        });
+      if (path === '/api/v1/files/01F/structure/last')
+        return json(
+          applied
+            ? {
+                id: 'E1',
+                fileId: '01F',
+                worksheetId: '01S',
+                axis: 'row',
+                indexes: [2],
+                status: 'applied',
+                createdAt: '',
+                undoable: true,
+              }
+            : null,
+        );
+      return undefined;
+    });
+    renderEditor();
+    expect(await screen.findByText('أحمد|')).toBeInTheDocument();
+    act(() => {
+      props().onContextMenu({ index: 1, col: 2, row: r2() });
+    });
+    fireEvent.contextMenu(screen.getByTestId('grid'));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'حذف الصف كاملاً' }));
+    expect(await screen.findByText('ستُحذف 2 خلية غير فارغة.')).toBeInTheDocument();
+    expect(screen.getByText('أحمد | 10')).toBeInTheDocument();
+    const preview = calls.find((c) => c.path === '/api/v1/files/01F/structure/preview');
+    expect(preview?.body).toEqual({ worksheetId: '01S', axis: 'row', indexes: [2] });
+    await userEvent.click(screen.getByRole('button', { name: 'حذف الصف' }));
+    expect(await screen.findByText('تم الحذف وحُفظ إصدار جديد متحقق منه.')).toBeInTheDocument();
+    const post = calls.find((c) => c.method === 'POST' && c.path === '/api/v1/files/01F/structure/delete');
+    expect(post?.body).toEqual({ worksheetId: '01S', axis: 'row', indexes: [2], confirm: true });
+    expect(post?.ifMatch).toBe('"7"');
+    expect(await screen.findByRole('button', { name: 'تراجع عن الحذف' })).toBeEnabled();
+  });
+
+  it('a blocked deletion explains why and cannot be confirmed', async () => {
+    server({ amount: '10', edited: [], pending: 0, canUndo: false }, (req) => {
+      const path = new URL(req.url).pathname;
+      if (path === '/api/v1/files/01F/structure/preview')
+        return json({
+          fileId: '01F',
+          worksheetId: '01S',
+          sheet: 'الطلاب',
+          axis: 'col',
+          indexes: [2],
+          blockers: [{ code: 'STRUCT_TABLE', messageKey: 'risk.structure.structTable', params: {} }],
+          warnings: [],
+          adjustments: {},
+          removed: { nonEmptyCells: 2, records: 0, headers: ['المبلغ'], samples: [] },
+          canApply: false,
+        });
+      return undefined;
+    });
+    renderEditor();
+    expect(await screen.findByText('أحمد|')).toBeInTheDocument();
+    act(() => {
+      props().onContextMenu({ index: 1, col: 2, row: r2() });
+    });
+    fireEvent.contextMenu(screen.getByTestId('grid'));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'حذف العمود كاملاً' }));
+    expect(await screen.findByText('لا يمكن الحذف بأمان')).toBeInTheDocument();
+    expect(screen.getByText('الورقة تحتوي جداول Excel منسّقة؛ لا يمكن إزاحتها بأمان.')).toBeInTheDocument();
+    expect(screen.getByText(/العمود B · المبلغ/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'حذف العمود' })).toBeDisabled();
   });
 });

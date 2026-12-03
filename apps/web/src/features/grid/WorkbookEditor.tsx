@@ -1,4 +1,5 @@
-import { ArrowRight, History, Redo2, Save, Undo2 } from 'lucide-react';
+import { ArrowRight, History, Redo2, RotateCcw, Save, Undo2 } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -12,7 +13,10 @@ import { useWorksheets } from '@/features/files/useFiles';
 import { problemText, ProblemMessage } from '@/features/workspaces/ProblemMessage';
 import { isTerminal, useJob } from '@/features/workspaces/useWorkspaces';
 
+import { columnLetter } from '@/features/inspector/cellText';
+
 import { SheetEditor } from './SheetEditor';
+import { StructureDeleteDialog, type StructureTarget } from './StructureDeleteDialog';
 import {
   useFile,
   useHistory,
@@ -22,6 +26,7 @@ import {
   useRestorePreview,
   useSave,
 } from './useEditor';
+import { structureKey, useLastStructure, useUndoStructure } from './useStructure';
 
 function jobError(job: JobDto | undefined, t: ReturnType<typeof useTranslation>['t']): string | null {
   if (!job || job.status === 'succeeded' || !isTerminal(job)) return null;
@@ -146,26 +151,43 @@ export function WorkbookEditor({
   const [saveJob, setSaveJob] = useState<string | null>(null);
   const [restoreJob, setRestoreJob] = useState<string | null>(null);
   const [restoreOpen, setRestoreOpen] = useState(false);
+  const [structureTarget, setStructureTarget] = useState<StructureTarget | null>(null);
+  const [structureJob, setStructureJob] = useState<string | null>(null);
+  const [undoJob, setUndoJob] = useState<string | null>(null);
+  const [layout, setLayout] = useState(0); // remount the grid after rows/columns moved
+  const qc = useQueryClient();
+  const last = useLastStructure(fileId);
+  const undoStructure = useUndoStructure(workspaceId, fileId);
 
   const changed = useCallback(() => {
     setRevision((r) => r + 1);
   }, []);
 
   const onJobDone = useCallback(
-    (kind: 'save' | 'restore') => (job: JobDto) => {
+    (kind: 'save' | 'restore' | 'structure' | 'undo') => (job: JobDto) => {
       void invalidate();
+      // Shape and headers may change (restore, row/column deletion): reload sheets and results.
+      void qc.invalidateQueries({ queryKey: ['worksheets', fileId] });
+      void qc.invalidateQueries({ queryKey: ['worksheet'] });
+      void qc.invalidateQueries({ queryKey: structureKey(fileId) });
+      void qc.invalidateQueries({ queryKey: ['matching'] });
+      if (kind !== 'save') setLayout((n) => n + 1);
       changed();
-      setStatus(
-        job.status === 'succeeded'
-          ? t(kind === 'save' ? 'editor.save.done' : 'editor.restore.done')
-          : (jobError(job, t) ?? ''),
-      );
+      const done = {
+        save: 'editor.save.done',
+        restore: 'editor.restore.done',
+        structure: 'editor.structure.done',
+        undo: 'editor.structure.undoDone',
+      };
+      setStatus(job.status === 'succeeded' ? t(done[kind]) : (jobError(job, t) ?? ''));
     },
-    [invalidate, changed, t],
+    [invalidate, changed, t, qc, fileId],
   );
   const saveState = useJobDone(saveJob, onJobDone('save'));
   const restoreState = useJobDone(restoreJob, onJobDone('restore'));
-  const busyJob = [saveState, restoreState].find((j) => j && !isTerminal(j));
+  const structureState = useJobDone(structureJob, onJobDone('structure'));
+  const undoState = useJobDone(undoJob, onJobDone('undo'));
+  const busyJob = [saveState, restoreState, structureState, undoState].find((j) => j && !isTerminal(j));
   const saving = save.isPending || (saveJob !== null && saveState !== undefined && !isTerminal(saveState));
 
   const historyStep = useCallback(
@@ -260,6 +282,37 @@ export function WorkbookEditor({
               <Save aria-hidden />
               {t('editor.save.button')}
             </Button>
+            {last.data?.undoable && (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={Boolean(busyJob) || undoStructure.isPending}
+                title={t('editor.structure.undoTitle', {
+                  what:
+                    last.data.axis === 'row'
+                      ? t('editor.structure.rowLabel', { row: last.data.indexes.join('، ') })
+                      : t('editor.structure.colLabel', {
+                          col: last.data.indexes.map(columnLetter).join('، '),
+                        }),
+                })}
+                onClick={() => {
+                  const id = last.data?.id;
+                  if (!id) return;
+                  setStatus('');
+                  undoStructure.mutate(id, {
+                    onSuccess: (r) => {
+                      setUndoJob(r.jobId);
+                    },
+                    onError: (error) => {
+                      setStatus(problemText(error, t));
+                    },
+                  });
+                }}
+              >
+                <RotateCcw aria-hidden />
+                {t('editor.structure.undoButton')}
+              </Button>
+            )}
             <Button
               size="sm"
               variant="ghost"
@@ -275,7 +328,9 @@ export function WorkbookEditor({
         </div>
         <p role="status" aria-live="polite" className="min-h-5 text-sm">
           {busyJob
-            ? t(busyJob.stageKey ?? 'editor.save.running', { defaultValue: t('editor.save.running') })
+            ? busyJob === structureState || busyJob === undoState
+              ? t('editor.structure.running')
+              : t(busyJob.stageKey ?? 'editor.save.running', { defaultValue: t('editor.save.running') })
             : status}
         </p>
         <ProblemMessage error={save.error ?? file.error ?? sheets.error} />
@@ -302,13 +357,21 @@ export function WorkbookEditor({
         {sheet && f && sheet.kind !== 'chartsheet' && (
           <div role="tabpanel" aria-label={sheet.name}>
             <SheetEditor
-              key={sheet.id}
+              key={`${sheet.id}-${String(layout)}`}
               sheet={sheet}
               file={f}
               workspaceId={workspaceId}
               revision={revision}
               onChanged={changed}
               onHistoryStep={historyStep}
+              onDeleteStructure={
+                busyJob
+                  ? undefined
+                  : (target) => {
+                      setStatus('');
+                      setStructureTarget(target);
+                    }
+              }
               initialRef={target && target.worksheetId === sheet.id ? target.ref : undefined}
             />
           </div>
@@ -317,6 +380,15 @@ export function WorkbookEditor({
           <p className="text-sm text-muted-foreground">{t('editor.chartsheet')}</p>
         )}
       </CardContent>
+      <StructureDeleteDialog
+        fileId={fileId}
+        workspaceId={workspaceId}
+        target={structureTarget}
+        onClose={() => {
+          setStructureTarget(null);
+        }}
+        onStarted={setStructureJob}
+      />
       <RestoreDialog
         open={restoreOpen}
         fileId={fileId}

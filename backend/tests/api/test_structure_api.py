@@ -208,3 +208,16 @@ def test_row_delete_marks_matching_results_stale(client: TestClient, form: dict[
     _apply(client, form, "row", [4])
     run = client.get(f"{API}/matching/runs/{acc['runId']}").json()
     assert run["stale"] is True and run["staleReasons"] == ["structure"]
+
+
+def test_column_with_its_own_conditional_format_is_deleted(
+    client: TestClient, form: dict[str, Any], settings: Any
+) -> None:
+    """G holds a no_blanks rule over G3:G201 only: deleting G drops the rule (as Excel does)."""
+    p = _preview(client, form, "col", [7])
+    assert p["canApply"] is True and p["blockers"] == [], p
+    assert p["adjustments"]["conditionalFormattingRemoved"] == 1
+    _apply(client, form, "col", [7])
+    sh = _sheet(settings.data_dir, client, form)
+    assert sh.max_column == 6 and len(list(sh.conditional_formatting)) == 0
+    assert [str(r) for r in sh.merged_cells.ranges] == ["A1:F1"]

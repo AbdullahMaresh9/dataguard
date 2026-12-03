@@ -1,7 +1,10 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
+  applyMatchingTemplate,
   createMatchingProfile,
+  deleteMatchingTemplate,
+  listMatchingTemplates,
   decideMatchGroup,
   deleteMatchingProfile,
   getMatchGroup,
@@ -47,7 +50,12 @@ export function useMatchingProfiles(workspaceId: string) {
 
 export function useMatchingProfileMutations(workspaceId: string) {
   const qc = useQueryClient();
-  const invalidate = () => qc.invalidateQueries({ queryKey: [...matchingKey(workspaceId), 'profiles'] });
+  // Saving a profile also keeps its fields as a reusable template (by header name).
+  const invalidate = () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: [...matchingKey(workspaceId), 'profiles'] }),
+      qc.invalidateQueries({ queryKey: [...matchingKey(workspaceId), 'templates'] }),
+    ]);
   const create = useMutation({
     mutationFn: async (body: MatchingProfileWrite) =>
       (await createMatchingProfile({ path: { workspace_id: workspaceId }, body, throwOnError: true })).data,
@@ -71,6 +79,43 @@ export function useSuggestColumns(workspaceId: string) {
     mutationFn: async (body: { sourceWorksheetId: string; targetWorksheetId: string }) =>
       (await suggestMatchingColumns({ path: { workspace_id: workspaceId }, body, throwOnError: true })).data
         .items,
+  });
+}
+
+// ------------------------------------------------------------------ rule templates
+export function useMatchingTemplates(workspaceId: string) {
+  return useQuery({
+    queryKey: [...matchingKey(workspaceId), 'templates'],
+    enabled: workspaceId !== '',
+    queryFn: async ({ signal }) =>
+      (await listMatchingTemplates({ path: { workspace_id: workspaceId }, signal, throwOnError: true })).data
+        .items,
+  });
+}
+
+export function useApplyTemplate(workspaceId: string) {
+  return useMutation({
+    mutationFn: async (body: {
+      sourceWorksheetId: string;
+      targetWorksheetId: string | null;
+      templateId?: string | null;
+    }) =>
+      (await applyMatchingTemplate({ path: { workspace_id: workspaceId }, body, throwOnError: true })).data ??
+      null,
+  });
+}
+
+export function useDeleteTemplate(workspaceId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (templateId: string) =>
+      (
+        await deleteMatchingTemplate({
+          path: { workspace_id: workspaceId, template_id: templateId },
+          throwOnError: true,
+        })
+      ).data,
+    onSuccess: () => qc.invalidateQueries({ queryKey: [...matchingKey(workspaceId), 'templates'] }),
   });
 }
 

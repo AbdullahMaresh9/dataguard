@@ -542,3 +542,32 @@ def registration_form(path: Path) -> Path:
     )
     wb.close()
     return path
+
+
+BUILDERS["registration_form.xlsx"] = registration_form
+
+# The same people collected again in the field: other header words (synonyms), other column order,
+# one new person and one typo, as a second census file usually is.
+SURVEY_HEADERS = ["الرقم الوطني", "الإسم الرباعي", "الهاتف", "المنطقة", "تاريخ الحصر"]
+SURVEY_ROWS = [
+    ("01010101", "احمد محمد علي حسن", "771234567", "المنصورة", "2026-11-02"),
+    ("01010102", "فاطمه عبدالله صالح ناصر", "772345678", "الشيخ عثمان", "2026-11-02"),
+    ("01010104", "مريم علي حسن عبده", "774567890", "المعلا", "2026-11-03"),
+    ("01010199", "سالم ناصر عوض", "776000111", "خور مكسر", "2026-11-03"),
+]
+
+
+def field_survey(path: Path) -> Path:
+    wb = _wb(path)
+    ws = wb.add_worksheet("الحصر الميداني")
+    ws.right_to_left()
+    text = wb.add_format({"num_format": "@"})
+    ws.write_row(0, 0, SURVEY_HEADERS)
+    for r, row in enumerate(SURVEY_ROWS, start=1):
+        for c, value in enumerate(row):
+            ws.write_string(r, c, value, text)
+    wb.close()
+    return path
+
+
+BUILDERS["field_survey.xlsx"] = field_survey

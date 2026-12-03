@@ -53,6 +53,7 @@ export function App() {
       <AppShell
         page={page}
         wide={showEditor}
+        workspaceName={workspace?.name ?? null}
         onNavigate={(p) => {
           setEditing(null);
           setPage(p);

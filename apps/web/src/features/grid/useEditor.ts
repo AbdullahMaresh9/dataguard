@@ -55,6 +55,7 @@ export function useInvalidateAfterChange(workspaceId: string, fileId: string) {
       qc.invalidateQueries({ queryKey: filesKey(workspaceId) }),
       qc.invalidateQueries({ queryKey: ['rows'] }),
       qc.invalidateQueries({ queryKey: ['cell'] }),
+      qc.invalidateQueries({ queryKey: ['matching', workspaceId] }), // results may become stale
     ]);
 }
 

@@ -1,4 +1,16 @@
-import { ChevronDown, ChevronUp, Copy, Eraser, Hash, Pencil, Redo2, Search, Undo2 } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronUp,
+  Columns3,
+  Copy,
+  Eraser,
+  Hash,
+  Pencil,
+  Redo2,
+  Rows3,
+  Search,
+  Undo2,
+} from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -19,6 +31,7 @@ import { problemText, ProblemMessage } from '@/features/workspaces/ProblemMessag
 
 import { GridAdapter, type GridCell, type GridColumn, type GridHandle, type GridKeyEvent } from './adapter';
 import { RiskConfirmDialog, type PendingEdit } from './RiskConfirmDialog';
+import type { StructureTarget } from './StructureDeleteDialog';
 import { createRowLoader, locate, search, useEditCell, type ViewState } from './useEditor';
 import { useGridLabels } from './useGridLabels';
 import {
@@ -59,6 +72,7 @@ export function SheetEditor({
   revision,
   onChanged,
   onHistoryStep,
+  onDeleteStructure,
   initialRef,
 }: {
   sheet: WorksheetDto;
@@ -67,6 +81,8 @@ export function SheetEditor({
   revision: number;
   onChanged: () => void;
   onHistoryStep: (direction: 'undo' | 'redo') => void;
+  /** Delete the whole row / column of the right-clicked cell (preview + confirmation upstream). */
+  onDeleteStructure?: (target: StructureTarget) => void;
   /** Cell to move to once the first rows are loaded (e.g. "C5" from an issue). */
   initialRef?: string;
 }) {
@@ -313,6 +329,8 @@ export function SheetEditor({
   const target = menuCell ?? focused;
   const focusedRef = focused?.row ? cellRef(focused.row.rowNo, focused.col) : null;
   const targetEdited = target?.row?.data.edited?.includes(target.col) ?? false;
+  const canDeleteStructure = editable && sheet.kind !== 'chartsheet';
+  const headerOf = (col: number) => detail.data?.columns.find((c) => c.index === col)?.header ?? null;
 
   return (
     <div className="space-y-3">
@@ -503,6 +521,38 @@ export function SheetEditor({
             <Eraser aria-hidden />
             {t('editor.menu.clear')}
           </ContextMenuItem>
+          {onDeleteStructure && (
+            <>
+              <ContextMenuSeparator />
+              <ContextMenuItem
+                variant="destructive"
+                disabled={!canDeleteStructure || !target?.row}
+                onSelect={() => {
+                  if (target?.row)
+                    onDeleteStructure({ worksheetId: sheet.id, axis: 'row', indexes: [target.row.rowNo] });
+                }}
+              >
+                <Rows3 aria-hidden />
+                {t('editor.menu.deleteRow')}
+              </ContextMenuItem>
+              <ContextMenuItem
+                variant="destructive"
+                disabled={!canDeleteStructure || !target}
+                onSelect={() => {
+                  if (target)
+                    onDeleteStructure({
+                      worksheetId: sheet.id,
+                      axis: 'col',
+                      indexes: [target.col],
+                      header: headerOf(target.col),
+                    });
+                }}
+              >
+                <Columns3 aria-hidden />
+                {t('editor.menu.deleteCol')}
+              </ContextMenuItem>
+            </>
+          )}
           <ContextMenuSeparator />
           <ContextMenuItem
             onSelect={() => {

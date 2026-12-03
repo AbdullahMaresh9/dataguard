@@ -62,6 +62,24 @@ export type ApplySuggestionRequest = {
 };
 
 /**
+ * ApplyTemplateRequest
+ */
+export type ApplyTemplateRequest = {
+    /**
+     * Sourceworksheetid
+     */
+    sourceWorksheetId: string;
+    /**
+     * Targetworksheetid
+     */
+    targetWorksheetId?: string | null;
+    /**
+     * Templateid
+     */
+    templateId?: string | null;
+};
+
+/**
  * ApproveRequest
  */
 export type ApproveRequest = {
@@ -1098,6 +1116,10 @@ export type GroupDetailDto = {
      */
     candidates: Array<CandidateDto>;
     /**
+     * Changedrecords
+     */
+    changedRecords?: Array<string>;
+    /**
      * Fields
      */
     fields: Array<GroupFieldDto>;
@@ -1937,6 +1959,14 @@ export type MatchingRunDto = {
      */
     sourceWorksheetId: string;
     /**
+     * Stale
+     */
+    stale?: boolean;
+    /**
+     * Stalereasons
+     */
+    staleReasons?: Array<'edited' | 'structure'>;
+    /**
      * Startedat
      */
     startedAt: string;
@@ -1974,6 +2004,46 @@ export type MatchingRunRequest = {
      * Profileid
      */
     profileId: string;
+};
+
+/**
+ * MatchingTemplateDto
+ */
+export type MatchingTemplateDto = {
+    /**
+     * Fields
+     */
+    fields: Array<TemplateFieldDto>;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Purpose
+     */
+    purpose: string;
+    /**
+     * Updatedat
+     */
+    updatedAt: string;
+    /**
+     * Usecount
+     */
+    useCount: number;
+};
+
+/**
+ * MatchingTemplateListDto
+ */
+export type MatchingTemplateListDto = {
+    /**
+     * Items
+     */
+    items: Array<MatchingTemplateDto>;
 };
 
 /**
@@ -2681,6 +2751,42 @@ export type RemoveFileRequest = {
 };
 
 /**
+ * RemovedDto
+ */
+export type RemovedDto = {
+    /**
+     * Headers
+     */
+    headers: Array<string>;
+    /**
+     * Nonemptycells
+     */
+    nonEmptyCells: number;
+    /**
+     * Records
+     */
+    records: number;
+    /**
+     * Samples
+     */
+    samples: Array<RemovedSampleDto>;
+};
+
+/**
+ * RemovedSampleDto
+ */
+export type RemovedSampleDto = {
+    /**
+     * Index
+     */
+    index: number;
+    /**
+     * Values
+     */
+    values: Array<string>;
+};
+
+/**
  * RestorePreviewDto
  */
 export type RestorePreviewDto = {
@@ -3173,6 +3279,159 @@ export type SqliteInfo = {
 };
 
 /**
+ * StructureApplyDto
+ */
+export type StructureApplyDto = {
+    /**
+     * Axis
+     */
+    axis: 'row' | 'col';
+    /**
+     * Confirm
+     */
+    confirm?: boolean;
+    /**
+     * Indexes
+     */
+    indexes: Array<number>;
+    /**
+     * Worksheetid
+     */
+    worksheetId: string;
+};
+
+/**
+ * StructureEditDto
+ */
+export type StructureEditDto = {
+    /**
+     * Axis
+     */
+    axis: 'row' | 'col';
+    /**
+     * Createdat
+     */
+    createdAt: string;
+    /**
+     * Fileid
+     */
+    fileId: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Indexes
+     */
+    indexes: Array<number>;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Undoable
+     */
+    undoable: boolean;
+    /**
+     * Worksheetid
+     */
+    worksheetId: string;
+};
+
+/**
+ * StructureFindingDto
+ */
+export type StructureFindingDto = {
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Messagekey
+     */
+    messageKey: string;
+    /**
+     * Params
+     */
+    params: {
+        [key: string]: unknown;
+    };
+};
+
+/**
+ * StructurePreviewDto
+ */
+export type StructurePreviewDto = {
+    /**
+     * Adjustments
+     */
+    adjustments: {
+        [key: string]: number;
+    };
+    /**
+     * Axis
+     */
+    axis: 'row' | 'col';
+    /**
+     * Blockers
+     */
+    blockers: Array<StructureFindingDto>;
+    /**
+     * Canapply
+     */
+    canApply: boolean;
+    /**
+     * Fileid
+     */
+    fileId: string;
+    /**
+     * Indexes
+     */
+    indexes: Array<number>;
+    removed: RemovedDto;
+    /**
+     * Sheet
+     */
+    sheet: string;
+    /**
+     * Warnings
+     */
+    warnings: Array<StructureFindingDto>;
+    /**
+     * Worksheetid
+     */
+    worksheetId: string;
+};
+
+/**
+ * StructureRequestDto
+ */
+export type StructureRequestDto = {
+    /**
+     * Axis
+     */
+    axis: 'row' | 'col';
+    /**
+     * Indexes
+     */
+    indexes: Array<number>;
+    /**
+     * Worksheetid
+     */
+    worksheetId: string;
+};
+
+/**
+ * StructureUndoDto
+ */
+export type StructureUndoDto = {
+    /**
+     * Editid
+     */
+    editId: string;
+};
+
+/**
  * SuggestRequest
  */
 export type SuggestRequest = {
@@ -3239,6 +3498,45 @@ export type TargetDto = {
      * Worksheetid
      */
     worksheetId?: string | null;
+};
+
+/**
+ * TemplateFieldDto
+ */
+export type TemplateFieldDto = {
+    /**
+     * Sourceheader
+     */
+    sourceHeader: string;
+    /**
+     * Targetheader
+     */
+    targetHeader: string;
+};
+
+/**
+ * TemplateMatchDto
+ */
+export type TemplateMatchDto = {
+    blocking: BlockingDto;
+    /**
+     * Coverage
+     */
+    coverage: number;
+    /**
+     * Missing
+     */
+    missing: Array<string>;
+    /**
+     * Missingvaluepolicy
+     */
+    missingValuePolicy: 'skip' | 'penalize';
+    /**
+     * Rules
+     */
+    rules: Array<MatchFieldDto>;
+    template: MatchingTemplateDto;
+    thresholds: ThresholdsDto;
 };
 
 /**
@@ -4576,6 +4874,156 @@ export type SaveFileResponses = {
 };
 
 export type SaveFileResponse = SaveFileResponses[keyof SaveFileResponses];
+
+export type ApplyStructureDeleteData = {
+    body: StructureApplyDto;
+    headers?: {
+        /**
+         * If-Match
+         */
+        'if-match'?: string | null;
+    };
+    path: {
+        /**
+         * File Id
+         */
+        file_id: string;
+    };
+    query?: never;
+    url: '/api/v1/files/{file_id}/structure/delete';
+};
+
+export type ApplyStructureDeleteErrors = {
+    /**
+     * Confirmation required, blocked (PRESERVATION_RISK_BLOCKED) or save running
+     */
+    409: unknown;
+    /**
+     * If-Match does not match
+     */
+    412: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * If-Match missing
+     */
+    428: unknown;
+};
+
+export type ApplyStructureDeleteError = ApplyStructureDeleteErrors[keyof ApplyStructureDeleteErrors];
+
+export type ApplyStructureDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    202: SaveAccepted;
+};
+
+export type ApplyStructureDeleteResponse = ApplyStructureDeleteResponses[keyof ApplyStructureDeleteResponses];
+
+export type GetLastStructureEditData = {
+    body?: never;
+    path: {
+        /**
+         * File Id
+         */
+        file_id: string;
+    };
+    query?: never;
+    url: '/api/v1/files/{file_id}/structure/last';
+};
+
+export type GetLastStructureEditErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetLastStructureEditError = GetLastStructureEditErrors[keyof GetLastStructureEditErrors];
+
+export type GetLastStructureEditResponses = {
+    /**
+     * Response Getlaststructureedit
+     *
+     * Successful Response
+     */
+    200: StructureEditDto | null;
+};
+
+export type GetLastStructureEditResponse = GetLastStructureEditResponses[keyof GetLastStructureEditResponses];
+
+export type PreviewStructureDeleteData = {
+    body: StructureRequestDto;
+    path: {
+        /**
+         * File Id
+         */
+        file_id: string;
+    };
+    query?: never;
+    url: '/api/v1/files/{file_id}/structure/preview';
+};
+
+export type PreviewStructureDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PreviewStructureDeleteError = PreviewStructureDeleteErrors[keyof PreviewStructureDeleteErrors];
+
+export type PreviewStructureDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    200: StructurePreviewDto;
+};
+
+export type PreviewStructureDeleteResponse = PreviewStructureDeleteResponses[keyof PreviewStructureDeleteResponses];
+
+export type UndoStructureDeleteData = {
+    body: StructureUndoDto;
+    headers?: {
+        /**
+         * If-Match
+         */
+        'if-match'?: string | null;
+    };
+    path: {
+        /**
+         * File Id
+         */
+        file_id: string;
+    };
+    query?: never;
+    url: '/api/v1/files/{file_id}/structure/undo';
+};
+
+export type UndoStructureDeleteErrors = {
+    /**
+     * Not the latest change (UNDO_NOT_POSSIBLE) or save running
+     */
+    409: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UndoStructureDeleteError = UndoStructureDeleteErrors[keyof UndoStructureDeleteErrors];
+
+export type UndoStructureDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    202: SaveAccepted;
+};
+
+export type UndoStructureDeleteResponse = UndoStructureDeleteResponses[keyof UndoStructureDeleteResponses];
 
 export type GetJobData = {
     body?: never;
@@ -6874,6 +7322,102 @@ export type StartMatchingRunResponses = {
 };
 
 export type StartMatchingRunResponse = StartMatchingRunResponses[keyof StartMatchingRunResponses];
+
+export type ListMatchingTemplatesData = {
+    body?: never;
+    path: {
+        /**
+         * Workspace Id
+         */
+        workspace_id: string;
+    };
+    query?: never;
+    url: '/api/v1/workspaces/{workspace_id}/matching/templates';
+};
+
+export type ListMatchingTemplatesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListMatchingTemplatesError = ListMatchingTemplatesErrors[keyof ListMatchingTemplatesErrors];
+
+export type ListMatchingTemplatesResponses = {
+    /**
+     * Successful Response
+     */
+    200: MatchingTemplateListDto;
+};
+
+export type ListMatchingTemplatesResponse = ListMatchingTemplatesResponses[keyof ListMatchingTemplatesResponses];
+
+export type ApplyMatchingTemplateData = {
+    body: ApplyTemplateRequest;
+    path: {
+        /**
+         * Workspace Id
+         */
+        workspace_id: string;
+    };
+    query?: never;
+    url: '/api/v1/workspaces/{workspace_id}/matching/templates/apply';
+};
+
+export type ApplyMatchingTemplateErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ApplyMatchingTemplateError = ApplyMatchingTemplateErrors[keyof ApplyMatchingTemplateErrors];
+
+export type ApplyMatchingTemplateResponses = {
+    /**
+     * Response Applymatchingtemplate
+     *
+     * Successful Response
+     */
+    200: TemplateMatchDto | null;
+};
+
+export type ApplyMatchingTemplateResponse = ApplyMatchingTemplateResponses[keyof ApplyMatchingTemplateResponses];
+
+export type DeleteMatchingTemplateData = {
+    body?: never;
+    path: {
+        /**
+         * Workspace Id
+         */
+        workspace_id: string;
+        /**
+         * Template Id
+         */
+        template_id: string;
+    };
+    query?: never;
+    url: '/api/v1/workspaces/{workspace_id}/matching/templates/{template_id}';
+};
+
+export type DeleteMatchingTemplateErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteMatchingTemplateError = DeleteMatchingTemplateErrors[keyof DeleteMatchingTemplateErrors];
+
+export type DeleteMatchingTemplateResponses = {
+    /**
+     * Successful Response
+     */
+    200: DeletedDto;
+};
+
+export type DeleteMatchingTemplateResponse = DeleteMatchingTemplateResponses[keyof DeleteMatchingTemplateResponses];
 
 export type OpenWorkspaceData = {
     body?: never;

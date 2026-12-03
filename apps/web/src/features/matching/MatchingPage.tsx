@@ -64,6 +64,16 @@ export function MatchingPage({ onOpenCell }: { onOpenCell: OpenCell }) {
   const editing = creating || list.length === 0 ? emptyDraft() : profile ? draftOf(profile) : null;
   const busy = start.isPending || (run.data !== undefined && !isMatchRunDone(run.data));
   const runProfile = list.find((p) => p.id === run.data?.profileId);
+  const rerun = (pid: string | null | undefined) =>
+    pid
+      ? () => {
+          start.mutate(pid, {
+            onSuccess: (r) => {
+              setRunId(r.runId);
+            },
+          });
+        }
+      : undefined;
   return (
     <div className="space-y-6">
       <Card>
@@ -160,6 +170,7 @@ export function MatchingPage({ onOpenCell }: { onOpenCell: OpenCell }) {
                         at: new Date(r.startedAt).toLocaleString(),
                         status: t(`quality.runStatus.${r.status}`),
                       })}
+                      {r.stale ? ` · ${t('matching.stale.badge')}` : ''}
                     </option>
                   ))}
                 </NativeSelect>
@@ -176,6 +187,8 @@ export function MatchingPage({ onOpenCell }: { onOpenCell: OpenCell }) {
               run={run.data}
               profile={runProfile}
               onOpen={onOpenCell}
+              rerunBusy={busy}
+              onRerun={rerun(run.data.profileId)}
             />
           )}
           {run.data?.status === 'completed' && run.data.targetWorksheetId && (

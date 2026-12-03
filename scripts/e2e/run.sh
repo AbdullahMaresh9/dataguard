@@ -15,7 +15,7 @@ PW_DIR="${PW_DIR:-/tmp/pw}"
 FIXTURES="${FIXTURES:-$HOME/.cache/e2e-fx}"
 DATA_DIR="${DATA_DIR:-$HOME/.cache/e2e-data}"
 SCRIPT="${1:-phase4}"
-SHOTS="$REPO/docs/reports/${SCRIPT%%_*}-e2e"
+SHOTS="$REPO/docs/reports/${SCRIPT%_scale}-e2e"
 LOG="$(mktemp)"
 
 if [ -f "$DATA_DIR.pid" ]; then kill "$(cat "$DATA_DIR.pid")" 2>/dev/null; sleep 3; fi

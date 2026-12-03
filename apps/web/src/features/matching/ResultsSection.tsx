@@ -306,6 +306,8 @@ function GroupDialog({
   const detail = useGroupDetail(workspaceId, groupId);
   const decide = useDecideGroup(workspaceId);
   const g = detail.data?.group;
+  const changed = new Set(detail.data?.changedRecords ?? []);
+  const blocked = changed.size > 0; // records changed after the run: only labels (ignore/reopen)
   const [merging, setMerging] = useState(false);
   const act = (
     action:
@@ -351,7 +353,7 @@ function GroupDialog({
                   <>
                     <Button
                       size="sm"
-                      disabled={decide.isPending}
+                      disabled={decide.isPending || blocked}
                       onClick={() => {
                         setMerging(true);
                       }}
@@ -362,7 +364,7 @@ function GroupDialog({
                     <Button
                       size="sm"
                       variant="outline"
-                      disabled={decide.isPending}
+                      disabled={decide.isPending || blocked}
                       onClick={() => {
                         act('keep_both');
                       }}
@@ -398,6 +400,15 @@ function GroupDialog({
                 )}
               </div>
             )}
+            {blocked && !readOnly && (
+              <p
+                role="alert"
+                className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 p-2 text-sm"
+              >
+                <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+                {t('matching.stale.changedRecords')}
+              </p>
+            )}
             {g.status === 'resolved' && <p className="text-sm">{t('matching.decision.merged')}</p>}
             {g.cohesion === 'low_cohesion' && (
               <p className="text-sm text-destructive">{t('matching.cohesion.lowHint')}</p>
@@ -413,7 +424,7 @@ function GroupDialog({
                 c={c}
                 profile={profile}
                 onOpen={onOpen}
-                busy={decide.isPending || readOnly}
+                busy={decide.isPending || readOnly || blocked}
                 onDecide={(action, id) => {
                   act(action, id);
                 }}
@@ -422,7 +433,8 @@ function GroupDialog({
             <RecordsTable
               records={detail.data.records}
               primaryUid={g.primaryRecordUid}
-              canChoose={!readOnly && g.status !== 'resolved' && !decide.isPending}
+              changed={changed}
+              canChoose={!readOnly && !blocked && g.status !== 'resolved' && !decide.isPending}
               onChoose={(uid) => {
                 act('choose_primary', undefined, uid);
               }}
@@ -447,11 +459,13 @@ function GroupDialog({
 function RecordsTable({
   records,
   primaryUid,
+  changed,
   canChoose,
   onChoose,
 }: {
   records: NonNullable<ReturnType<typeof useGroupDetail>['data']>['records'];
   primaryUid: string | null;
+  changed: ReadonlySet<string>;
   canChoose: boolean;
   onChoose: (recordUid: string) => void;
 }) {
@@ -485,6 +499,11 @@ function RecordsTable({
               <tr key={r.recordUid} className="border-b">
                 <th scope="row" className="py-1 pe-2 text-start font-normal tabular-nums">
                   {r.row}
+                  {changed.has(r.recordUid) && (
+                    <Badge variant="outline" className="ms-1 border-warning text-warning">
+                      {t('matching.stale.changedRow')}
+                    </Badge>
+                  )}
                 </th>
                 {Array.from({ length: width }, (_, i) => (
                   <td key={i} className="py-1 pe-2">
@@ -565,11 +584,16 @@ export function ResultsSection({
   run,
   profile,
   onOpen,
+  onRerun,
+  rerunBusy = false,
 }: {
   workspaceId: string;
   run: MatchingRunDto;
   profile: MatchingProfileDto | undefined;
   onOpen: OpenCell;
+  /** Results are stale (records changed after the run): start the same profile again. */
+  onRerun?: () => void;
+  rerunBusy?: boolean;
 }) {
   const { t } = useTranslation();
   const base = useId();
@@ -589,6 +613,29 @@ export function ResultsSection({
       </h2>
       <SimilarityWarning />
       <BlockingStats run={run} />
+      {run.stale && run.status === 'completed' && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-start justify-between gap-3 rounded-md border border-warning/50 bg-warning/10 p-3 text-sm"
+        >
+          <div className="flex items-start gap-2">
+            <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+            <div className="space-y-1">
+              <p className="font-medium">{t('matching.stale.title')}</p>
+              {(run.staleReasons ?? []).map((r) => (
+                <p key={r}>{t(`matching.stale.${r}`)}</p>
+              ))}
+              <p className="text-muted-foreground">{t('matching.stale.hint')}</p>
+            </div>
+          </div>
+          {onRerun && (
+            <Button size="sm" disabled={rerunBusy} onClick={onRerun}>
+              <RotateCcw aria-hidden />
+              {t('matching.stale.rerun')}
+            </Button>
+          )}
+        </div>
+      )}
       {run.status === 'superseded' && (
         <p className="text-sm text-muted-foreground">{t('matching.results.superseded')}</p>
       )}

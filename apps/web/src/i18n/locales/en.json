@@ -47,7 +47,8 @@
     "validation": "Validation",
     "matching": "Matching",
     "exports": "Export",
-    "audit": "Audit log"
+    "audit": "Audit log",
+    "workspace": "Workspace"
   },
   "auth": {
     "required": "Local sign-in required",
@@ -180,7 +181,8 @@
     },
     "matching": {
       "blockingRequired": "Too many records for an all-to-all comparison: add a blocking key or a primary field.",
-      "tooManyPairs": "Too many pairs: use more specific blocking keys."
+      "tooManyPairs": "Too many pairs: use more specific blocking keys.",
+      "recordsChanged": "Records of this result changed after the matching (edit, merge or deletion). Run the matching again, then decide."
     },
     "merge": {
       "unresolved": "Choose a source for every field whose values differ before merging."
@@ -427,6 +429,52 @@
       "sheetNotEditable": "The sheet cannot be edited",
       "tableHeader": "Excel table header",
       "unsupportedValueType": "Unsupported value type"
+    },
+    "structure": {
+      "structXls": "Legacy XLS files are read-only.",
+      "structFormulas": "The workbook has formulas ({{count}}) that may refer to this range; deleting could break them.",
+      "structPivot": "The workbook has pivot tables that depend on ranges.",
+      "structTable": "The sheet has Excel tables that cannot be moved safely.",
+      "structDrawing": "The sheet has charts or pictures anchored to cells.",
+      "structComments": "The sheet has comments/notes tied to cells.",
+      "structObjects": "The sheet has form controls or embedded objects.",
+      "structExtensions": "The sheet has advanced formatting/validation (Excel 2010+ extensions) that cannot be moved safely.",
+      "structProtected": "The sheet is protected; the deletion ignores the protection.",
+      "structMergeShrink": "{{count}} merged range(s) crossing the deletion will shrink or be removed.",
+      "structHeaderDeleted": "Row {{row}} is the header row; headers will be re-detected after the deletion.",
+      "structValuesRemoved": "{{count}} non-empty cell(s) will be removed.",
+      "unsaved": "This file has {{count}} unsaved edit(s); save first, then delete.",
+      "writer": {
+        "generic": "Part of the file cannot be adjusted safely ({{code}}).",
+        "formulas": "The sheet has formulas; their references are not rewritten automatically.",
+        "implicitRefs": "The sheet has shared or array formulas tied to cell positions.",
+        "drawing": "The sheet has charts or pictures.",
+        "comments": "The sheet has comments.",
+        "table": "The sheet has Excel tables.",
+        "objects": "The sheet has objects or controls.",
+        "customViews": "The sheet has custom views.",
+        "scenarios": "The sheet has scenarios.",
+        "consolidation": "The sheet has data consolidation.",
+        "smartTags": "The sheet has smart tags.",
+        "cellWatches": "The sheet has cell watches.",
+        "webPublish": "The sheet has web-publish items.",
+        "extensionRanges": "The sheet has ranges inside Excel extensions that cannot be moved.",
+        "autofilterSort": "The autofilter has a saved sort state.",
+        "autofilterColumns": "The autofilter has active criteria on columns that would move or be deleted.",
+        "autofilterDeleted": "The deletion removes the whole autofilter range.",
+        "sortState": "The sheet has a saved sort state.",
+        "unparsedReference": "A reference could not be understood safely ({{attribute}}).",
+        "referencedElsewhere": "Another part of the workbook refers to this sheet ({{part}}).",
+        "sheetNotEditable": "This sheet cannot be edited.",
+        "partTooLarge": "The sheet is too large for this kind of change.",
+        "utf16Part": "The sheet encoding is not supported for this change.",
+        "csvDialectUnknown": "The CSV dialect could not be determined exactly.",
+        "csvNotRoundtrip": "The CSV does not round-trip byte for byte; deleting is not safe.",
+        "conditionalFormattingFormula": "A conditional-format formula refers to the deleted cells or to other sheets.",
+        "validationFormula": "A data-validation formula refers to the deleted cells or to other sheets.",
+        "definedNameFormula": "A defined name ({{name}}) holds a formula referring to this sheet.",
+        "definedNameDeleted": "A defined name ({{name}}) refers only to the deleted cells."
+      }
     }
   },
   "editor": {
@@ -480,7 +528,9 @@
       "edit": "Edit cell",
       "clear": "Clear cell",
       "showOriginal": "Show original values",
-      "showCurrent": "Show current values"
+      "showCurrent": "Show current values",
+      "deleteRow": "Delete entire row",
+      "deleteCol": "Delete entire column"
     },
     "risk": {
       "title": "Confirm the change to {{ref}}",
@@ -555,6 +605,52 @@
       "sortUnSort": "Clear sort",
       "ariaLabelColumnMenu": "Column menu",
       "ariaLabelColumnFilter": "Column filter"
+    },
+    "structure": {
+      "titleRow": "Delete the entire row",
+      "titleCol": "Delete the entire column",
+      "description": "The following rows/columns move up/left to fill the gap, as in Excel. Review what will be removed before confirming.",
+      "rowLabel": "Row {{row}}",
+      "colLabel": "Column {{col}}",
+      "colLabelHeader": "Column {{col}} · {{header}}",
+      "checking": "Checking the file…",
+      "blockedTitle": "This cannot be deleted safely",
+      "removedTitle": "What will be removed",
+      "removedCells": "Non-empty cells: {{count}}",
+      "removedRecords": "Records: {{count}}",
+      "empty": "(empty)",
+      "warningsTitle": "Warnings",
+      "adjustTitle": "What is adjusted automatically",
+      "adjust": {
+        "rowsRemoved": "Rows removed: {{count}}",
+        "colsRemoved": "Columns removed: {{count}}",
+        "colsShifted": "Column definitions (width/hidden) moved: {{count}}",
+        "mergeShifted": "Merged cells moved: {{count}}",
+        "mergeRemoved": "Merged cells removed: {{count}}",
+        "validationShifted": "Data validation rules moved: {{count}}",
+        "validationRemoved": "Data validation rules removed: {{count}}",
+        "validationFormulaShifted": "Validation formulas adjusted: {{count}}",
+        "conditionalFormattingShifted": "Conditional formats moved: {{count}}",
+        "conditionalFormattingRemoved": "Conditional formats removed: {{count}}",
+        "conditionalFormattingFormulaShifted": "Conditional-format formulas adjusted: {{count}}",
+        "hyperlinkShifted": "Hyperlinks moved: {{count}}",
+        "hyperlinkRemoved": "Hyperlinks removed: {{count}}",
+        "autoFilterShifted": "Autofilter range updated",
+        "definedNamesShifted": "Defined names updated: {{count}}",
+        "breaksRemoved": "Page breaks removed: {{count}}",
+        "protectedShifted": "Protected ranges moved: {{count}}",
+        "ignoredShifted": "Ignored-error ranges moved: {{count}}"
+      },
+      "undoHint": "You can undo this deletion later with “Undo deletion”; the imported original stays untouched.",
+      "cancel": "Cancel",
+      "confirmRow": "Delete row",
+      "confirmCol": "Delete column",
+      "running": "Deleting and verifying the file…",
+      "done": "Deleted; a new verified version was saved.",
+      "undoButton": "Undo deletion",
+      "undoTitle": "Undo deleting {{what}}",
+      "undoDone": "The deleted rows/columns were restored.",
+      "notEditable": "Deleting rows and columns is not available for this file."
     }
   },
   "quality": {
@@ -1063,8 +1159,11 @@
         "same_field": "Same canonical field ({{field}})",
         "header_similar": "Similar header {{score}}%",
         "values_overlap": "Shared values {{pct}}%",
-        "types_differ": "Different types ({{left}} / {{right}})"
-      }
+        "types_differ": "Different types ({{left}} / {{right}})",
+        "header_synonym": "Headers with the same meaning: “{{left}}” and “{{right}}”",
+        "identifies_record": "Identifies records: {{distinct}}% distinct values"
+      },
+      "auto": "Fields were suggested automatically from similar headers and values — review and adjust them."
     },
     "thresholds": {
       "title": "Classification thresholds",
@@ -1234,6 +1333,26 @@
     "cohesion": {
       "low": "Low cohesion (weakest pair {{score}})",
       "lowHint": "Some records in this group are not directly similar; an intermediate record links them. Review each record before merging."
+    },
+    "stale": {
+      "title": "Results are out of date",
+      "edited": "Cells in the matched sheets were edited after this run.",
+      "structure": "Rows or columns were deleted from the matched sheets after this run.",
+      "hint": "Results stay visible; decisions on changed records are blocked until you run again.",
+      "rerun": "Run the matching again",
+      "badge": "Out of date",
+      "changedRecords": "Records of this group changed after the run; run again before deciding.",
+      "changedRow": "Changed"
+    },
+    "templates": {
+      "applied": "Saved rules “{{name}}” were applied automatically ({{found}} of {{total}} fields).",
+      "missing": "Fields not found in these sheets: {{list}}",
+      "choose": "Saved rules",
+      "none": "No saved rules",
+      "apply": "Apply",
+      "delete": "Delete saved rules",
+      "hint": "Comparison fields are kept with each profile by header name and applied automatically to new files with similar headers.",
+      "noMatch": "The saved rules do not fit these sheets’ headers."
     }
   },
   "merge": {

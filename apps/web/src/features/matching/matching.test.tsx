@@ -307,4 +307,102 @@ describe('MatchingPage', () => {
     expect(await screen.findByRole('table', { name: 'الحقول المقارنة' })).toBeInTheDocument();
     expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/matching/profiles'))).toBe(false);
   });
+
+  it('applies the saved rules that fit the chosen sheets automatically', async () => {
+    const calls = server((_req, url) => {
+      if (url.pathname.endsWith('/matching/profiles')) return json({ items: [] });
+      if (url.pathname.endsWith('/matching/runs')) return json({ items: [] });
+      if (url.pathname.endsWith('/matching/templates/apply'))
+        return json({
+          template: {
+            id: '01T',
+            name: 'مطابقة المستفيدين',
+            purpose: 'match',
+            fields: [],
+            useCount: 1,
+            updatedAt: '',
+          },
+          rules,
+          missing: ['تاريخ الميلاد'],
+          coverage: 0.67,
+          thresholds: { high: 92, medium: 75, low: 60, minCoverage: 0.6 },
+          blocking: {
+            keys: [{ sourceCol: 1, method: 'exact', length: 3 }],
+            maxBlockSize: 2000,
+            window: null,
+          },
+          missingValuePolicy: 'skip',
+        });
+      if (url.pathname.endsWith('/matching/templates'))
+        return json({
+          items: [
+            {
+              id: '01T',
+              name: 'مطابقة المستفيدين',
+              purpose: 'match',
+              fields: [],
+              useCount: 1,
+              updatedAt: '',
+            },
+          ],
+        });
+      return common(url);
+    });
+    renderWithQuery(<MatchingPage onOpenCell={vi.fn()} />);
+    const source = await screen.findByLabelText('الورقة المصدر');
+    await waitFor(() => {
+      expect(within(source).getAllByRole('option').length).toBeGreaterThan(1);
+    });
+    await userEvent.selectOptions(source, '01L');
+    await userEvent.selectOptions(screen.getByLabelText('الورقة الهدف'), '01R');
+    expect(
+      await screen.findByText('طُبّقت القواعد المحفوظة «مطابقة المستفيدين» تلقائياً (2 من 3 حقول).'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('حقول لم يُعثر عليها في هذه الأوراق: تاريخ الميلاد')).toBeInTheDocument();
+    expect(await screen.findByRole('table', { name: 'الحقول المقارنة' })).toBeInTheDocument();
+    const apply = calls.filter((c) => c.url.endsWith('/matching/templates/apply'));
+    expect(await apply[apply.length - 1]?.json()).toEqual({
+      sourceWorksheetId: '01L',
+      targetWorksheetId: '01R',
+      templateId: null,
+    });
+    expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/matching/profiles'))).toBe(false);
+    expect(screen.getByRole('option', { name: 'مطابقة المستفيدين' })).toBeInTheDocument();
+  });
+
+  it('stale results keep a banner with a re-run button and block decisions on changed records', async () => {
+    const stale = { ...run, stale: true, staleReasons: ['edited'] };
+    const calls = server((req, url) => {
+      if (url.pathname.endsWith('/matching/runs') && req.method === 'POST')
+        return json({ jobId: '01J2', runId: '01RUN' }, 202);
+      if (url.pathname.endsWith('/matching/runs')) return json({ items: [stale] });
+      if (url.pathname === '/api/v1/matching/runs/01RUN') return json(stale);
+      if (url.pathname === '/api/v1/matching/groups/01G')
+        return json({
+          group,
+          candidates: [candidate],
+          records: [{ recordUid: 'u1', worksheetId: '01L', row: 6, values: [] }],
+          fields: [],
+          changedRecords: ['u1'],
+        });
+      return common(url);
+    });
+    renderWithQuery(<MatchingPage onOpenCell={vi.fn()} />);
+    expect(await screen.findByText('النتائج قديمة')).toBeInTheDocument();
+    expect(screen.getByText('عُدّلت خلايا في الأوراق المطابقة بعد هذا التشغيل.')).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'عرض' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      await within(dialog).findByText('تغيّرت سجلات هذه المجموعة بعد التشغيل؛ أعد التشغيل قبل اتخاذ قرار.'),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'ليس نفس السجل' })).toBeDisabled();
+    expect(within(dialog).getByText('تغيّر')).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(screen.getByRole('button', { name: 'إعادة تشغيل المطابقة' }));
+    await waitFor(() => {
+      expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/matching/runs'))).toBe(true);
+    });
+    const post = calls.find((c) => c.method === 'POST' && c.url.endsWith('/matching/runs'));
+    expect(await post?.json()).toEqual({ profileId: '01P' });
+  });
 });

@@ -191,10 +191,6 @@ class _SheetRewriter:
             for i_start, i_end, i_open in list(self._element(item, inner)):
                 body = inner[i_start:i_end]
                 value = _get_attr(i_open, attr)
-                if check_formula and value:
-                    body = self._shift_formulas(body, value, key)
-                    if body != inner[i_start:i_end]:
-                        self.report.count(f"{key}FormulaShifted")
                 if value is None:
                     new_inner.append(inner[icur:i_end])
                     icur = i_end
@@ -219,6 +215,12 @@ class _SheetRewriter:
                         icur += 1
                     self.report.count(f"{key}Removed")
                     continue
+                # Only a surviving item keeps formulas to re-anchor (a fully deleted one is dropped,
+                # as Excel does, whatever its formula refers to).
+                if check_formula:
+                    body = self._shift_formulas(body, value, key)
+                    if body != inner[i_start:i_end]:
+                        self.report.count(f"{key}FormulaShifted")
                 kept += 1
                 expected.append(moved)
                 if moved != value or body != inner[i_start:i_end]:
@@ -391,9 +393,6 @@ class _SheetRewriter:
         for start, end, open_tag in list(self._element(b"conditionalFormatting", tail)):
             value = _get_attr(open_tag, b"sqref") or ""
             original = tail[start:end]
-            body = self._shift_formulas(original, value, "conditional_formatting") if value else original
-            if body != original:
-                self.report.count("conditionalFormattingFormulaShifted")
             try:
                 moved = shift_sqref(value, self.axis, self.deleted)
             except ValueError:
@@ -404,6 +403,9 @@ class _SheetRewriter:
             if not moved:
                 self.report.count("conditionalFormattingRemoved")
                 continue
+            body = self._shift_formulas(original, value, "conditional_formatting") if value else original
+            if body != original:
+                self.report.count("conditionalFormattingFormulaShifted")
             expected.append(moved)
             if moved != value:
                 self.report.count("conditionalFormattingShifted")

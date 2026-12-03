@@ -1,5 +1,5 @@
-import { Plus, Save, Sparkles, Trash2 } from 'lucide-react';
-import { useId, useState } from 'react';
+import { BookMarked, Plus, Save, Sparkles, Trash2, Wand2 } from 'lucide-react';
+import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type {
@@ -8,6 +8,7 @@ import type {
   MatchFieldDto,
   MatchingProfileDto,
   MatchingProfileWrite,
+  TemplateMatchDto,
 } from '@/api/client';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -17,7 +18,13 @@ import { useFileList, useWorksheetDetail } from '@/features/files/useFiles';
 import { ColumnSelect, SheetSelect } from '@/features/quality/common';
 import { ProblemMessage } from '@/features/workspaces/ProblemMessage';
 
-import { useMatchingProfileMutations, useSuggestColumns } from './useMatching';
+import {
+  useApplyTemplate,
+  useDeleteTemplate,
+  useMatchingProfileMutations,
+  useMatchingTemplates,
+  useSuggestColumns,
+} from './useMatching';
 
 export const COMPARATORS = [
   'exact',
@@ -121,6 +128,25 @@ function NumberField({
   );
 }
 
+/** One field per source and per target column: the best-scored suggestions first. */
+export function bestPairs(items: ColumnSuggestionDto[]): ColumnSuggestionDto[] {
+  const usedSource = new Set<number>();
+  const usedTarget = new Set<number>();
+  const out: ColumnSuggestionDto[] = [];
+  for (const s of [...items].sort((a, b) => b.score - a.score)) {
+    if (usedSource.has(s.sourceCol) || usedTarget.has(s.targetCol)) continue;
+    usedSource.add(s.sourceCol);
+    usedTarget.add(s.targetCol);
+    out.push(s);
+  }
+  return out.sort((a, b) => a.sourceCol - b.sourceCol).slice(0, 10);
+}
+
+type AutoNote =
+  | { kind: 'template'; match: TemplateMatchDto }
+  | { kind: 'suggested'; count: number }
+  | { kind: 'noTemplate' };
+
 function Suggestions({
   items,
   onAccept,
@@ -193,8 +219,62 @@ export function ProfileEditor({
   const files = useFileList(workspaceId);
   const { create, update, remove } = useMatchingProfileMutations(workspaceId);
   const suggest = useSuggestColumns(workspaceId);
+  const templates = useMatchingTemplates(workspaceId);
+  const applyTemplate = useApplyTemplate(workspaceId);
+  const deleteTemplate = useDeleteTemplate(workspaceId);
   const [d, setD] = useState<Draft>(initial);
   const [suggestions, setSuggestions] = useState<ColumnSuggestionDto[] | null>(null);
+  const [note, setNote] = useState<AutoNote | null>(null);
+  const [templateId, setTemplateId] = useState('');
+  const autoSeq = useRef(0);
+
+  /** New sheets chosen: the saved rules that fit their headers, otherwise automatic suggestions.
+   *  Nothing is saved until the user presses Save; every field stays editable. */
+  const autoFill = (next: Draft, chosenTemplate: string | null = null) => {
+    const source = next.sourceWorksheetId;
+    if (!source) return;
+    const self = next.targetWorksheetId === null || next.targetWorksheetId === undefined;
+    const tgt = self ? source : (next.targetWorksheetId ?? source);
+    const seq = ++autoSeq.current;
+    const fresh = () => seq === autoSeq.current;
+    const suggestNow = () => {
+      suggest.mutate(
+        { sourceWorksheetId: source, targetWorksheetId: tgt },
+        {
+          onSuccess: (items) => {
+            if (!fresh()) return;
+            const best = bestPairs(items);
+            setD((cur) => ({ ...cur, rules: best.map(fromSuggestion) }));
+            setNote(best.length ? { kind: 'suggested', count: best.length } : null);
+          },
+        },
+      );
+    };
+    applyTemplate.mutate(
+      { sourceWorksheetId: source, targetWorksheetId: self ? null : tgt, templateId: chosenTemplate },
+      {
+        onSuccess: (match) => {
+          if (!fresh()) return;
+          if (!match || !Array.isArray(match.rules)) {
+            if (chosenTemplate) setNote({ kind: 'noTemplate' });
+            else suggestNow();
+            return;
+          }
+          setD((cur) => ({
+            ...cur,
+            rules: match.rules,
+            thresholds: match.thresholds,
+            blocking: match.blocking,
+            missingValuePolicy: match.missingValuePolicy,
+          }));
+          setNote({ kind: 'template', match });
+        },
+        onError: () => {
+          if (fresh() && !chosenTemplate) suggestNow();
+        },
+      },
+    );
+  };
   const selfMatch = d.targetWorksheetId === null || d.targetWorksheetId === undefined;
   const target = selfMatch ? d.sourceWorksheetId : (d.targetWorksheetId ?? '');
   const usable = (files.data ?? [])
@@ -202,6 +282,7 @@ export function ProfileEditor({
     .map((f) => ({ id: f.id, name: f.displayName }));
   const mutation = d.id ? update : create;
   const setRule = (i: number, patch: Partial<MatchFieldDto>) => {
+    autoSeq.current += 1; // the user's own change wins over a pending automatic fill
     const rules = d.rules.map((r, k) => (k === i ? { ...r, ...patch } : r));
     setD({ ...d, rules });
   };
@@ -284,8 +365,11 @@ export function ProfileEditor({
           label={t('matching.profile.source')}
           value={d.sourceWorksheetId || null}
           onChange={(v) => {
-            setD({ ...d, sourceWorksheetId: v ?? '', rules: [] });
+            const next = { ...d, sourceWorksheetId: v ?? '', rules: [] };
+            setD(next);
             setSuggestions(null);
+            setNote(null);
+            autoFill(next);
           }}
         />
         <SheetSelect
@@ -295,8 +379,11 @@ export function ProfileEditor({
           emptyLabel={t('matching.profile.sameSheet')}
           value={selfMatch ? null : (d.targetWorksheetId ?? null)}
           onChange={(v) => {
-            setD({ ...d, targetWorksheetId: v === d.sourceWorksheetId ? null : v, rules: [] });
+            const next = { ...d, targetWorksheetId: v === d.sourceWorksheetId ? null : v, rules: [] };
+            setD(next);
             setSuggestions(null);
+            setNote(null);
+            autoFill(next);
           }}
         />
       </div>
@@ -316,31 +403,115 @@ export function ProfileEditor({
             variant="outline"
             disabled={!d.sourceWorksheetId}
             onClick={() => {
+              autoSeq.current += 1;
               setD({ ...d, rules: [...d.rules, newRule(1, 1)] });
             }}
           >
             <Plus aria-hidden />
             {t('matching.rules.add')}
           </Button>
-          {!selfMatch && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={!d.sourceWorksheetId || suggest.isPending}
-              onClick={() => {
-                suggest.mutate(
-                  { sourceWorksheetId: d.sourceWorksheetId, targetWorksheetId: target },
-                  { onSuccess: setSuggestions },
-                );
-              }}
-            >
-              <Sparkles aria-hidden />
-              {t('matching.suggest.button')}
-            </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={!d.sourceWorksheetId || suggest.isPending}
+            onClick={() => {
+              autoSeq.current += 1;
+              suggest.mutate(
+                { sourceWorksheetId: d.sourceWorksheetId, targetWorksheetId: target },
+                { onSuccess: setSuggestions },
+              );
+            }}
+          >
+            <Sparkles aria-hidden />
+            {t('matching.suggest.button')}
+          </Button>
+          {(templates.data?.length ?? 0) > 0 && (
+            <div className="flex items-center gap-1">
+              <label className="sr-only" htmlFor={`${base}-template`}>
+                {t('matching.templates.choose')}
+              </label>
+              <NativeSelect
+                id={`${base}-template`}
+                className="h-8 w-auto max-w-56"
+                value={templateId}
+                onChange={(e) => {
+                  setTemplateId(e.target.value);
+                }}
+              >
+                <option value="">{t('matching.templates.choose')}…</option>
+                {(templates.data ?? []).map((tp) => (
+                  <option key={tp.id} value={tp.id}>
+                    {tp.name}
+                  </option>
+                ))}
+              </NativeSelect>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={!templateId || !d.sourceWorksheetId || applyTemplate.isPending}
+                onClick={() => {
+                  autoFill(d, templateId);
+                }}
+              >
+                <Wand2 aria-hidden />
+                {t('matching.templates.apply')}
+              </Button>
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="ghost"
+                disabled={!templateId || deleteTemplate.isPending}
+                aria-label={t('matching.templates.delete')}
+                title={t('matching.templates.delete')}
+                onClick={() => {
+                  deleteTemplate.mutate(templateId, {
+                    onSuccess: () => {
+                      setTemplateId('');
+                    },
+                  });
+                }}
+              >
+                <Trash2 aria-hidden />
+              </Button>
+            </div>
           )}
         </div>
-        <ProblemMessage error={suggest.error} />
+        {note && (
+          <div
+            role="status"
+            className="flex items-start gap-2 rounded-md border border-primary/30 bg-primary/5 p-2 text-sm"
+          >
+            {note.kind === 'template' ? (
+              <BookMarked className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+            ) : (
+              <Sparkles className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+            )}
+            <div className="space-y-1">
+              {note.kind === 'template' && (
+                <>
+                  <p>
+                    {t('matching.templates.applied', {
+                      name: note.match.template.name,
+                      found: note.match.rules.length,
+                      total: note.match.rules.length + note.match.missing.length,
+                    })}
+                  </p>
+                  {note.match.missing.length > 0 && (
+                    <p className="text-muted-foreground">
+                      {t('matching.templates.missing', { list: note.match.missing.join('، ') })}
+                    </p>
+                  )}
+                </>
+              )}
+              {note.kind === 'suggested' && <p>{t('matching.suggest.auto')}</p>}
+              {note.kind === 'noTemplate' && <p>{t('matching.templates.noMatch')}</p>}
+            </div>
+          </div>
+        )}
+        <p className="text-xs text-muted-foreground">{t('matching.templates.hint')}</p>
+        <ProblemMessage error={suggest.error ?? applyTemplate.error ?? deleteTemplate.error} />
         {suggestions && (
           <Suggestions
             key={suggestions.map((s) => s.sourceCol).join(',')}
