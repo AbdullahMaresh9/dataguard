@@ -1,0 +1,14 @@
+{
+  "name": "DataGuard Excel",
+  "short_name": "DataGuard",
+  "description": "تنظيف وتحقق ومطابقة بيانات جداول Excel بأمان.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#3F827A",
+  "icons": [
+    { "src": "/brand/logo-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/brand/logo-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

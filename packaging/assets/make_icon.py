@@ -1,114 +1,66 @@
-"""Draws ``DataGuardExcel.ico`` (shield + check mark) with the standard library only.
+"""Build ``DataGuardExcel.ico`` and ``DataGuardExcel-256.png`` from the brand logo.
 
     python packaging/assets/make_icon.py
 
-The icon is committed; run this only to change it. Sizes 16–256 px, PNG-compressed entries
-(supported by Windows Vista and later), anti-aliased with 4x4 supersampling.
+The icon is committed; run this only to change it. The source is the provided
+brand logo (``brand-logo.webp`` in this folder). Requires Pillow.
+Sizes 16–256 px are embedded; the logo is fitted with padding and a little
+anti-aliasing so it stays legible at small sizes.
 """
 
 from __future__ import annotations
 
-import struct
-import zlib
 from pathlib import Path
 
+import numpy as np
+from PIL import Image, ImageDraw
+
 SIZES = (16, 24, 32, 48, 64, 128, 256)
-TOP = (20, 184, 166)  # teal-500
-BOTTOM = (15, 118, 110)  # teal-700
-CHECK = (255, 255, 255)
-SS = 4
+PAD_FRAC = 0.10  # fraction of the tile left as margin around the logo
 
 
-def _bezier(p0: tuple[float, float], c: tuple[float, float], p1: tuple[float, float], n: int = 24):
-    for i in range(1, n + 1):
-        t = i / n
-        yield (
-            (1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * c[0] + t**2 * p1[0],
-            (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * c[1] + t**2 * p1[1],
-        )
+def _content_crop(im: Image.Image) -> Image.Image:
+    a = np.asarray(im)
+    al = a[..., 3]
+    ys, xs = np.nonzero(al > 12)
+    if len(xs) == 0:
+        return im
+    pad = int((xs.max() - xs.min()) * 0.04)
+    x0 = max(0, xs.min() - pad)
+    x1 = min(im.width, xs.max() + pad)
+    y0 = max(0, ys.min() - pad)
+    y1 = min(im.height, ys.max() + pad)
+    return im.crop((x0, y0, x1, y1))
 
 
-def _shield() -> list[tuple[float, float]]:
-    pts = [(0.14, 0.17), (0.5, 0.05), (0.86, 0.17), (0.86, 0.48)]
-    pts += list(_bezier((0.86, 0.48), (0.84, 0.80), (0.5, 0.96)))
-    pts += list(_bezier((0.5, 0.96), (0.16, 0.80), (0.14, 0.48)))
-    return pts
-
-
-SHIELD = _shield()
-CHECK_LINE = [(0.31, 0.52), (0.45, 0.66), (0.71, 0.37)]
-CHECK_HALF_WIDTH = 0.065
-
-
-def _inside(poly: list[tuple[float, float]], x: float, y: float) -> bool:
-    inside = False
-    j = len(poly) - 1
-    for i, (xi, yi) in enumerate(poly):
-        xj, yj = poly[j]
-        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
-            inside = not inside
-        j = i
-    return inside
-
-
-def _near_check(x: float, y: float) -> bool:
-    for (ax, ay), (bx, by) in zip(CHECK_LINE, CHECK_LINE[1:], strict=False):
-        dx, dy = bx - ax, by - ay
-        t = max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)))
-        px, py = ax + t * dx - x, ay + t * dy - y
-        if px * px + py * py <= CHECK_HALF_WIDTH**2:
-            return True
-    return False
-
-
-def render(size: int) -> bytes:
-    rows = bytearray()
-    for py in range(size):
-        rows.append(0)  # PNG filter: none
-        for px in range(size):
-            cover = check = 0
-            for sy in range(SS):
-                for sx in range(SS):
-                    x, y = (px + (sx + 0.5) / SS) / size, (py + (sy + 0.5) / SS) / size
-                    if _inside(SHIELD, x, y):
-                        cover += 1
-                        check += _near_check(x, y)
-            n = SS * SS
-            if cover == 0:
-                rows += b"\0\0\0\0"
-                continue
-            t = py / max(size - 1, 1)
-            base = [round(a + (b - a) * t) for a, b in zip(TOP, BOTTOM, strict=True)]
-            k = check / cover
-            rgb = [round(c * (1 - k) + w * k) for c, w in zip(base, CHECK, strict=True)]
-            rows += bytes([*rgb, round(255 * cover / n)])
-    return _png(size, bytes(rows))
-
-
-def _png(size: int, raw: bytes) -> bytes:
-    def chunk(kind: bytes, data: bytes) -> bytes:
-        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
-
-    ihdr = struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0)
-    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
-
-
-def ico(images: dict[int, bytes]) -> bytes:
-    header = struct.pack("<HHH", 0, 1, len(images))
-    offset = 6 + 16 * len(images)
-    entries, blobs = b"", b""
-    for size, png in images.items():
-        dim = 0 if size >= 256 else size
-        entries += struct.pack("<BBBBHHII", dim, dim, 0, 0, 1, 32, len(png), offset + len(blobs))
-        blobs += png
-    return header + entries + blobs
+def _fitted(size: int, logo: Image.Image) -> Image.Image:
+    w, h = logo.size
+    inner = int(round(size * (1 - 2 * PAD_FRAC)))
+    scale = inner / max(w, h)
+    nw, nh = max(1, int(round(w * scale))), max(1, int(round(h * scale)))
+    res = logo.resize((nw, nh), Image.LANCZOS)
+    canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    canvas.alpha_composite(res, ((size - nw) // 2, (size - nh) // 2))
+    return canvas
 
 
 def main() -> None:
     here = Path(__file__).resolve().parent
-    images = {size: render(size) for size in SIZES}
-    (here / "DataGuardExcel.ico").write_bytes(ico(images))
-    (here / "DataGuardExcel-256.png").write_bytes(images[256])
+    src = here / "brand-logo.webp"
+    logo = _content_crop(Image.open(src).convert("RGBA"))
+    frames = {s: _fitted(s, logo) for s in SIZES}
+    # The base image must be the largest; list every size so PIL embeds each
+    # frame directly instead of resizing the 16px one up.
+    order = sorted(SIZES, reverse=True)
+    imgs = [frames[s] for s in order]
+    imgs[0].save(
+        here / "DataGuardExcel.ico",
+        format="ICO",
+        sizes=[(s, s) for s in order],
+        append_images=imgs[1:],
+    )
+    frames[256].save(here / "DataGuardExcel-256.png")
+    print("wrote", here / "DataGuardExcel.ico", "and DataGuardExcel-256.png")
 
 
 if __name__ == "__main__":

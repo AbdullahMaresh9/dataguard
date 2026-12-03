@@ -5,7 +5,6 @@ import {
   FolderOpen,
   GitCompareArrows,
   ScrollText,
-  ShieldCheck,
   Sparkles,
   SpellCheck,
   type LucideIcon,
@@ -63,12 +62,12 @@ export function AppShell({
       <header className="sticky top-0 z-30 border-b bg-background/95 shadow-xs backdrop-blur supports-[backdrop-filter]:bg-background/80">
         <div className={cn('mx-auto flex items-center justify-between gap-3 px-4 pt-3 sm:px-6', width)}>
           <div className="flex min-w-0 items-center gap-3">
-            <span
-              className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground"
-              aria-hidden
-            >
-              <ShieldCheck className="size-5" />
-            </span>
+            <img
+              src="/brand/logo.png"
+              alt="DataGuard Excel"
+              className="h-9 w-auto shrink-0 select-none rounded-md"
+              draggable={false}
+            />
             <div className="min-w-0">
               <p className="text-base leading-tight font-semibold" dir="ltr">
                 {t('app.name')}
