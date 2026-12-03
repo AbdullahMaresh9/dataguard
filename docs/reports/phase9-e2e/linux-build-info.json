@@ -1,0 +1,13 @@
+{
+  "version": "0.1.0",
+  "platform": "linux-x86_64",
+  "commit": "3dea213",
+  "python": "3.13.18",
+  "pyinstaller": "6.22.3",
+  "folderBytes": 152028888,
+  "folderMb": 145.0,
+  "files": 219,
+  "archive": "DataGuardExcel-0.1.0-linux-x86_64.tar.gz",
+  "archiveMb": 60.6,
+  "buildSeconds": 41
+}

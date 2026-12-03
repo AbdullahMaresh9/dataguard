@@ -48,7 +48,7 @@ Windows: `scripts\windows\setup.ps1`, then `scripts\windows\dev.ps1`.
 |---|---|---|
 | Development | `scripts/dev.sh` (backend + Vite with `/api` proxy) | http://127.0.0.1:5173 |
 | Local web (built UI served by the backend) | `npm run build && backend/.venv/bin/python -m app` (same launcher as `DataGuardExcel.exe`: free port, opens the browser with a one-time sign-in link; `--no-browser` prints it, `--port N` fixes the port) | printed link |
-| Packaged folder (Phase 9, not built yet) | `DataGuardExcel.exe` | opens the default browser automatically |
+| Packaged folder (Phase 9) | `DataGuardExcel\DataGuardExcel.exe` from the release zip | opens the default browser automatically |
 
 The backend only ever binds `127.0.0.1`. Interactive API docs (Swagger/ReDoc) are disabled because
 they load assets from a CDN; the contract is at `/api/v1/openapi.json`.
@@ -63,5 +63,24 @@ npm run lint && npm run typecheck && npm run test && npm run build
 python3 scripts/check_offline_dist.py apps/web/dist
 python3 scripts/check_licenses.py
 ```
+
+## Package (Phase 9, `.github/workflows/package.yml`)
+
+```powershell
+# Windows (PowerShell 5.1 or 7): release\DataGuardExcel\ + release\DataGuardExcel-<ver>-win-x64.zip
+scripts\windows\setup.ps1                 # once: backend\.venv + npm ci
+scripts\windows\build_package.ps1         # npm build, PyInstaller onedir, Defender scan, zip, build-info.json
+scripts\windows\smoke_package.ps1         # elevated: offline (firewall), Arabic path, single instance, stop
+```
+
+```bash
+# Linux (validates the same spec; not a deliverable)
+scripts/build_package.sh /tmp/release
+unshare -rn sh -c 'ip link set lo up; backend/.venv/bin/python scripts/package_smoke.py \
+  --package /tmp/release/DataGuardExcel --fixtures ~/.cache/e2e-fx --work /tmp/smoke'
+DG_BIN=/tmp/release/DataGuardExcel/DataGuardExcel scripts/e2e/run.sh phase8   # browser E2E on the bundle
+```
+
+Data lives in `%LOCALAPPDATA%\DataGuardExcel\data` (never in the program folder).
 
 Changing an API schema: edit the backend → `python scripts/export_openapi.py` → `npm run contracts:gen`.

@@ -143,6 +143,37 @@ def test_end_to_end_launch(tmp_path: Path) -> None:
             proc.wait()
 
 
+@pytest.mark.skipif(os.name != "posix", reason="SIGTERM semantics (Windows: console handler, unit-tested)")
+def test_sigterm_stops_gracefully_and_cleans_up(tmp_path: Path) -> None:
+    """Closing / terminating must remove instance.json (Uvicorn would re-raise SIGTERM first)."""
+    env = {**os.environ, "DG_DATA_DIR": str(tmp_path / "data"), "DG_WEB_DIST_DIR": ""}
+    env.pop("DG_PORT", None)
+    proc = subprocess.Popen(
+        [sys.executable, "-m", "app", "--no-browser"],
+        cwd=BACKEND,
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        deadline = time.monotonic() + 30
+        while time.monotonic() < deadline and proc.stdout is not None:
+            if "/auth/bootstrap?otp=" in proc.stdout.readline():
+                break
+        info = tmp_path / "data" / "run" / "instance.json"
+        assert info.exists()
+        proc.terminate()
+        assert proc.wait(timeout=20) == 0
+        assert not info.exists()
+        log_text = (tmp_path / "data" / "logs" / "app.jsonl").read_text(encoding="utf-8")
+        assert "launcher.stopped" in log_text
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait()
+
+
 def test_fixed_port_in_use_reports_error(tmp_path: Path) -> None:
     holder = bind_loopback(0)
     try:

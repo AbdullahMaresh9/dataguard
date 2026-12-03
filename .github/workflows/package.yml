@@ -1,0 +1,122 @@
+# Phase 9 — ready-to-run folder (docs/IMPLEMENTATION_ROADMAP.md §Phase 9, ADR-035).
+# Windows: build with PyInstaller (onedir) + Defender scan + zip, then the offline smoke from a path
+# with Arabic characters and spaces. Linux: the same spec and smoke, to catch packaging regressions.
+name: package
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - packaging/**
+      - scripts/windows/**
+      - scripts/build_package.sh
+      - scripts/package_smoke.py
+      - backend/app/launcher.py
+      - backend/app/core/config.py
+      - backend/requirements*.lock
+      - .github/workflows/package.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: package-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: "0.13.10"
+  PYTHON_VERSION: "3.13"
+
+jobs:
+  windows:
+    name: windows package + smoke
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          architecture: x64
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install uv
+        run: python -m pip install "uv==$env:UV_VERSION"
+
+      - name: Backend dev environment (fixtures + smoke runner)
+        working-directory: backend
+        run: |
+          uv venv --python $env:PYTHON_VERSION .venv
+          $env:VIRTUAL_ENV = "$PWD\.venv"
+          uv pip install --require-hashes -r requirements-dev.lock
+          uv pip install --no-deps -e .
+
+      # Windows PowerShell 5.1 on purpose: it is what end users and admins have.
+      - name: Build package (PyInstaller onedir, Defender scan, zip)
+        shell: powershell
+        run: .\scripts\windows\build_package.ps1
+
+      - name: Smoke (offline via firewall, Arabic + spaces path, single instance, stop)
+        shell: powershell
+        run: .\scripts\windows\smoke_package.ps1
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: DataGuardExcel-win-x64
+          path: |
+            release/*.zip
+            release/*.sha256
+            release/build-info.json
+            release/smoke-report.json
+          if-no-files-found: warn
+
+  linux:
+    name: linux package + smoke (spec regression)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install uv
+        run: python -m pip install "uv==${UV_VERSION}"
+
+      - name: Backend dev environment
+        working-directory: backend
+        run: |
+          uv venv --python "${PYTHON_VERSION}" .venv
+          VIRTUAL_ENV=.venv uv pip install --require-hashes -r requirements-dev.lock
+          VIRTUAL_ENV=.venv uv pip install --no-deps -e .
+
+      - name: Build package
+        run: PYTHON=python BUILD_VENV="$RUNNER_TEMP/build-venv" scripts/build_package.sh release
+
+      - name: Smoke
+        run: |
+          backend/.venv/bin/python scripts/gen_fixtures.py "$RUNNER_TEMP/fx"
+          backend/.venv/bin/python scripts/package_smoke.py --package release/DataGuardExcel \
+            --fixtures "$RUNNER_TEMP/fx" --work "$RUNNER_TEMP/smoke" --report release/smoke-report.json
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: DataGuardExcel-linux-smoke
+          path: |
+            release/build-info.json
+            release/smoke-report.json

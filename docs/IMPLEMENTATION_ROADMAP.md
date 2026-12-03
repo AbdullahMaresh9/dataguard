@@ -113,6 +113,8 @@ flowchart LR
 
 ## Phase 9 — Windows Packaging (المجلد الجاهز)
 
+> **الحالة (2026-12-01):** الأدوات والاختبارات منفذة ومتحقق منها على Linux (المواصفة نفسها، Smoke دون شبكة من مسار عربي بمسافات، E2E المتصفح على النسخة المجمعة). تشغيل البناء والـ Smoke على Windows الحقيقي معلّق حتى توفر جهاز أو Runner — `docs/reports/PHASE9_REPORT.md`.
+
 | | |
 |---|---|
 | المتطلبات | جهاز/Runner Windows، Python 3.13، PyInstaller 6.x |

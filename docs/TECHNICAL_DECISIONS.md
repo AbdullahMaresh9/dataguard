@@ -485,17 +485,27 @@ i18next 27 + react-i18next 18 (MIT). العربية افتراضية و `dir="rt
 
 **السياق:** قرار صاحب المشروع (SCOPE_V1 S-1، S-2): التطبيق يعمل عبر المتصفح دون إنترنت، لا Desktop، ويُوزَّع كمجلد جاهز دون تثبيت Python.
 **القرار:**
-- **البناء:** PyInstaller `--onedir` (ADR-029) على Windows ينتج `DataGuardExcel/` يحتوي `DataGuardExcel.exe` + الخادم + `web/` (ملفات `dist` المبنية). لا Rust، لا Tauri، لا WebView2، لا مُثبّت NSIS. التوزيع = نسخ المجلد (أو ملف zip).
+- **البناء:** PyInstaller `--onedir` (ADR-029) على Windows ينتج `DataGuardExcel/` يحتوي `DataGuardExcel.exe` + الخادم + `web/` (ملفات `dist` المبنية؛ فعلياً داخل `_internal\web` — انظر تفاصيل التنفيذ أدناه). لا Rust، لا Tauri، لا WebView2، لا مُثبّت NSIS. التوزيع = نسخ المجلد (أو ملف zip).
 - **التشغيل (`DataGuardExcel.exe`):**
   1. اختيار منفذ حر على `127.0.0.1`، وتوليد رمز الجلسة (256-bit) ورمز إقلاع لمرة واحدة (OTP).
   2. تشغيل Uvicorn داخل نفس العملية.
   3. انتظار `/api/v1/system/health` ثم فتح **المتصفح الافتراضي** على `http://127.0.0.1:<port>/auth/bootstrap?otp=…` (Edge مثبت مسبقاً على Windows 10/11).
   4. نافذة طرفية مرئية تعرض: "DataGuard Excel يعمل — أغلق هذه النافذة لإيقافه"، مع الرابط لإعادة الفتح. إغلاقها يوقف الخادم. يتوفر أيضاً زر "إيقاف الخادم" في الإعدادات.
-  5. **نسخة واحدة فقط:** ملف قفل في مجلد البيانات يحتوي المنفذ وسراً محلياً؛ التشغيل الثاني يطلب OTP جديداً من النسخة العاملة ويفتح المتصفح عليها بدلاً من تشغيل خادم ثانٍ. **نُفذ في Phase 2 (Linux فقط):** قفل نظام تشغيل حصري على `data/run/instance.lock` (`fcntl.flock` / `msvcrt.locking`) يتحرر تلقائياً بموت العملية، و `data/run/instance.json` (صلاحيات 0600 على POSIX) يحتوي `{pid, port, secret}`؛ التشغيل الثاني يستدعي `POST /api/v1/auth/launcher-otp` مع `X-DataGuard-Launcher: <secret>`. فرع Windows (`msvcrt`) مكتوب لكنه **لم يُختبر** على Windows بعد [ASSUMED → Phase 9].
+  5. **نسخة واحدة فقط:** ملف قفل في مجلد البيانات يحتوي المنفذ وسراً محلياً؛ التشغيل الثاني يطلب OTP جديداً من النسخة العاملة ويفتح المتصفح عليها بدلاً من تشغيل خادم ثانٍ. **نُفذ في Phase 2 (Linux فقط):** قفل نظام تشغيل حصري على `data/run/instance.lock` (`fcntl.flock` / `msvcrt.locking`) يتحرر تلقائياً بموت العملية، و `data/run/instance.json` (صلاحيات 0600 على POSIX) يحتوي `{pid, port, secret}`؛ التشغيل الثاني يستدعي `POST /api/v1/auth/launcher-otp` مع `X-DataGuard-Launcher: <secret>`. فرع Windows (`msvcrt`) مكتوب لكنه **لم يُختبر** على Windows بعد [ASSUMED → يُتحقق بتشغيل `.github/workflows/package.yml` / `scripts/windows/smoke_package.ps1` على Windows — Phase 9].
 - **مجلد البيانات:** `%LOCALAPPDATA%\DataGuardExcel\data` افتراضياً (قابل للتغيير بـ `DG_DATA_DIR`)، لا داخل مجلد البرنامج، حتى يعمل التطبيق من أي مكان (حتى من مجلد للقراءة فقط) ويمكن استبدال المجلد عند التحديث دون فقد البيانات.
 - **الملفات:** الاستيراد **بالرفع عبر المتصفح فقط** (يُنسخ الملف إلى الخزنة). التصدير: تنزيل عبر المتصفح، أو كتابة في مجلد تصدير يضبطه المستخدم في الإعدادات (يتحقق منه Path Guard).
 - **الأمن (تعديل ADR-017):** Origin المسموح = نفس الأصل فقط؛ المصادقة = OTP ← Cookie `HttpOnly; SameSite=Strict` + Header CSRF. لا CORS.
 **العواقب:** حجم أصغر وتعقيد أقل (لا Rust/Job Object/WebView2). المقابل: الواجهة في تبويب متصفح عادي (لا نافذة مستقلة)، والمستخدم لا يرى مسار الملف الأصلي على جهازه (المتصفح لا يكشفه) — يُعرض اسم الملف وبصمته بدلاً منه.
+
+### تفاصيل التنفيذ (Phase 9)
+
+- **المواصفة:** `packaging/DataGuardExcel.spec` (onedir، `console=True`، بلا UPX، `contents_directory="_internal"`). الناتج: `DataGuardExcel\DataGuardExcel.exe` + `_internal\` (بيئة Python + الخادم + `web\`) + `README.txt` + `THIRD_PARTY_LICENSES.md`. ملفات ترحيل Alembic تُشحن كمصادر `.py` لأن Alembic يسرد `versions/*.py` وقت التشغيل.
+- **البناء:** `scripts/windows/build_package.ps1` (Windows PowerShell 5.1 و 7): `npm ci && npm run build` ← فحص عدم وجود مراجع خارجية ← بيئة بناء من `backend/requirements-build.lock` (التشغيل + PyInstaller 6.22.3، بتجزئات، مقيدة بـ `requirements.lock`) ← PyInstaller ← فحص Defender (`MpCmdRun -Scan -ScanType 3 -DisableRemediation`) ← zip + SHA-256 ← `build-info.json`. توقيع Authenticode اختياري (`-CertThumbprint`). `scripts/build_package.sh` يبني المواصفة نفسها على Linux للتحقق فقط.
+- **الإغلاق على Windows:** معالج `SetConsoleCtrlHandler` يحوّل إغلاق النافذة / تسجيل الخروج / إيقاف الجهاز / Ctrl+Break إلى إيقاف منظم وينتظر (≤ 4 ث) انتهاء الخادم قبل أن ينهي Windows العملية؛ `timeout_graceful_shutdown=3`. `LauncherServer` يمنع Uvicorn من إعادة رفع SIGTERM/SIGBREAK بعد الإيقاف (كان يقتل العملية قبل حذف `instance.json`).
+- **الطرفية:** المخرجات المعاد توجيهها تُفتح UTF-8 (`ensure_utf8_streams`) حتى لا تُسقط الرسائل العربية المشغّل؛ عنوان النافذة «DataGuard Excel»؛ عند فشل الإقلاع في النسخة المجمعة تبقى النافذة مفتوحة («اضغط Enter»).
+- **الأيقونة:** `packaging/assets/DataGuardExcel.ico` (16–256 px) يولدها `make_icon.py` بالمكتبة القياسية فقط؛ مورد الإصدار (VERSIONINFO) يُولَّد من `APP_VERSION`.
+- **الاختبار:** `scripts/package_smoke.py` (فحوص المرحلة كلها) يشغّله `scripts/windows/smoke_package.ps1` بعد حجب اتصالات exe الصادرة في جدار الحماية؛ على Linux داخل `unshare -rn`. `scripts/e2e/run.sh` يقبل `DG_BIN` لتشغيل اختبارات المتصفح على النسخة المجمعة.
+- **غير مشحون:** pandas (مُعلن في الاعتماديات لكن لا يستورده التطبيق، فلا يضمه PyInstaller)، setuptools، pytest، xlsxwriter.
 
 ## ADR-036 — لا عمليات هيكلية في V1 (يلغي ADR-008)
 

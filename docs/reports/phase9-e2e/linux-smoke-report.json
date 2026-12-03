@@ -1,0 +1,184 @@
+{
+  "platform": "linux",
+  "package": {
+    "bytes": 152028845,
+    "mb": 145.0,
+    "files": 219,
+    "zipMb": 60.6
+  },
+  "startup": {
+    "coldToLinkS": 1.57,
+    "healthAfterLinkS": 0.01,
+    "warmToLinkS": 1.74
+  },
+  "systemInfo": {
+    "appVersion": "0.1.0",
+    "platform": "Linux 6.1.189+ (x86_64)",
+    "dataDir": "/home/user/.cache/pkgsmoke/بيانات محلية/DataGuardExcel/data"
+  },
+  "checks": [
+    {
+      "check": "package placed under a path with Arabic + spaces",
+      "ok": true,
+      "detail": "/home/user/.cache/pkgsmoke/مجلد اختبار DataGuard/DataGuardExcel/DataGuardExcel"
+    },
+    {
+      "check": "program folder set read-only for the run",
+      "ok": true,
+      "detail": "POSIX"
+    },
+    {
+      "check": "first launch prints the sign-in link",
+      "ok": true,
+      "detail": "1.6s"
+    },
+    {
+      "check": "healthy",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "bound to 127.0.0.1",
+      "ok": true,
+      "detail": "http://127.0.0.1:37363/auth/bootstrap"
+    },
+    {
+      "check": "first launch: one-time link signs in and serves the app",
+      "ok": true,
+      "detail": 200
+    },
+    {
+      "check": "first launch: CSRF cookie issued",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "create workspace",
+      "ok": true,
+      "detail": 201
+    },
+    {
+      "check": "import (Arabic file name)",
+      "ok": true,
+      "detail": "succeeded"
+    },
+    {
+      "check": "Arabic file name kept",
+      "ok": true,
+      "detail": "نموذج تسجيل وحصر البيانات (اختبار).xlsx"
+    },
+    {
+      "check": "edit a cell",
+      "ok": true,
+      "detail": 200
+    },
+    {
+      "check": "save a verified version",
+      "ok": true,
+      "detail": "succeeded"
+    },
+    {
+      "check": "export completes with verification",
+      "ok": true,
+      "detail": "completed"
+    },
+    {
+      "check": "exported file contains the edit",
+      "ok": true,
+      "detail": "200 6632 bytes"
+    },
+    {
+      "check": "data folder = LOCALAPPDATA\\DataGuardExcel\\data",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "nothing written into the program folder",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "check": "server reports the LOCALAPPDATA data folder",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "only loopback sockets",
+      "ok": true,
+      "detail": [
+        "LISTEN 127.0.0.1:37363"
+      ]
+    },
+    {
+      "check": "second launch exits (0) instead of starting a server",
+      "ok": true,
+      "detail": "code=0 1.7s"
+    },
+    {
+      "check": "second launch points at the running instance",
+      "ok": true,
+      "detail": "http://127.0.0.1:37363/auth/bootstrap"
+    },
+    {
+      "check": "second launch output says already running",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "second launch link: one-time link signs in and serves the app",
+      "ok": true,
+      "detail": 200
+    },
+    {
+      "check": "second launch link: CSRF cookie issued",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "first instance still serving",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "closing stops the server",
+      "ok": true,
+      "detail": "code=0 0.7s"
+    },
+    {
+      "check": "port closed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "instance.json removed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "restart prints the sign-in link",
+      "ok": true,
+      "detail": "1.7s"
+    },
+    {
+      "check": "restart: one-time link signs in and serves the app",
+      "ok": true,
+      "detail": 200
+    },
+    {
+      "check": "restart: CSRF cookie issued",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "workspace kept after restart",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "in-app stop ends the server",
+      "ok": true,
+      "detail": "202 code=0"
+    }
+  ],
+  "failed": []
+}

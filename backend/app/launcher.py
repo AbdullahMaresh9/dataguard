@@ -7,7 +7,12 @@
 3. Generate the per-run secrets and a one-time bootstrap code (OTP).
 4. Start Uvicorn in this process, wait for ``/api/v1/system/health``, then open the default browser
    on ``http://127.0.0.1:<port>/auth/bootstrap?otp=…``.
-5. Stop on Ctrl+C / console close / ``POST /api/v1/system/shutdown``; remove ``instance.json``.
+5. Stop on Ctrl+C / Ctrl+Break / console close / ``POST /api/v1/system/shutdown``; remove
+   ``instance.json``. On Windows a console control handler turns "close window" into a graceful
+   shutdown (Windows ends the process a few seconds after the handler returns).
+
+Packaged (Phase 9): ``packaging/entry.py`` calls :func:`main`; a startup failure keeps the console
+window open (``Press Enter``) so the message can be read.
 """
 
 from __future__ import annotations
@@ -16,13 +21,14 @@ import argparse
 import contextlib
 import json
 import os
+import signal
 import socket
 import sys
 import threading
 import time
 import urllib.request
 import webbrowser
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import IO, Any
@@ -30,7 +36,7 @@ from typing import IO, Any
 import structlog
 import uvicorn
 
-from app.core.config import LOOPBACK_HOST, Settings, get_settings
+from app.core.config import LOOPBACK_HOST, Settings, get_settings, is_frozen
 from app.core.logging import configure_logging
 from app.main import create_app
 from app.security.tokens import LAUNCHER_HEADER, SessionAuthority
@@ -40,6 +46,15 @@ log = structlog.get_logger("dataguard.launcher")
 LOCK_FILE = "instance.lock"
 INFO_FILE = "instance.json"
 HEALTH_PATH = "/api/v1/system/health"
+CONSOLE_TITLE = "DataGuard Excel"
+
+# Windows console control events (wincon.h).
+CTRL_C_EVENT = 0
+CTRL_BREAK_EVENT = 1
+CTRL_CLOSE_EVENT = 2
+CTRL_LOGOFF_EVENT = 5
+CTRL_SHUTDOWN_EVENT = 6
+_PROCESS_ENDING_EVENTS = frozenset({CTRL_CLOSE_EVENT, CTRL_LOGOFF_EVENT, CTRL_SHUTDOWN_EVENT})
 
 
 # --------------------------------------------------------------------------- single instance
@@ -188,6 +203,82 @@ def _announce(url: str, *, opened: bool) -> None:
     print("\n".join(lines), flush=True)
 
 
+# --------------------------------------------------------------------------- console (Windows)
+def ensure_utf8_streams() -> None:
+    """Arabic messages must never crash the launcher: a redirected stdout on Windows uses the ANSI
+    code page (cp1252/cp1256), which cannot encode every character. Re-open such streams as UTF-8
+    with replacement. Interactive consoles already use WriteConsoleW (PEP 528)."""
+    for name in ("stdout", "stderr"):
+        stream = getattr(sys, name)
+        if stream is None or not hasattr(stream, "reconfigure"):
+            continue
+        if (getattr(stream, "encoding", "") or "").lower().replace("-", "") != "utf8":
+            with contextlib.suppress(OSError, ValueError):
+                stream.reconfigure(encoding="utf-8", errors="replace")
+
+
+def console_event_handler(
+    request_shutdown: Callable[[], None], stopped: threading.Event, grace_s: float = 4.0
+) -> Callable[[int], bool]:
+    """Handler for ``SetConsoleCtrlHandler``. Ctrl+C is left to Python (SIGINT → Uvicorn). Ctrl+Break
+    and window close / logoff / shutdown request a graceful stop; for the process-ending events the
+    handler waits (bounded) for the server to stop, because Windows terminates the process as soon
+    as the handler returns."""
+
+    def handle(event: int) -> bool:
+        if event == CTRL_C_EVENT:
+            return False
+        request_shutdown()
+        if event in _PROCESS_ENDING_EVENTS:
+            stopped.wait(grace_s)
+        return True
+
+    return handle
+
+
+def install_console_handler(handler: Callable[[int], bool]) -> object | None:  # pragma: no cover - Windows
+    """Register ``handler`` with the Windows console. Returns the ctypes callback (keep a reference
+    for the process lifetime) or ``None`` on other platforms / without a console."""
+    if sys.platform == "win32":
+        import ctypes
+        from ctypes import wintypes
+
+        prototype = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.DWORD)
+        callback = prototype(lambda event: bool(handler(int(event))))
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        if not kernel32.SetConsoleCtrlHandler(callback, True):
+            return None
+        with contextlib.suppress(OSError, AttributeError):
+            kernel32.SetConsoleTitleW(CONSOLE_TITLE)
+        return callback
+    return None
+
+
+# --------------------------------------------------------------------------- server
+class LauncherServer(uvicorn.Server):
+    """Uvicorn server whose signal handling ends in a normal return.
+
+    Uvicorn re-raises SIGTERM / SIGBREAK after its graceful shutdown, which kills the process before
+    the launcher removes ``instance.json`` and releases the lock. Here a signal still stops the
+    server gracefully, and the launcher then cleans up and exits with code 0.
+    """
+
+    @contextlib.contextmanager
+    def capture_signals(self) -> Generator[None]:
+        if threading.current_thread() is not threading.main_thread():
+            yield
+            return
+        handled = [signal.SIGINT, signal.SIGTERM]
+        if sys.platform == "win32":
+            handled.append(signal.SIGBREAK)
+        original = {sig: signal.signal(sig, self.handle_exit) for sig in handled}
+        try:
+            yield
+        finally:
+            for sig, handler in original.items():
+                signal.signal(sig, handler)
+
+
 # --------------------------------------------------------------------------- main
 @contextlib.contextmanager
 def _instance(settings: Settings) -> Iterator[InstanceLock | None]:
@@ -204,6 +295,14 @@ def _instance(settings: Settings) -> Iterator[InstanceLock | None]:
 
 def run(settings: Settings, *, open_browser: bool, fixed_port: bool) -> int:
     configure_logging(settings.log_dir, settings.log_level, console=False)
+    stopped = threading.Event()
+    try:
+        return _run_locked(settings, open_browser=open_browser, fixed_port=fixed_port, stopped=stopped)
+    finally:
+        stopped.set()
+
+
+def _run_locked(settings: Settings, *, open_browser: bool, fixed_port: bool, stopped: threading.Event) -> int:
     with _instance(settings) as lock:
         if lock is None:
             return _hand_over_to_running(settings, open_browser=open_browser)
@@ -237,9 +336,13 @@ def run(settings: Settings, *, open_browser: bool, fixed_port: bool) -> int:
             server_header=False,
             proxy_headers=False,
             lifespan="on",
+            # Closing the console must not wait for idle browser connections (Windows kills the
+            # process ~5 s after the close event).
+            timeout_graceful_shutdown=3,
         )
-        server = uvicorn.Server(config)
+        server = LauncherServer(config)
         server_ref["server"] = server
+        console_callback = install_console_handler(console_event_handler(request_shutdown, stopped))
         base = settings.dev_origin or f"http://{LOOPBACK_HOST}:{port}"
 
         def after_ready() -> None:
@@ -258,6 +361,7 @@ def run(settings: Settings, *, open_browser: bool, fixed_port: bool) -> int:
         finally:
             sock.close()
             log.info("launcher.stopped")
+            del console_callback
     return 0
 
 
@@ -279,7 +383,33 @@ def _hand_over_to_running(settings: Settings, *, open_browser: bool) -> int:
     return 0
 
 
+def _pause_before_exit(code: int) -> None:
+    """Packaged on Windows the console closes with the process; keep it open after a failure so the
+    user can read why (only when a person is at the console)."""
+    if sys.platform == "win32" and code != 0 and is_frozen():
+        stdin = sys.stdin
+        if stdin is not None and stdin.isatty():
+            with contextlib.suppress(EOFError, OSError, KeyboardInterrupt):
+                input("اضغط Enter للإغلاق / Press Enter to close… ")
+
+
 def main(argv: list[str] | None = None) -> int:
+    ensure_utf8_streams()
+    try:
+        code = _main(argv)
+    except Exception as exc:
+        log.exception("launcher.failed")
+        print(
+            f"تعذر تشغيل DataGuard Excel / DataGuard Excel could not start: {type(exc).__name__}: {exc}",
+            file=sys.stderr,
+            flush=True,
+        )
+        code = 1
+    _pause_before_exit(code)
+    return code
+
+
+def _main(argv: list[str] | None) -> int:
     parser = argparse.ArgumentParser(prog="DataGuardExcel", description="DataGuard Excel (local, offline)")
     parser.add_argument(
         "--no-browser", action="store_true", help="print the sign-in link instead of opening it"

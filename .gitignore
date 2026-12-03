@@ -33,3 +33,7 @@ Thumbs.db
 
 # Generated test fixtures (scripts/gen_fixtures.py)
 fixtures-out/
+
+# Packaging output (scripts/build_package.sh, scripts/windows/build_package.ps1)
+release/
+backend/.venv-build/

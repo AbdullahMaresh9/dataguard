@@ -44,6 +44,12 @@ dev = [
     "pip-licenses==5.5.5",
     "xlsxwriter==3.3.5",     # test fixture generation only — not a runtime dependency (ADR-038)
 ]
+# Windows packaging only (Phase 9, ADR-035). Build tool, never imported by the app: the bundle
+# contains only the PyInstaller bootloader (GPL with the bootloader exception).
+build = [
+    "pyinstaller==6.22.3",
+    "pyinstaller-hooks-contrib==2026.10",
+]
 
 [build-system]
 requires = ["setuptools>=75"]
