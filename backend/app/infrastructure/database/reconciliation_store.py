@@ -159,7 +159,7 @@ class SqliteReconciliationRepository:
             ):
                 for uid, row in s.execute(
                     select(RecordRow.uid, RecordRow.origin_row)
-                    .where(RecordRow.worksheet_id == sheet, RecordRow.origin_row >= first)
+                    .where(RecordRow.worksheet_id == sheet, RecordRow.origin_row >= max(first, 1))
                     .order_by(RecordRow.origin_row)
                 ).yield_per(_BATCH):
                     if uid in matched:

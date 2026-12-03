@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, Query, Response, status
 from app.api.deps import ContainerDep
 from app.api.routes.files import FilesDep
 from app.api.schemas.matching import (
+    ApplyTemplateRequest,
     ColumnSuggestionDto,
     ColumnSuggestionListDto,
     GroupCountsDto,
@@ -27,7 +28,10 @@ from app.api.schemas.matching import (
     MatchingRunDto,
     MatchingRunListDto,
     MatchingRunRequest,
+    MatchingTemplateDto,
+    MatchingTemplateListDto,
     SuggestRequest,
+    TemplateMatchDto,
 )
 from app.api.schemas.quality import DeletedDto, RunAccepted
 from app.application.use_cases.matching import MatchingService
@@ -125,6 +129,47 @@ def suggest_columns(
     svc.open_workspace(workspace_id)
     items = m.suggest_columns(workspace_id, body.source_worksheet_id, body.target_worksheet_id)
     return ColumnSuggestionListDto(items=[ColumnSuggestionDto.of(s) for s in items])
+
+
+# ================================================================== rule templates (Phase 8.1)
+@router.get(
+    "/workspaces/{workspace_id}/matching/templates",
+    response_model=MatchingTemplateListDto,
+    operation_id="listMatchingTemplates",
+    tags=["matching"],
+)
+def list_templates(workspace_id: str, m: MatchingDep, svc: FilesDep) -> MatchingTemplateListDto:
+    svc.open_workspace(workspace_id)
+    return MatchingTemplateListDto(items=[MatchingTemplateDto.of(t) for t in m.list_templates(workspace_id)])
+
+
+@router.delete(
+    "/workspaces/{workspace_id}/matching/templates/{template_id}",
+    response_model=DeletedDto,
+    operation_id="deleteMatchingTemplate",
+    tags=["matching"],
+)
+def delete_template(workspace_id: str, template_id: str, m: MatchingDep, svc: FilesDep) -> DeletedDto:
+    svc.open_workspace(workspace_id, write=True)
+    deleted = m.delete_template(workspace_id, template_id)
+    return DeletedDto(deleted=deleted, archived=False)
+
+
+@router.post(
+    "/workspaces/{workspace_id}/matching/templates/apply",
+    response_model=TemplateMatchDto | None,
+    operation_id="applyMatchingTemplate",
+    tags=["matching"],
+)
+def apply_template(
+    workspace_id: str, body: ApplyTemplateRequest, m: MatchingDep, svc: FilesDep
+) -> TemplateMatchDto | None:
+    """The saved comparison fields that fit the chosen sheets (by header name), or null."""
+    svc.open_workspace(workspace_id)
+    match = m.apply_template(
+        workspace_id, body.source_worksheet_id, body.target_worksheet_id, body.template_id
+    )
+    return TemplateMatchDto.of(match) if match else None
 
 
 # ================================================================== runs

@@ -16,8 +16,10 @@ from app.domain.entities.matching import (
     MatchGroup,
     MatchingProfile,
     MatchingRun,
+    MatchingTemplate,
     NewGroup,
     ProfileInput,
+    TemplateField,
 )
 from app.domain.entities.quality import RunStatus
 from app.domain.interfaces.ports import Page, PageRequest
@@ -132,3 +134,24 @@ class MatchingRepository(Protocol):
     def set_candidate_status(
         self, workspace_id: str, candidate_id: str, status: CandidateStatus, reason: str | None
     ) -> Candidate: ...
+
+    # Phase 8.1: freshness of results and reusable rule templates
+    def changed_records(self, workspace_id: str, run_id: str, uids: Sequence[str]) -> set[str]:
+        """Records among ``uids`` edited, moved or deleted since the run (its own decisions excluded)."""
+        ...
+
+    def list_templates(self, workspace_id: str) -> list[MatchingTemplate]: ...
+
+    def save_template(
+        self,
+        workspace_id: str,
+        name: str,
+        purpose: str,
+        fields: Sequence[TemplateField],
+        settings: dict[str, Any],
+        source_profile_id: str | None,
+    ) -> MatchingTemplate: ...
+
+    def delete_template(self, workspace_id: str, template_id: str) -> bool: ...
+
+    def touch_template(self, workspace_id: str, template_id: str) -> None: ...

@@ -18,6 +18,7 @@ from app.application.use_cases.operations import OperationService
 from app.application.use_cases.quality_common import FieldService
 from app.application.use_cases.reconciliation import ReconciliationService
 from app.application.use_cases.save import FAULT_POINTS, SaveService
+from app.application.use_cases.structure import StructureService
 from app.application.use_cases.validation import ValidationService
 from app.application.use_cases.workspaces import WorkspaceService
 from app.core.config import Settings
@@ -31,8 +32,9 @@ from app.infrastructure.database.matching_store import SqliteMatchingRepository
 from app.infrastructure.database.quality_store import SqliteQualityRepository
 from app.infrastructure.database.reconciliation_store import SqliteReconciliationRepository
 from app.infrastructure.database.settings_store import SqliteAppSettings
+from app.infrastructure.database.structure_store import SqliteStructureRepository
 from app.infrastructure.database.workspace_store import SqliteWorkspaceRepository
-from app.infrastructure.excel.engine import ExcelEngine
+from app.infrastructure.excel.engine import ExcelEngine, ExcelStructureWriter
 from app.infrastructure.excel.export_writer import ExcelExportWriter
 from app.infrastructure.filesystem.export_files import LocalExportFiles
 from app.infrastructure.filesystem.workspace_files import LocalWorkspaceFiles
@@ -59,6 +61,7 @@ class Container:
     matching: MatchingService
     reconciliation: ReconciliationService
     exports: ExportService
+    structure: StructureService
     _repo: SqliteWorkspaceRepository
     _jobs: ThreadJobRunner
     shutdown_requested: bool = field(default=False)
@@ -159,6 +162,16 @@ def build_container(
             data_dir=settings.data_dir,
             default_folder=settings.export_dir,
             fault_hook=hook,
+        ),
+        structure=StructureService(
+            workspaces=repo,
+            repo=file_repo,
+            structures=SqliteStructureRepository(repo.workspace_db),
+            files=ws_files,
+            engine=engine,
+            writer=ExcelStructureWriter(),
+            jobs=jobs,
+            new_id=new_id,
         ),
         _repo=repo,
         _jobs=jobs,

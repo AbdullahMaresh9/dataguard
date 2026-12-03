@@ -83,6 +83,12 @@ class MatchingRun:
     started_at: str
     finished_at: str | None
     field_map: tuple[tuple[int, int], ...] = ()  # (source col, target col) of the profile fields
+    # Phase 8.1: cells edited / rows or columns deleted in its sheets after the run finished.
+    stale_reasons: tuple[str, ...] = ()
+
+    @property
+    def stale(self) -> bool:
+        return bool(self.stale_reasons)
 
 
 @dataclass(frozen=True, slots=True)
@@ -184,3 +190,25 @@ class GroupDetail:
     records: tuple[RecordValues, ...]
     # Compared columns (left = the run's source sheet), so the merge view and the server agree.
     fields: tuple[FieldPair, ...] = ()
+    changed_records: tuple[str, ...] = ()  # records changed after the run: decisions blocked
+
+
+@dataclass(frozen=True, slots=True)
+class TemplateField:
+    """A comparison field kept by header name (Phase 8.1 rule templates)."""
+
+    source_header: str
+    target_header: str
+    settings: dict[str, Any]  # field_dict() without the column numbers
+
+
+@dataclass(frozen=True, slots=True)
+class MatchingTemplate:
+    id: str
+    name: str
+    purpose: str
+    fields: tuple[TemplateField, ...]
+    settings: dict[str, Any]  # thresholds, blocking (keys by header), missingPolicy
+    source_profile_id: str | None
+    use_count: int
+    updated_at: str

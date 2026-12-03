@@ -116,6 +116,45 @@
         "title": "ApplySuggestionRequest",
         "type": "object"
       },
+      "ApplyTemplateRequest": {
+        "properties": {
+          "sourceWorksheetId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Sourceworksheetid",
+            "type": "string"
+          },
+          "targetWorksheetId": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Targetworksheetid"
+          },
+          "templateId": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Templateid"
+          }
+        },
+        "required": [
+          "sourceWorksheetId"
+        ],
+        "title": "ApplyTemplateRequest",
+        "type": "object"
+      },
       "ApproveRequest": {
         "properties": {
           "confirmationToken": {
@@ -2123,6 +2162,13 @@
             "title": "Candidates",
             "type": "array"
           },
+          "changedRecords": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Changedrecords",
+            "type": "array"
+          },
           "fields": {
             "items": {
               "$ref": "#/components/schemas/GroupFieldDto"
@@ -3647,6 +3693,22 @@
             "title": "Sourceworksheetid",
             "type": "string"
           },
+          "stale": {
+            "default": false,
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "staleReasons": {
+            "items": {
+              "enum": [
+                "edited",
+                "structure"
+              ],
+              "type": "string"
+            },
+            "title": "Stalereasons",
+            "type": "array"
+          },
           "startedAt": {
             "title": "Startedat",
             "type": "string"
@@ -3724,6 +3786,63 @@
           "profileId"
         ],
         "title": "MatchingRunRequest",
+        "type": "object"
+      },
+      "MatchingTemplateDto": {
+        "properties": {
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/TemplateFieldDto"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "purpose": {
+            "title": "Purpose",
+            "type": "string"
+          },
+          "updatedAt": {
+            "title": "Updatedat",
+            "type": "string"
+          },
+          "useCount": {
+            "title": "Usecount",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "purpose",
+          "fields",
+          "useCount",
+          "updatedAt"
+        ],
+        "title": "MatchingTemplateDto",
+        "type": "object"
+      },
+      "MatchingTemplateListDto": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MatchingTemplateDto"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "MatchingTemplateListDto",
         "type": "object"
       },
       "MergeFieldSourceDto": {
@@ -5081,6 +5200,61 @@
         "title": "RemoveFileRequest",
         "type": "object"
       },
+      "RemovedDto": {
+        "properties": {
+          "headers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Headers",
+            "type": "array"
+          },
+          "nonEmptyCells": {
+            "title": "Nonemptycells",
+            "type": "integer"
+          },
+          "records": {
+            "title": "Records",
+            "type": "integer"
+          },
+          "samples": {
+            "items": {
+              "$ref": "#/components/schemas/RemovedSampleDto"
+            },
+            "title": "Samples",
+            "type": "array"
+          }
+        },
+        "required": [
+          "nonEmptyCells",
+          "records",
+          "headers",
+          "samples"
+        ],
+        "title": "RemovedDto",
+        "type": "object"
+      },
+      "RemovedSampleDto": {
+        "properties": {
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "values": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "index",
+          "values"
+        ],
+        "title": "RemovedSampleDto",
+        "type": "object"
+      },
       "RestorePreviewDto": {
         "properties": {
           "editedCells": {
@@ -5909,6 +6083,246 @@
         "title": "SqliteInfo",
         "type": "object"
       },
+      "StructureApplyDto": {
+        "properties": {
+          "axis": {
+            "enum": [
+              "row",
+              "col"
+            ],
+            "title": "Axis",
+            "type": "string"
+          },
+          "confirm": {
+            "default": false,
+            "title": "Confirm",
+            "type": "boolean"
+          },
+          "indexes": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 5000,
+            "minItems": 1,
+            "title": "Indexes",
+            "type": "array"
+          },
+          "worksheetId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Worksheetid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "worksheetId",
+          "axis",
+          "indexes"
+        ],
+        "title": "StructureApplyDto",
+        "type": "object"
+      },
+      "StructureEditDto": {
+        "properties": {
+          "axis": {
+            "enum": [
+              "row",
+              "col"
+            ],
+            "title": "Axis",
+            "type": "string"
+          },
+          "createdAt": {
+            "title": "Createdat",
+            "type": "string"
+          },
+          "fileId": {
+            "title": "Fileid",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "indexes": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Indexes",
+            "type": "array"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "undoable": {
+            "title": "Undoable",
+            "type": "boolean"
+          },
+          "worksheetId": {
+            "title": "Worksheetid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "fileId",
+          "worksheetId",
+          "axis",
+          "indexes",
+          "status",
+          "createdAt",
+          "undoable"
+        ],
+        "title": "StructureEditDto",
+        "type": "object"
+      },
+      "StructureFindingDto": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "messageKey": {
+            "title": "Messagekey",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": true,
+            "title": "Params",
+            "type": "object"
+          }
+        },
+        "required": [
+          "code",
+          "messageKey",
+          "params"
+        ],
+        "title": "StructureFindingDto",
+        "type": "object"
+      },
+      "StructurePreviewDto": {
+        "properties": {
+          "adjustments": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Adjustments",
+            "type": "object"
+          },
+          "axis": {
+            "enum": [
+              "row",
+              "col"
+            ],
+            "title": "Axis",
+            "type": "string"
+          },
+          "blockers": {
+            "items": {
+              "$ref": "#/components/schemas/StructureFindingDto"
+            },
+            "title": "Blockers",
+            "type": "array"
+          },
+          "canApply": {
+            "title": "Canapply",
+            "type": "boolean"
+          },
+          "fileId": {
+            "title": "Fileid",
+            "type": "string"
+          },
+          "indexes": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Indexes",
+            "type": "array"
+          },
+          "removed": {
+            "$ref": "#/components/schemas/RemovedDto"
+          },
+          "sheet": {
+            "title": "Sheet",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/StructureFindingDto"
+            },
+            "title": "Warnings",
+            "type": "array"
+          },
+          "worksheetId": {
+            "title": "Worksheetid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fileId",
+          "worksheetId",
+          "sheet",
+          "axis",
+          "indexes",
+          "blockers",
+          "warnings",
+          "adjustments",
+          "removed",
+          "canApply"
+        ],
+        "title": "StructurePreviewDto",
+        "type": "object"
+      },
+      "StructureRequestDto": {
+        "properties": {
+          "axis": {
+            "enum": [
+              "row",
+              "col"
+            ],
+            "title": "Axis",
+            "type": "string"
+          },
+          "indexes": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 5000,
+            "minItems": 1,
+            "title": "Indexes",
+            "type": "array"
+          },
+          "worksheetId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Worksheetid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "worksheetId",
+          "axis",
+          "indexes"
+        ],
+        "title": "StructureRequestDto",
+        "type": "object"
+      },
+      "StructureUndoDto": {
+        "properties": {
+          "editId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Editid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "editId"
+        ],
+        "title": "StructureUndoDto",
+        "type": "object"
+      },
       "SuggestRequest": {
         "properties": {
           "sourceWorksheetId": {
@@ -6024,6 +6438,74 @@
           }
         },
         "title": "TargetDto",
+        "type": "object"
+      },
+      "TemplateFieldDto": {
+        "properties": {
+          "sourceHeader": {
+            "title": "Sourceheader",
+            "type": "string"
+          },
+          "targetHeader": {
+            "title": "Targetheader",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sourceHeader",
+          "targetHeader"
+        ],
+        "title": "TemplateFieldDto",
+        "type": "object"
+      },
+      "TemplateMatchDto": {
+        "properties": {
+          "blocking": {
+            "$ref": "#/components/schemas/BlockingDto"
+          },
+          "coverage": {
+            "title": "Coverage",
+            "type": "number"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "missingValuePolicy": {
+            "enum": [
+              "skip",
+              "penalize"
+            ],
+            "title": "Missingvaluepolicy",
+            "type": "string"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/MatchFieldDto"
+            },
+            "title": "Rules",
+            "type": "array"
+          },
+          "template": {
+            "$ref": "#/components/schemas/MatchingTemplateDto"
+          },
+          "thresholds": {
+            "$ref": "#/components/schemas/ThresholdsDto"
+          }
+        },
+        "required": [
+          "template",
+          "rules",
+          "missing",
+          "coverage",
+          "thresholds",
+          "blocking",
+          "missingValuePolicy"
+        ],
+        "title": "TemplateMatchDto",
         "type": "object"
       },
       "TextValue": {
@@ -8268,6 +8750,256 @@
         "tags": [
           "files",
           "save"
+        ]
+      }
+    },
+    "/api/v1/files/{file_id}/structure/delete": {
+      "post": {
+        "operationId": "applyStructureDelete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StructureApplyDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaveAccepted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Confirmation required, blocked (PRESERVATION_RISK_BLOCKED) or save running"
+          },
+          "412": {
+            "description": "If-Match does not match"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "428": {
+            "description": "If-Match missing"
+          }
+        },
+        "summary": "Apply Delete",
+        "tags": [
+          "structure"
+        ]
+      }
+    },
+    "/api/v1/files/{file_id}/structure/last": {
+      "get": {
+        "operationId": "getLastStructureEdit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/StructureEditDto"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Getlaststructureedit"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Last Edit",
+        "tags": [
+          "structure"
+        ]
+      }
+    },
+    "/api/v1/files/{file_id}/structure/preview": {
+      "post": {
+        "operationId": "previewStructureDelete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StructureRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StructurePreviewDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview Delete",
+        "tags": [
+          "structure"
+        ]
+      }
+    },
+    "/api/v1/files/{file_id}/structure/undo": {
+      "post": {
+        "operationId": "undoStructureDelete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StructureUndoDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaveAccepted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Not the latest change (UNDO_NOT_POSSIBLE) or save running"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Undo Delete",
+        "tags": [
+          "structure"
         ]
       }
     },
@@ -12040,6 +12772,160 @@
           }
         },
         "summary": "Start Run",
+        "tags": [
+          "matching"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/matching/templates": {
+      "get": {
+        "operationId": "listMatchingTemplates",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchingTemplateListDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Templates",
+        "tags": [
+          "matching"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/matching/templates/apply": {
+      "post": {
+        "description": "The saved comparison fields that fit the chosen sheets (by header name), or null.",
+        "operationId": "applyMatchingTemplate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyTemplateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/TemplateMatchDto"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Applymatchingtemplate"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Apply Template",
+        "tags": [
+          "matching"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/matching/templates/{template_id}": {
+      "delete": {
+        "operationId": "deleteMatchingTemplate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "template_id",
+            "required": true,
+            "schema": {
+              "title": "Template Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletedDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Template",
         "tags": [
           "matching"
         ]

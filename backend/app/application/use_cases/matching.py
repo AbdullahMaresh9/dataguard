@@ -33,25 +33,30 @@ from app.domain.entities.matching import (
     MatchGroup,
     MatchingProfile,
     MatchingRun,
+    MatchingTemplate,
     NewCandidate,
     NewGroup,
     ProfileInput,
+    TemplateField,
 )
 from app.domain.entities.quality import RunStatus
 from app.domain.errors import (
     BlockingRequiredError,
     JobCancelledError,
     NotFoundError,
+    RecordsChangedError,
     ValidationFailedError,
 )
 from app.domain.interfaces.files import FileRepository
 from app.domain.interfaces.matching import MatchEngine, MatchingRepository, MatchSpec, ScoredPair
 from app.domain.interfaces.ports import JobContext, JobRunner, Page, PageRequest
 from app.domain.interfaces.quality import QualityRepository
+from app.domain.rules.header_match import header_group, normalise_header, same_header
 from app.domain.rules.matching import (
     CLASS_RANK,
     COHESION_MAX_RECORDS,
     FLAG_AMBIGUOUS,
+    Blocking,
     BlockingKey,
     Comparator,
     ConflictPolicy,
@@ -83,7 +88,88 @@ FULL_COMPARE_LIMIT = 1_000_000  # all-to-all comparison without blocking up to 1
 MAX_PAIRS = 10_000_000  # candidate pairs scored in one run (after blocking)
 SUGGEST_SAMPLE = 300  # data rows per side read for value-overlap suggestions
 SUGGEST_MIN = 50.0
+SYNONYM_SCORE = 88.0  # two headers of the same synonym group (header_match.SYNONYMS)
+SELF_KINDS = frozenset({"name", "identifier", "phone", "email", "date"})
+SELF_KIND_SCORE = {"identifier": 95.0, "name": 90.0, "phone": 85.0, "email": 85.0, "date": 70.0}
+SELF_SKIP_GROUPS = frozenset({"record_no", "notes", "status", "amount", "gender"})
 GROUP_BATCH = 2_000
+
+
+TEMPLATE_MIN_COVERAGE = 0.5  # share of a template's fields found by header in the chosen sheets
+
+
+@dataclass(frozen=True, slots=True)
+class TemplateMatch:
+    template: MatchingTemplate
+    fields: tuple[MatchField, ...]
+    missing: tuple[str, ...]  # headers of the template not found in these sheets
+    coverage: float
+    thresholds: Thresholds
+    blocking: Blocking
+    missing_policy: MissingPolicy
+
+
+def _find(header: str, headers: dict[int, str]) -> int | None:
+    if not header:
+        return None
+    key = normalise_header(header)
+    exact = [c for c, h in headers.items() if normalise_header(h) == key]
+    if exact:
+        return min(exact)
+    similar = [c for c, h in headers.items() if same_header(header, h)]
+    return min(similar) if similar else None
+
+
+def field_from_dict(d: dict[str, Any], source_col: int, target_col: int) -> MatchField:
+    return MatchField(
+        source_col=source_col,
+        target_col=target_col,
+        comparator=Comparator(d.get("comparator", Comparator.NORMALIZED_EXACT.value)),
+        weight=float(d.get("weight", 1.0)),
+        role=FieldRole(d.get("role", FieldRole.SECONDARY.value)),
+        required=bool(d.get("required", False)),
+        field_threshold=d.get("fieldThreshold"),
+        normalization=Normalization.from_dict(d.get("normalization")),
+        missing_policy=MissingPolicy(d["missingPolicy"]) if d.get("missingPolicy") else None,
+        conflict_policy=ConflictPolicy(d.get("conflictPolicy", ConflictPolicy.NONE.value)),
+        tolerance=float(d.get("tolerance", 0.0)),
+    )
+
+
+def map_template(t: MatchingTemplate, src: dict[int, str], tgt: dict[int, str]) -> TemplateMatch | None:
+    """Re-point a template at two sheets by header name; None when no compared field is found."""
+    fields: list[MatchField] = []
+    missing: list[str] = []
+    used: set[tuple[int, int]] = set()
+    for tf in t.fields:
+        sc, tc = _find(tf.source_header, src), _find(tf.target_header, tgt)
+        if sc is None or tc is None or (sc, tc) in used:
+            missing.append(tf.source_header or tf.target_header)
+            continue
+        used.add((sc, tc))
+        try:
+            fields.append(field_from_dict(tf.settings, sc, tc))
+        except (ValueError, KeyError, TypeError):
+            missing.append(tf.source_header)
+    if not any(f.compared for f in fields):
+        return None
+    blocking_data = dict(t.settings.get("blocking") or {})
+    keys = []
+    for k in blocking_data.get("keys", []):
+        col = _find(str(k.get("header", "")), src)
+        if col is not None and any(f.source_col == col for f in fields):
+            keys.append({**k, "sourceCol": col})
+    blocking_data["keys"] = keys
+    try:
+        blocking = Blocking.from_dict(blocking_data)
+        thresholds = Thresholds.from_dict(t.settings.get("thresholds"))
+        missing_policy = MissingPolicy(t.settings.get("missingPolicy", MissingPolicy.SKIP.value))
+    except (ValueError, KeyError, TypeError):
+        blocking, thresholds, missing_policy = Blocking(), Thresholds(), MissingPolicy.SKIP
+    total = max(1, len(t.fields))
+    return TemplateMatch(
+        t, tuple(fields), tuple(missing), round(len(fields) / total, 3), thresholds, blocking, missing_policy
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -145,14 +231,99 @@ class MatchingService:
         return self._matching.get_profile(workspace_id, profile_id)
 
     def create_profile(self, workspace_id: str, data: ProfileInput) -> MatchingProfile:
-        return self._matching.create_profile(workspace_id, self._check(workspace_id, data))
+        profile = self._matching.create_profile(workspace_id, self._check(workspace_id, data))
+        self._keep_template(workspace_id, profile)
+        return profile
 
     def update_profile(
         self, workspace_id: str, profile_id: str, data: ProfileInput, expected_version: int | None
     ) -> MatchingProfile:
-        return self._matching.update_profile(
+        profile = self._matching.update_profile(
             workspace_id, profile_id, self._check(workspace_id, data), expected_version
         )
+        self._keep_template(workspace_id, profile)
+        return profile
+
+    # ------------------------------------------------------------------ rule templates (Phase 8.1)
+    def _headers(self, workspace_id: str, worksheet_id: str) -> dict[int, str]:
+        return {
+            c.col_index: (c.header or "").strip() for c in self._files.columns(workspace_id, worksheet_id)
+        }
+
+    def _keep_template(self, workspace_id: str, profile: MatchingProfile) -> None:
+        """Every saved profile also keeps its comparison fields by header name (reusable)."""
+        src = self._headers(workspace_id, profile.source_worksheet_id)
+        tgt = self._headers(workspace_id, profile.target_worksheet_id) if profile.target_worksheet_id else src
+        fields = [
+            TemplateField(
+                src.get(f.source_col, ""),
+                tgt.get(f.target_col, ""),
+                {k: v for k, v in field_dict(f).items() if k not in ("id", "sourceCol", "targetCol")},
+            )
+            for f in profile.fields
+        ]
+        if not any(f.source_header and f.target_header for f in fields):
+            return  # no headers: nothing to recognise on other files
+        blocking = profile.blocking.to_dict()
+        blocking["keys"] = [{**k, "header": src.get(int(k["sourceCol"]), "")} for k in blocking["keys"]]
+        self._matching.save_template(
+            workspace_id,
+            profile.name,
+            profile.purpose,
+            fields,
+            {
+                "thresholds": profile.thresholds.to_dict(),
+                "blocking": blocking,
+                "missingPolicy": profile.missing_policy.value,
+            },
+            profile.id,
+        )
+
+    def list_templates(self, workspace_id: str) -> list[MatchingTemplate]:
+        return self._matching.list_templates(workspace_id)
+
+    def delete_template(self, workspace_id: str, template_id: str) -> bool:
+        return self._matching.delete_template(workspace_id, template_id)
+
+    def apply_template(
+        self,
+        workspace_id: str,
+        source_worksheet_id: str,
+        target_worksheet_id: str | None,
+        template_id: str | None = None,
+    ) -> TemplateMatch | None:
+        """The saved rules that fit these sheets best, re-pointed at their columns by header name."""
+        self._sheet(workspace_id, source_worksheet_id)
+        if target_worksheet_id == source_worksheet_id:
+            target_worksheet_id = None
+        if target_worksheet_id:
+            self._sheet(workspace_id, target_worksheet_id)
+        src = self._headers(workspace_id, source_worksheet_id)
+        tgt = self._headers(workspace_id, target_worksheet_id) if target_worksheet_id else src
+        purpose = "match" if target_worksheet_id else "duplicates"
+        templates = self._matching.list_templates(workspace_id)
+        if template_id is not None:
+            templates = [t for t in templates if t.id == template_id]
+            if not templates:
+                raise NotFoundError("template not found", {"templateId": template_id})
+        else:
+            templates = [
+                t
+                for t in templates
+                if t.purpose == purpose or (purpose == "match" and t.purpose == "reconcile")
+            ]
+        best: TemplateMatch | None = None
+        for t in templates:
+            m = map_template(t, src, tgt)
+            if m is None:
+                continue
+            if template_id is None and m.coverage < TEMPLATE_MIN_COVERAGE:
+                continue
+            if best is None or (m.coverage, len(m.fields)) > (best.coverage, len(best.fields)):
+                best = m
+        if best is not None:
+            self._matching.touch_template(workspace_id, best.template.id)
+        return best
 
     def delete_profile(self, workspace_id: str, profile_id: str) -> bool:
         return self._matching.delete_profile(workspace_id, profile_id)
@@ -188,9 +359,12 @@ class MatchingService:
     def suggest_columns(
         self, workspace_id: str, source_worksheet_id: str, target_worksheet_id: str
     ) -> list[ColumnSuggestion]:
-        """Suggested column pairs with their evidence (FR-06.08). Never saved automatically."""
+        """Suggested column pairs with their evidence (FR-06.08). Never saved automatically.
+
+        Phase 8.1: also for duplicates inside one sheet (the columns that identify a record), and
+        headers are compared through Arabic synonym groups ("رقم الهوية" = "الرقم الوطني")."""
         if source_worksheet_id == target_worksheet_id:
-            raise ValidationFailedError("choose two different worksheets", {"field": "targetWorksheetId"})
+            return self._suggest_self(workspace_id, source_worksheet_id)
         left = self._target(workspace_id, source_worksheet_id)
         right = self._target(workspace_id, target_worksheet_id)
         mappings = self._quality.list_mappings(workspace_id)
@@ -216,7 +390,13 @@ class MatchingService:
                     ha = normalize_text(lc.header, Normalization(punctuation=True))
                     hb = normalize_text(rc.header, Normalization(punctuation=True))
                     sim = 100.0 * self._engine.similarity(Comparator.TOKEN_SET, ha, hb)
-                    if sim >= SUGGEST_MIN:
+                    group = header_group(lc.header)
+                    if sim < SYNONYM_SCORE and group is not None and group == header_group(rc.header):
+                        sim = SYNONYM_SCORE
+                        reasons.append(
+                            {"key": "header_synonym", "params": {"left": lc.header, "right": rc.header}}
+                        )
+                    elif sim >= SUGGEST_MIN:
                         reasons.append({"key": "header_similar", "params": {"score": round(sim)}})
                     score = max(score, sim)
                 a, b = lsample.get(lc.col_index, set()), rsample.get(rc.col_index, set())
@@ -254,6 +434,42 @@ class MatchingService:
                 )
             )
         return sorted(out, key=lambda s: s.source_col)
+
+    def _suggest_self(self, workspace_id: str, worksheet_id: str) -> list[ColumnSuggestion]:
+        """Duplicates inside one sheet: the columns that identify a person/record."""
+        target = self._target(workspace_id, worksheet_id)
+        cols = [c for c in target.columns if c.non_empty]
+        sample = self._sample(workspace_id, target, cols)
+        rows = max(1, min(SUGGEST_SAMPLE, target.sheet.record_count))
+        out: list[ColumnSuggestion] = []
+        for c in cols:
+            values = sample.get(c.col_index, set())
+            kind = field_kind(c.header, values)
+            group = header_group(c.header)
+            if group in SELF_SKIP_GROUPS or kind not in SELF_KINDS or len(values) < 2:
+                continue
+            distinct = 100.0 * len(values) / rows
+            score = min(100.0, SELF_KIND_SCORE[kind] * (0.6 + 0.4 * min(1.0, distinct / 80.0)))
+            if score < SUGGEST_MIN:
+                continue
+            reasons: tuple[dict[str, Any], ...] = (
+                {
+                    "key": "identifies_record",
+                    "params": {"kind": kind, "distinct": round(min(distinct, 100.0))},
+                },
+            )
+            out.append(
+                ColumnSuggestion(
+                    c.col_index,
+                    c.col_index,
+                    round(score, 1),
+                    default_comparator(kind),
+                    suggested_role(kind),
+                    suggested_conflict(kind),
+                    reasons,
+                )
+            )
+        return out
 
     def _target(self, workspace_id: str, worksheet_id: str) -> SheetTarget:
         file, sheet = self._sheet(workspace_id, worksheet_id)
@@ -533,7 +749,8 @@ class MatchingService:
         run = self._matching.get_run(workspace_id, detail.group.run_id)
         right = run.target_worksheet_id or run.source_worksheet_id
         fields = sheet_field_pairs(self._files, workspace_id, run.source_worksheet_id, right, run.field_map)
-        return replace(detail, fields=fields)
+        changed = self._matching.changed_records(workspace_id, run.id, [r.uid for r in detail.records])
+        return replace(detail, fields=fields, changed_records=tuple(sorted(changed)))
 
     def decide(
         self,
@@ -554,6 +771,15 @@ class MatchingService:
                 "fields of this group were merged: undo the merge to change the decision",
                 {"field": "action", "reason": "merged"},
             )
+        if action not in (GroupAction.IGNORE, GroupAction.REOPEN):
+            changed = self._matching.changed_records(
+                workspace_id, current.group.run_id, [r.uid for r in current.records]
+            )
+            if changed:
+                raise RecordsChangedError(
+                    "records of this group changed after the run: run the matching again",
+                    {"records": sorted(changed)[:20], "runId": current.group.run_id},
+                )
         if action is GroupAction.CHOOSE_PRIMARY:
             if record_uid is None or all(r.uid != record_uid for r in current.records):
                 raise ValidationFailedError(

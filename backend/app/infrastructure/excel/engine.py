@@ -7,6 +7,7 @@ import hashlib
 import struct
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 from app.domain.entities.files import Compatibility, FileFormat, RiskFlag, RiskLevel
 from app.domain.entities.inspection import (
@@ -18,12 +19,14 @@ from app.domain.entities.inspection import (
     SheetInfo,
     SheetRow,
 )
+from app.domain.entities.structure import StructureReport, StructureSpec
 from app.domain.errors import CorruptFileError, FileNotEditableError, PreservationRiskBlockedError
 from app.domain.value_objects.cell import CellValue
 from app.infrastructure.excel import csv_io
 from app.infrastructure.excel.container import SafetyLimits, probe
 from app.infrastructure.excel.inspector import GENERATOR, MANIFEST_VERSION, inspect_ooxml
 from app.infrastructure.excel.patch_writer import CellPatch, SheetPatchSpec, WorkbookContext, write_patched
+from app.infrastructure.excel.structure_writer import plan_structure, write_structure
 from app.infrastructure.excel.verifier import ExpectedCell, verify_ooxml
 from app.infrastructure.excel.xls_reader import read_xls
 from app.infrastructure.filesystem.atomic import sha256_of
@@ -238,3 +241,16 @@ class NullSink:
 
     def end_sheet(self, sheet: SheetInfo) -> None:
         return None
+
+
+class ExcelStructureWriter:
+    """Whole-row/column deletion (``structure_writer``) behind the ``StructureWriter`` port."""
+
+    def plan(self, path: Path, fmt: str, spec: StructureSpec) -> StructureReport:
+        return plan_structure(path, fmt, spec)
+
+    def write(
+        self, base: Path, staged: Path, fmt: str, spec: StructureSpec
+    ) -> tuple[StructureReport, dict[str, Any], str, int]:
+        report, verification = write_structure(base, staged, fmt, spec)
+        return report, verification, sha256_of(staged), staged.stat().st_size

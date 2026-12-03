@@ -230,7 +230,7 @@ class WorksheetColumnRow(WorkspaceBase):
 class RecordRow(WorkspaceBase):
     __tablename__ = "records"
     __table_args__ = (
-        CheckConstraint("current_row = origin_row", name="row_fixed"),  # ADR-036: no structural ops
+        CheckConstraint("current_row = origin_row", name="row_fixed"),  # position in the current version
         json_check("original_values", "original_values_valid"),
         json_check("current_values", "current_values_valid"),
         UniqueConstraint("worksheet_id", "origin_row"),
@@ -349,3 +349,38 @@ class ViewRowRow(WorkspaceBase):
     )
     position: Mapped[int] = mapped_column(Integer, primary_key=True)
     rid: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+STRUCTURE_AXES = ("row", "col")
+STRUCTURE_STATUSES = ("applied", "undone", "reverted")
+
+
+class StructureEditRow(WorkspaceBase):
+    """One whole-row/column deletion (w0008, ADR-036 amended)."""
+
+    __tablename__ = "structure_edits"
+    __table_args__ = (
+        enum_check("axis", STRUCTURE_AXES, "axis"),
+        enum_check("status", STRUCTURE_STATUSES, "status"),
+        json_check("indexes_json", "indexes_json_valid"),
+        json_check("undo_json", "undo_json_valid"),
+        json_check("report_json", "report_json_valid"),
+        Index("ix_structure_edits_source_file_id", "source_file_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    source_file_id: Mapped[str] = mapped_column(
+        ForeignKey("source_files.id", ondelete="CASCADE"), nullable=False
+    )
+    worksheet_id: Mapped[str] = mapped_column(ForeignKey("worksheets.id", ondelete="CASCADE"), nullable=False)
+    axis: Mapped[str] = mapped_column(String, nullable=False)
+    indexes_json: Mapped[str] = mapped_column(String, nullable=False)
+    status: Mapped[str] = mapped_column(String, nullable=False)
+    base_version_id: Mapped[str] = mapped_column(String, nullable=False)
+    base_relpath: Mapped[str] = mapped_column(String, nullable=False)
+    new_version_id: Mapped[str] = mapped_column(String, nullable=False)
+    save_id: Mapped[str] = mapped_column(String, nullable=False)
+    undo_json: Mapped[str] = mapped_column(String, nullable=False)
+    report_json: Mapped[str] = mapped_column(String, nullable=False)
+    created_at: Mapped[str] = mapped_column(String, nullable=False)
+    undone_at: Mapped[str | None] = mapped_column(String, nullable=True)

@@ -71,7 +71,7 @@ def test_orm_matches_migration(client: TestClient, settings: Settings) -> None:
             fks = {(r[3], r[2]) for r in con.execute(f"PRAGMA foreign_key_list({table})")}
             orm_fks = {(fk.parent.name, fk.column.table.name) for fk in model.foreign_keys}
             assert fks == orm_fks, table
-    assert len(MATCHING_TABLES) == 7
+    assert len(MATCHING_TABLES) == 8  # + matching_templates (Phase 8.1)
 
 
 def test_interrupted_run_fails_on_next_open(

@@ -504,3 +504,41 @@ def duplicates(path: Path) -> Path:
 
 
 BUILDERS["duplicates.xlsx"] = duplicates
+
+
+# Phase 8.1: a registration / census form like the owner's «نموذج تسجيل وحصر البيانات» (merged title,
+# header on row 2, validation list, conditional formatting, autofilter, widths, frozen panes).
+FORM_HEADERS = ["م", "الاسم الرباعي", "رقم الهوية", "رقم الجوال", "المديرية", "الحالة", "ملاحظات"]
+FORM_ROWS: list[tuple[str, str, str, str, str, str, str]] = [
+    ("1", "أحمد محمد علي حسن", "01010101", "771234567", "المنصورة", "نازح", ""),
+    ("2", "فاطمة عبدالله صالح ناصر", "01010102", "772345678", "الشيخ عثمان", "مقيم", "أرملة"),
+    ("3", "خالد سعيد أحمد يحيى", "01010103", "773456789", "كريتر", "نازح", ""),
+    ("4", "مريم علي حسن عبده", "01010104", "774567890", "المعلا", "عائد", "ثلاثة أطفال"),
+    ("5", "عبدالرحمن يحيى ناصر صالح", "01010105", "775678901", "التواهي", "مقيم", ""),
+]
+
+
+def registration_form(path: Path) -> Path:
+    wb = _wb(path)
+    ws = wb.add_worksheet("الاستمارة")
+    ws.right_to_left()
+    title = wb.add_format({"bold": True, "align": "center", "font_size": 14})
+    head = wb.add_format({"bold": True, "bg_color": "#DDEBF7", "border": 1})
+    text = wb.add_format({"num_format": "@"})
+    ws.merge_range(0, 0, 0, len(FORM_HEADERS) - 1, "نموذج تسجيل وحصر البيانات", title)
+    ws.write_row(1, 0, FORM_HEADERS, head)
+    for r, row in enumerate(FORM_ROWS, start=2):
+        for c, value in enumerate(row):
+            if value:
+                ws.write_string(r, c, value, text if c in (2, 3) else None)
+    last = len(FORM_ROWS) + 2
+    ws.set_column(1, 1, 28)
+    ws.set_column(4, 4, 16)
+    ws.freeze_panes(2, 0)
+    ws.autofilter(1, 0, last - 1, len(FORM_HEADERS) - 1)
+    ws.data_validation(2, 5, 200, 5, {"validate": "list", "source": ["نازح", "مقيم", "عائد"]})
+    ws.conditional_format(
+        2, 6, 200, 6, {"type": "no_blanks", "format": wb.add_format({"bg_color": "#FFF2CC"})}
+    )
+    wb.close()
+    return path

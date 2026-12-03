@@ -9,7 +9,7 @@ from pydantic import Field
 from app.api.schemas.base import ApiModel
 from app.api.schemas.files import CellValueDto
 from app.api.schemas.quality import RunStatusDto
-from app.application.use_cases.matching import ColumnSuggestion
+from app.application.use_cases.matching import ColumnSuggestion, TemplateMatch
 from app.domain.entities.matching import (
     Candidate,
     GroupAction,
@@ -19,6 +19,7 @@ from app.domain.entities.matching import (
     MatchGroup,
     MatchingProfile,
     MatchingRun,
+    MatchingTemplate,
     ProfileInput,
     RecordValues,
     Side,
@@ -302,6 +303,8 @@ class MatchingRunDto(ApiModel):
     stats: dict[str, Any]
     started_at: str
     finished_at: str | None
+    stale: bool = False
+    stale_reasons: list[Literal["edited", "structure"]] = Field(default_factory=list)
 
     @classmethod
     def of(cls, r: MatchingRun) -> MatchingRunDto:
@@ -316,6 +319,8 @@ class MatchingRunDto(ApiModel):
             stats=r.stats,
             started_at=r.started_at,
             finished_at=r.finished_at,
+            stale=r.stale,
+            stale_reasons=list(r.stale_reasons),
         )
 
 
@@ -465,6 +470,7 @@ class GroupDetailDto(ApiModel):
     candidates: list[CandidateDto]
     records: list[RecordValuesDto]
     fields: list[GroupFieldDto]
+    changed_records: list[str] = Field(default_factory=list)
 
     @classmethod
     def of(cls, d: GroupDetail) -> GroupDetailDto:
@@ -475,6 +481,7 @@ class GroupDetailDto(ApiModel):
             fields=[
                 GroupFieldDto(left_col=f.left_col, right_col=f.right_col, header=f.header) for f in d.fields
             ],
+            changed_records=list(d.changed_records),
         )
 
 
@@ -483,3 +490,63 @@ class GroupDecisionRequest(ApiModel):
     candidate_id: str | None = Field(default=None, max_length=64)
     record_uid: str | None = Field(default=None, max_length=64)
     reason: str | None = Field(default=None, max_length=500)
+
+
+class TemplateFieldDto(ApiModel):
+    source_header: str
+    target_header: str
+
+
+class MatchingTemplateDto(ApiModel):
+    id: str
+    name: str
+    purpose: str
+    fields: list[TemplateFieldDto]
+    use_count: int
+    updated_at: str
+
+    @classmethod
+    def of(cls, t: MatchingTemplate) -> MatchingTemplateDto:
+        return cls(
+            id=t.id,
+            name=t.name,
+            purpose=t.purpose,
+            fields=[
+                TemplateFieldDto(source_header=f.source_header, target_header=f.target_header)
+                for f in t.fields
+            ],
+            use_count=t.use_count,
+            updated_at=t.updated_at,
+        )
+
+
+class MatchingTemplateListDto(ApiModel):
+    items: list[MatchingTemplateDto]
+
+
+class ApplyTemplateRequest(ApiModel):
+    source_worksheet_id: str = Field(min_length=1, max_length=64)
+    target_worksheet_id: str | None = Field(default=None, max_length=64)
+    template_id: str | None = Field(default=None, max_length=64)
+
+
+class TemplateMatchDto(ApiModel):
+    template: MatchingTemplateDto
+    rules: list[MatchFieldDto]
+    missing: list[str]
+    coverage: float
+    thresholds: ThresholdsDto
+    blocking: BlockingDto
+    missing_value_policy: MissingDto
+
+    @classmethod
+    def of(cls, m: TemplateMatch) -> TemplateMatchDto:
+        return cls(
+            template=MatchingTemplateDto.of(m.template),
+            rules=[MatchFieldDto.of(f) for f in m.fields],
+            missing=list(m.missing),
+            coverage=m.coverage,
+            thresholds=ThresholdsDto.of(m.thresholds),
+            blocking=BlockingDto.of(m.blocking),
+            missing_value_policy=m.missing_policy.value,
+        )

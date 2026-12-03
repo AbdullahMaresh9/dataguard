@@ -73,6 +73,7 @@ from app.infrastructure.database.models.files import (
     WorksheetRow,
 )
 from app.infrastructure.database.models.workspace import WorkspaceRow
+from app.infrastructure.database.structure_store import reverse_all
 
 VIEWS_KEPT_PER_SHEET = 4
 HISTORY_LIMIT = 20
@@ -246,7 +247,9 @@ class SqliteEditRepository:
                 raise NotFoundError("worksheet not found", {"worksheetId": worksheet_id})
             if spec.natural:
                 count = s.execute(
-                    select(func.count()).select_from(RecordRow).where(RecordRow.worksheet_id == worksheet_id)
+                    select(func.count())
+                    .select_from(RecordRow)
+                    .where(RecordRow.worksheet_id == worksheet_id, RecordRow.origin_row > 0)
                 ).scalar_one()
             s.add(
                 ViewSnapshotRow(
@@ -261,7 +264,7 @@ class SqliteEditRepository:
             s.flush()
             if not spec.natural:
                 params: dict[str, Any] = {"vid": view_id, "wid": worksheet_id}
-                where = ["r.worksheet_id = :wid"]
+                where = ["r.worksheet_id = :wid", "r.origin_row > 0"]  # deleted records sit at -rid
                 if ws.header_row:
                     where.append("r.origin_row > :hdr")  # the header row stays out of sorted views
                     params["hdr"] = ws.header_row
@@ -313,7 +316,7 @@ class SqliteEditRepository:
             if view.spec.natural:
                 rows = s.execute(
                     select(RecordRow)
-                    .where(RecordRow.worksheet_id == view.worksheet_id)
+                    .where(RecordRow.worksheet_id == view.worksheet_id, RecordRow.origin_row > 0)
                     .order_by(RecordRow.origin_row)
                     .limit(end - start)
                     .offset(start)
@@ -343,7 +346,11 @@ class SqliteEditRepository:
                 index = s.execute(
                     select(func.count())
                     .select_from(RecordRow)
-                    .where(RecordRow.worksheet_id == worksheet_id, RecordRow.origin_row < row)
+                    .where(
+                        RecordRow.worksheet_id == worksheet_id,
+                        RecordRow.origin_row > 0,
+                        RecordRow.origin_row < row,
+                    )
                 ).scalar_one()
                 if rec is None and index >= (view.row_count if view else index + 1):
                     index = None
@@ -361,7 +368,7 @@ class SqliteEditRepository:
                 select(RecordRow)
                 .where(
                     RecordRow.worksheet_id == worksheet_id,
-                    RecordRow.origin_row > after_row,
+                    RecordRow.origin_row > max(after_row, 0),
                     RecordRow.rid.in_(
                         text("SELECT rowid FROM records_fts WHERE records_fts MATCH :q").bindparams(q=fts)
                     ),
@@ -693,6 +700,7 @@ class SqliteEditRepository:
             )
             wc.current_version_id = commit.new_version_id
             wc.updated_at = now
+            structure_reverted = reverse_all(s, commit.file_id)  # the original has every row/column
             sheet_ids = list(
                 s.execute(
                     select(WorksheetRow.id).where(WorksheetRow.source_file_id == commit.file_id)
@@ -776,6 +784,7 @@ class SqliteEditRepository:
                         "versionNo": commit.new_version_no,
                         "saveId": commit.save_id,
                         "recordsReset": reset,
+                        "structureReverted": structure_reverted,
                         "pendingDiscarded": int(discarded or 0),
                         "sha256": commit.sha256,
                     },

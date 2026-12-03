@@ -160,3 +160,19 @@ class ReconciliationItemRow(WorkspaceBase):
     status: Mapped[str] = mapped_column(String, nullable=False)
     operation_id: Mapped[str | None] = mapped_column(ForeignKey("operations.id"), nullable=True)
     decided_at: Mapped[str | None] = mapped_column(String, nullable=True)
+
+
+class MatchingTemplateRow(WorkspaceBase):
+    """Comparison fields kept by header name, reusable on other files (w0008)."""
+
+    __tablename__ = "matching_templates"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    name: Mapped[str] = mapped_column(String, nullable=False, unique=True)
+    purpose: Mapped[str] = mapped_column(String, nullable=False)
+    fields_json: Mapped[str] = mapped_column(String, nullable=False)
+    settings_json: Mapped[str] = mapped_column(String, nullable=False)
+    source_profile_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    use_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_at: Mapped[str] = mapped_column(String, nullable=False)
+    updated_at: Mapped[str] = mapped_column(String, nullable=False)

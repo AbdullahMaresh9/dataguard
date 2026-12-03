@@ -27,6 +27,7 @@ from app.domain.errors import (
     NotFoundError,
     PreconditionRequiredError,
     PreservationRiskBlockedError,
+    RecordsChangedError,
     RunNotReadyError,
     StaleProposalError,
     UnresolvedConflictError,
@@ -316,6 +317,12 @@ class OperationService:
                 raise ValidationFailedError(
                     "this group was already merged", {"field": "matchGroupId", "reason": "merged"}
                 )
+            changed = self._matching.changed_records(workspace_id, run.id, [primary.uid, secondary.uid])
+            if changed:
+                raise RecordsChangedError(
+                    "records of this group changed after the run: run the matching again",
+                    {"records": sorted(changed), "runId": run.id},
+                )
             flip = primary.worksheet_id != run.source_worksheet_id
             mapped = [(tc, sc) if flip else (sc, tc) for sc, tc in run.field_map]
         pairs = self._pairs(workspace_id, primary.worksheet_id, secondary.worksheet_id, mapped)
@@ -379,6 +386,7 @@ class OperationService:
         context: list[dict[str, object]] = []
         destructive = False
         sessions: dict[str, tuple[FieldPair, ...]] = {}
+        session_runs: dict[str, str] = {}
         for e in req.entries:
             item = found.get(e.item_id)
             if item is None:
@@ -392,7 +400,18 @@ class OperationService:
                 )
             _check_sources(e.field_sources)
             if item.session_id not in sessions:
-                sessions[item.session_id] = self._recon.get_session(workspace_id, item.session_id).fields
+                session = self._recon.get_session(workspace_id, item.session_id)
+                sessions[item.session_id] = session.fields
+                session_runs[item.session_id] = session.run_id
+            if self._matching is not None:
+                changed = self._matching.changed_records(
+                    workspace_id, session_runs[item.session_id], [item.left_uid, item.right_uid]
+                )
+                if changed:
+                    raise RecordsChangedError(
+                        "records of this item changed after the run: run the matching again",
+                        {"records": sorted(changed), "itemId": item.id},
+                    )
             pairs = sessions[item.session_id]
             ref_left = e.reference_side == "left"
             written_uid, other_uid = (

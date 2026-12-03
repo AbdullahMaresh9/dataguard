@@ -280,11 +280,14 @@ def test_column_suggestions_are_explained(client: TestClient, pair: dict[str, An
     )  # phones are shared
     # nothing was saved
     assert _ok(client.get(f"{API}/workspaces/{pair['ws']}/matching/profiles"))["items"] == []
+    # Phase 8.1: one sheet (duplicates) suggests the columns that identify a record
     r = client.post(
         f"{API}/workspaces/{pair['ws']}/matching/column-suggestions",
         json={"sourceWorksheetId": pair["left"], "targetWorksheetId": pair["left"]},
     )
-    assert r.status_code == 422
+    own = _ok(r)["items"]
+    assert own and all(s["sourceCol"] == s["targetCol"] for s in own)
+    assert {s["reasons"][0]["key"] for s in own} == {"identifies_record"}
 
 
 def test_unknown_ids_are_404(client: TestClient, pair: dict[str, Any]) -> None:

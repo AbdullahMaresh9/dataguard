@@ -656,7 +656,7 @@ class SqliteFileRepository:
         with self._db(workspace_id).read() as s:
             rows = s.execute(
                 select(RecordRow)
-                .where(RecordRow.worksheet_id == worksheet_id, RecordRow.origin_row >= start_row)
+                .where(RecordRow.worksheet_id == worksheet_id, RecordRow.origin_row >= max(start_row, 1))
                 .order_by(RecordRow.origin_row)
                 .limit(limit)
             ).scalars()

@@ -48,6 +48,7 @@ STATUS_BY_CODE: dict[str, int] = {
     "EXPORT_SOURCE_CHANGED": 409,
     "EXPORT_NOT_READY": 409,
     "EXPORT_TARGET_INVALID": 422,
+    "RECORDS_CHANGED": 409,
 }
 
 _HTTP_CODES: dict[int, tuple[str, str]] = {

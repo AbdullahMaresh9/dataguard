@@ -40,6 +40,7 @@ from app.infrastructure.database.models.files import (
 )
 from app.infrastructure.database.models.matching import MatchingRunRow
 from app.infrastructure.database.models.quality import CleaningRunRow, ValidationRunRow
+from app.infrastructure.database.structure_store import keep_versions
 
 log = structlog.get_logger(__name__)
 
@@ -88,7 +89,7 @@ def recover_files(db: SqliteDatabase, root: Path) -> tuple[tuple[str, ...], tupl
                 ),
             )
             aborted.append(j.id)
-        current = set(s.execute(select(WorkingCopyRow.current_version_id)).scalars())
+        current = set(s.execute(select(WorkingCopyRow.current_version_id)).scalars()) | keep_versions(s)
         for v in s.execute(
             select(WorkbookVersionRow).where(WorkbookVersionRow.purged_at.is_(None))
         ).scalars():

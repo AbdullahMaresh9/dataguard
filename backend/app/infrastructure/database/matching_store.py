@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 from typing import Any
 
 from sqlalchemy import func, insert, select
@@ -25,10 +26,12 @@ from app.domain.entities.matching import (
     MatchGroup,
     MatchingProfile,
     MatchingRun,
+    MatchingTemplate,
     NewGroup,
     ProfileInput,
     RecordValues,
     Side,
+    TemplateField,
 )
 from app.domain.entities.quality import RunStatus
 from app.domain.errors import (
@@ -55,13 +58,22 @@ from app.domain.value_objects.cell import cell_from_dict
 from app.infrastructure.clock_ids import new_id, utc_now_iso
 from app.infrastructure.database.audit_store import append_audit
 from app.infrastructure.database.engine import SqliteDatabase
-from app.infrastructure.database.models.files import RecordRow, WorksheetRow
+from app.infrastructure.database.models.files import (
+    OperationItemRow,
+    OperationRow,
+    RecordRow,
+    StructureEditRow,
+    WorksheetRow,
+)
 from app.infrastructure.database.models.matching import (
     MatchCandidateRow,
     MatchGroupRow,
     MatchingProfileRow,
     MatchingRuleRow,
     MatchingRunRow,
+    MatchingTemplateRow,
+    ReconciliationItemRow,
+    ReconciliationSessionRow,
 )
 from app.infrastructure.database.reconciliation_links import record_decision
 
@@ -80,6 +92,84 @@ def _cursor(page: PageRequest) -> int:
         return int(page.cursor)
     except ValueError as exc:
         raise ValidationFailedError("invalid cursor", {"field": "cursor"}) from exc
+
+
+def _own_ops(s: Session, run_id: str) -> set[str]:
+    """Operations that came from this run's own decisions (merges, reconciliation)."""
+    ops = set(
+        s.execute(
+            select(MatchGroupRow.decision_op_id).where(
+                MatchGroupRow.run_id == run_id, MatchGroupRow.decision_op_id.is_not(None)
+            )
+        ).scalars()
+    )
+    ops |= set(
+        s.execute(
+            select(ReconciliationItemRow.operation_id)
+            .join(ReconciliationSessionRow, ReconciliationSessionRow.id == ReconciliationItemRow.session_id)
+            .where(ReconciliationSessionRow.run_id == run_id, ReconciliationItemRow.operation_id.is_not(None))
+        ).scalars()
+    )
+    return {o for o in ops if o}
+
+
+def _run_sheet_ids(row: MatchingRunRow) -> list[str]:
+    snap = json.loads(row.profile_snapshot_json)
+    return [w for w in (snap.get("sourceWorksheetId"), snap.get("targetWorksheetId")) if w]
+
+
+def _edits_after(s: Session, row: MatchingRunRow, uids: Sequence[str] | None = None) -> Any:
+    q = (
+        select(OperationItemRow.record_uid)
+        .join(OperationRow, OperationRow.id == OperationItemRow.operation_id)
+        .where(
+            OperationItemRow.worksheet_id.in_(_run_sheet_ids(row)),
+            OperationItemRow.status.in_(("applied", "committed")),
+            OperationRow.created_at > (row.finished_at or row.started_at),
+        )
+    )
+    own = _own_ops(s, row.id)
+    if own:
+        q = q.where(OperationItemRow.operation_id.not_in(own))
+    if uids is not None:
+        q = q.where(OperationItemRow.record_uid.in_(list(uids)))
+    return q
+
+
+def _stale_reasons(s: Session, row: MatchingRunRow) -> tuple[str, ...]:
+    if row.status != RunStatus.COMPLETED.value or row.finished_at is None:
+        return ()
+    reasons: list[str] = []
+    if s.execute(_edits_after(s, row).limit(1)).first() is not None:
+        reasons.append("edited")
+    moved = s.execute(
+        select(StructureEditRow.id)
+        .where(
+            StructureEditRow.worksheet_id.in_(_run_sheet_ids(row)),
+            StructureEditRow.status == "applied",
+            StructureEditRow.created_at > row.finished_at,
+        )
+        .limit(1)
+    ).first()
+    if moved is not None:
+        reasons.append("structure")
+    return tuple(reasons)
+
+
+def _template(r: MatchingTemplateRow) -> MatchingTemplate:
+    return MatchingTemplate(
+        id=r.id,
+        name=r.name,
+        purpose=r.purpose,
+        fields=tuple(
+            TemplateField(str(f["sourceHeader"]), str(f["targetHeader"]), dict(f.get("settings", {})))
+            for f in json.loads(r.fields_json)
+        ),
+        settings=json.loads(r.settings_json),
+        source_profile_id=r.source_profile_id,
+        use_count=r.use_count,
+        updated_at=r.updated_at,
+    )
 
 
 class SqliteMatchingRepository:
@@ -343,7 +433,8 @@ class SqliteMatchingRepository:
 
     def get_run(self, workspace_id: str, run_id: str) -> MatchingRun:
         with self._db(workspace_id).read() as s:
-            return self._run(self._run_row(s, run_id))
+            row = self._run_row(s, run_id)
+            return replace(self._run(row), stale_reasons=_stale_reasons(s, row))
 
     def list_runs(self, workspace_id: str, limit: int) -> list[MatchingRun]:
         with self._db(workspace_id).read() as s:
@@ -352,7 +443,7 @@ class SqliteMatchingRepository:
                 .order_by(MatchingRunRow.started_at.desc(), MatchingRunRow.id.desc())
                 .limit(limit)
             ).scalars()
-            return [self._run(r) for r in rows]
+            return [replace(self._run(r), stale_reasons=_stale_reasons(s, r)) for r in rows]
 
     # ============================================================ results
     def add_groups(self, workspace_id: str, run_id: str, groups: Sequence[NewGroup]) -> None:
@@ -665,3 +756,97 @@ class SqliteMatchingRepository:
             )
             sheets = self._run_sheets(s, row.run_id)
             return self._candidate(row, sheets, self._sheet_names(s, set(sheets)))
+
+    # ============================================================ Phase 8.1
+    def changed_records(self, workspace_id: str, run_id: str, uids: Sequence[str]) -> set[str]:
+        if not uids:
+            return set()
+        with self._db(workspace_id).read() as s:
+            row = self._run_row(s, run_id)
+            changed = set(s.execute(_edits_after(s, row, uids)).scalars())
+            seen: dict[str, int] = {}
+            for left, right, lrow, rrow in s.execute(
+                select(
+                    MatchCandidateRow.left_record_uid,
+                    MatchCandidateRow.right_record_uid,
+                    MatchCandidateRow.left_row,
+                    MatchCandidateRow.right_row,
+                ).where(
+                    MatchCandidateRow.run_id == run_id,
+                    (MatchCandidateRow.left_record_uid.in_(list(uids)))
+                    | (MatchCandidateRow.right_record_uid.in_(list(uids))),
+                )
+            ).all():
+                seen.setdefault(left, lrow)
+                seen.setdefault(right, rrow)
+            for uid, origin_row in s.execute(
+                select(RecordRow.uid, RecordRow.origin_row).where(RecordRow.uid.in_(list(uids)))
+            ).all():
+                if uid in seen and seen[uid] != origin_row:
+                    changed.add(uid)  # moved by a row deletion, or deleted (negative position)
+            return changed & set(uids)
+
+    def list_templates(self, workspace_id: str) -> list[MatchingTemplate]:
+        with self._db(workspace_id).read() as s:
+            rows = s.execute(
+                select(MatchingTemplateRow).order_by(
+                    MatchingTemplateRow.updated_at.desc(), MatchingTemplateRow.id
+                )
+            ).scalars()
+            return [_template(r) for r in rows]
+
+    def save_template(
+        self,
+        workspace_id: str,
+        name: str,
+        purpose: str,
+        fields: Sequence[TemplateField],
+        settings: dict[str, Any],
+        source_profile_id: str | None,
+    ) -> MatchingTemplate:
+        now = utc_now_iso()
+        payload = _dumps(
+            [
+                {"sourceHeader": f.source_header, "targetHeader": f.target_header, "settings": f.settings}
+                for f in fields
+            ]
+        )
+        with self._db(workspace_id).write() as s:
+            row = s.execute(
+                select(MatchingTemplateRow).where(MatchingTemplateRow.name == name)
+            ).scalar_one_or_none()
+            if row is None:
+                row = MatchingTemplateRow(
+                    id=new_id(),
+                    name=name,
+                    purpose=purpose,
+                    fields_json=payload,
+                    settings_json=_dumps(settings),
+                    source_profile_id=source_profile_id,
+                    use_count=0,
+                    created_at=now,
+                    updated_at=now,
+                )
+                s.add(row)
+            else:
+                row.purpose = purpose
+                row.fields_json = payload
+                row.settings_json = _dumps(settings)
+                row.source_profile_id = source_profile_id
+                row.updated_at = now
+            s.flush()
+            return _template(row)
+
+    def delete_template(self, workspace_id: str, template_id: str) -> bool:
+        with self._db(workspace_id).write() as s:
+            row = s.get(MatchingTemplateRow, template_id)
+            if row is None:
+                return False
+            s.delete(row)
+            return True
+
+    def touch_template(self, workspace_id: str, template_id: str) -> None:
+        with self._db(workspace_id).write() as s:
+            row = s.get(MatchingTemplateRow, template_id)
+            if row is not None:
+                row.use_count += 1

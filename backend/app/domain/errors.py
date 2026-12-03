@@ -234,3 +234,10 @@ class ExportTargetError(DomainError):
 
     code = "EXPORT_TARGET_INVALID"
     message_key = "errors.export.targetInvalid"
+
+
+class RecordsChangedError(DomainError):
+    """Records of this result changed after the matching run (edited, merged, deleted rows)."""
+
+    code = "RECORDS_CHANGED"
+    message_key = "errors.matching.recordsChanged"

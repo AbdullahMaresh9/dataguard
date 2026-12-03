@@ -12,7 +12,17 @@ from fastapi.telemetry import TelemetryConfig
 from app.api.errors import install_error_handlers
 from app.api.middleware.security import SecurityMiddleware
 from app.api.routes import auth as auth_routes
-from app.api.routes import editing, exports, files, matching, quality, reconciliation, system, workspaces
+from app.api.routes import (
+    editing,
+    exports,
+    files,
+    matching,
+    quality,
+    reconciliation,
+    structure,
+    system,
+    workspaces,
+)
 from app.core.config import API_VERSION, APP_VERSION, Settings, get_settings
 from app.core.container import build_container
 from app.security.host_origin import OriginPolicy
@@ -71,6 +81,7 @@ def create_app(
     app.include_router(workspaces.router, prefix=prefix)
     app.include_router(files.router, prefix=prefix)
     app.include_router(editing.router, prefix=prefix)
+    app.include_router(structure.router, prefix=prefix)
     app.include_router(quality.router, prefix=prefix)
     app.include_router(matching.router, prefix=prefix)
     app.include_router(reconciliation.router, prefix=prefix)
