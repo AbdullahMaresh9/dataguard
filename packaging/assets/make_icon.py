@@ -3,9 +3,9 @@
     python packaging/assets/make_icon.py
 
 The icon is committed; run this only to change it. The source is the provided
-brand logo (``brand-logo.webp`` in this folder). Requires Pillow.
-Sizes 16–256 px are embedded; the logo is fitted with padding and a little
-anti-aliasing so it stays legible at small sizes.
+brand logo (``brand-logo.png`` in this folder). Requires Pillow.
+Sizes 16–256 px are embedded; the logo is fitted with padding so it stays
+legible at small sizes without distorting its proportions.
 """
 
 from __future__ import annotations
@@ -46,7 +46,7 @@ def _fitted(size: int, logo: Image.Image) -> Image.Image:
 
 def main() -> None:
     here = Path(__file__).resolve().parent
-    src = here / "brand-logo.webp"
+    src = here / "brand-logo.png"
     logo = _content_crop(Image.open(src).convert("RGBA"))
     frames = {s: _fitted(s, logo) for s in SIZES}
     # The base image must be the largest; list every size so PIL embeds each
